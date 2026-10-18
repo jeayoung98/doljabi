@@ -14,6 +14,15 @@
 
 MR !4의 `infra/server/.env.example`을 `.env`로 복사한 뒤 아래 값을 채웁니다. 변수 이름은 로컬 개발 환경과 동일합니다.
 
+처음 만들 때부터 소유자만 읽고 쓸 수 있게 권한을 제한합니다. 이미 파일이 있으면 덮어쓰지 않고 권한만 바로잡습니다.
+
+```bash
+umask 077
+test -e infra/server/.env || cp infra/server/.env.example infra/server/.env
+chmod 600 infra/server/.env
+test "$(stat -c '%a' infra/server/.env)" = "600"
+```
+
 ```dotenv
 POSTGRES_DB=doljabi
 POSTGRES_USER=doljabi
@@ -21,7 +30,7 @@ POSTGRES_PASSWORD=<직접 생성한 긴 비밀번호>
 REDIS_PASSWORD=<직접 생성한 긴 비밀번호>
 ```
 
-`.env`는 이미 `.gitignore`에 포함되어 있습니다. 비밀번호 입력은 서버에서 사람이 직접 합니다.
+`.env`는 이미 `.gitignore`에 포함되어 있습니다. 비밀번호 입력은 서버에서 사람이 직접 하며, 명령행 인자·셸 히스토리·문서·메신저에는 값을 남기지 않습니다.
 
 ## 서버에서 처음 실행
 
@@ -29,6 +38,7 @@ REDIS_PASSWORD=<직접 생성한 긴 비밀번호>
 
 ```bash
 test -f infra/server/.env
+test "$(stat -c '%a' infra/server/.env)" = "600"
 docker compose \
   --env-file infra/server/.env \
   -f infra/server/docker-compose.yml \
