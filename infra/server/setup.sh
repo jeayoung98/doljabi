@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # 메인 서버 기본 세팅 (인프라 세팅 가이드 1단계 2~5번): 패키지 업데이트, 시간대, 방화벽, swap, Docker
 # 사용: sudo bash setup.sh
-#   바꾸고 싶으면: sudo JENKINS_PORT=9090 SWAP_SIZE=4G bash setup.sh
+#   swap 크기를 바꾸고 싶으면: sudo SWAP_SIZE=4G bash setup.sh
 # 여러 번 실행해도 괜찮다. 이미 된 것은 건너뛴다.
 set -euo pipefail
 
-JENKINS_PORT="${JENKINS_PORT:-9090}"
 SWAP_SIZE="${SWAP_SIZE:-4G}"
 TARGET_USER="${SUDO_USER:-ubuntu}"
 
@@ -16,6 +15,7 @@ check_env() {
   # shellcheck disable=SC1091
   . /etc/os-release
   [ "${ID:-}" = "ubuntu" ] || { echo "Ubuntu 전용 스크립트예요 (지금: ${ID:-알 수 없음})" >&2; exit 1; }
+  id "$TARGET_USER" >/dev/null 2>&1 || { echo "Docker 그룹에 추가할 사용자가 없어요: $TARGET_USER" >&2; exit 1; }
 }
 
 update_packages() {
@@ -23,7 +23,7 @@ update_packages() {
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
   apt-get upgrade -yq
-  apt-get install -yq ca-certificates curl ufw
+  apt-get install -yq ca-certificates curl jq ufw
 }
 
 set_timezone() {
@@ -33,15 +33,16 @@ set_timezone() {
 }
 
 setup_firewall() {
-  log "3. 방화벽(ufw): 22, 80, 443, ${JENKINS_PORT}"
+  log "3. 방화벽(ufw): 22, 80, 443"
   # 22번(SSH)을 먼저 허용한 다음에 켠다. 순서가 바뀌면 SSH 가 끊겨서 서버에 다시 못 들어간다.
   ufw allow 22/tcp
+  ufw default deny incoming
+  ufw default allow outgoing
   ufw allow 80/tcp
   ufw allow 443/tcp
-  ufw allow "${JENKINS_PORT}/tcp"
   ufw --force enable
   ufw status verbose
-  # 주의: Docker 가 연 포트는 ufw 를 거치지 않는다. 그래서 DB 포트는 compose 에서 127.0.0.1 에만 연다.
+  # Docker 공개 포트는 ufw 를 우회할 수 있다. DB와 Jenkins는 compose 에서 127.0.0.1 에만 연다.
 }
 
 setup_swap() {
@@ -95,8 +96,22 @@ install_docker_packages() {
 configure_docker() {
   log "6. Docker 설정"
   # 컨테이너 로그가 디스크를 채우지 않게 파일 하나 10MB, 3개까지만 남긴다
-  if [ ! -f /etc/docker/daemon.json ]; then
-    mkdir -p /etc/docker
+  mkdir -p /etc/docker
+  if [ -s /etc/docker/daemon.json ]; then
+    local daemon_tmp
+    daemon_tmp=$(mktemp)
+    if ! jq '. + {"log-driver": "json-file", "log-opts": ((.["log-opts"] // {}) + {"max-size": "10m", "max-file": "3"})}' \
+      /etc/docker/daemon.json > "$daemon_tmp"; then
+      rm -f "$daemon_tmp"
+      echo "/etc/docker/daemon.json 이 올바른 JSON 이 아니라 Docker 설정을 바꾸지 않았어요" >&2
+      exit 1
+    fi
+    if ! cmp -s "$daemon_tmp" /etc/docker/daemon.json; then
+      cp /etc/docker/daemon.json "/etc/docker/daemon.json.bak.$(date +%Y%m%d%H%M%S)"
+      install -m 0644 "$daemon_tmp" /etc/docker/daemon.json
+    fi
+    rm -f "$daemon_tmp"
+  else
     cat > /etc/docker/daemon.json <<'EOF'
 {
   "log-driver": "json-file",

@@ -7,7 +7,8 @@
 ### 1. 받은 정보 적어두기 (가이드 0-1)
 
 pem 키, 도메인(SSAFY 는 보통 `*.p.ssafy.io`), OS 버전, 사양(CPU·RAM·디스크), sudo 권한, AWS 콘솔 접근 가능 여부, 서버 IP.
-AWS 콘솔에 들어갈 수 있으면 보안 그룹에도 22·80·443·9090 이 열려 있는지 봐요. 서버 방화벽(ufw)과 보안 그룹 둘 다 열려 있어야 접속돼요.
+AWS 콘솔에 들어갈 수 있으면 보안 그룹에도 22·80·443 이 열려 있는지 봐요. 서버 방화벽(ufw)과 보안 그룹 둘 다 열려 있어야 접속돼요.
+Jenkins 9090 포트는 외부에 열지 않고 `127.0.0.1` 에만 바인딩한 뒤 SSH 터널로 접속해요.
 
 ### 2. SSH 접속 (Windows PowerShell)
 
@@ -37,13 +38,13 @@ sudo bash ~/setup.sh
 |---|---|
 | 1 | 패키지 업데이트 |
 | 2 | 시간대 `Asia/Seoul` |
-| 3 | 방화벽(ufw): **22번을 먼저 허용한 뒤** 80, 443, 9090(Jenkins) 허용하고 켜기 |
+| 3 | 방화벽(ufw): 기본 수신 거부, **22번을 먼저 허용한 뒤** 80·443 허용하고 켜기 |
 | 4 | swap: RAM 이 8GB 이하이고 swap 이 없으면 4GB 만들기 |
 | 5 | Docker: 공식 apt 저장소로 설치 (snap 버전은 쓰지 않음) |
 | 6 | Docker 로그 크기 제한(10MB × 3개), ubuntu 를 docker 그룹에 추가 |
 | 확인 | `docker run hello-world`, 시간대, 허용 포트, swap 출력 |
 
-포트나 swap 크기를 바꾸려면: `sudo JENKINS_PORT=9090 SWAP_SIZE=4G bash ~/setup.sh`
+swap 크기를 바꾸려면: `sudo SWAP_SIZE=4G bash ~/setup.sh`
 여러 번 실행해도 괜찮아요. 이미 된 것은 건너뛰어요.
 
 ### 4. 다시 접속해서 확인
@@ -56,10 +57,12 @@ ssh -i .\키.pem ubuntu@<도메인>
 docker run --rm hello-world      # sudo 없이 되면 끝
 ```
 
-✅ 1단계 확인: `docker run hello-world` 성공, ufw 는 22·80·443·9090 만 허용, 시간대 `Asia/Seoul`.
+✅ 1단계 확인: `docker run hello-world` 성공, 새 서버의 ufw 는 22·80·443 허용, 시간대 `Asia/Seoul`.
+
+스크립트는 혹시 서버에 이미 있던 ufw 허용 규칙을 임의로 지우지 않아요. 마지막 출력에 다른 포트가 보이면 용도를 확인한 뒤 사람이 정리해요.
 
 ## 알아둘 것
 
-- **Docker 가 연 포트는 ufw 를 거치지 않아요.** DB 처럼 밖에 열면 안 되는 포트는 compose 에서 `127.0.0.1:5432:5432` 처럼 내 서버 안에서만 열어요.
+- **Docker 가 연 포트는 ufw 를 거치지 않을 수 있어요.** DB와 Jenkins처럼 밖에 열면 안 되는 포트는 compose 에서 `127.0.0.1:5432:5432`, `127.0.0.1:9090:8080`처럼 서버 안에서만 열어요.
 - 서버에 레포를 clone 하는 방법(GitLab 토큰)은 2단계 Jenkins 를 띄울 때 정해요.
 - `.env`, pem 같은 비밀 파일은 서버에만 두고 레포에 올리지 않아요.
