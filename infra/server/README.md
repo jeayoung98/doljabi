@@ -1,0 +1,65 @@
+# 메인 서버
+
+메인 서버(SSAFY 기본 EC2, x86)를 받은 날 하는 순서예요. 인프라 세팅 가이드 1단계에 해당해요.
+
+## 서버 받은 날 순서
+
+### 1. 받은 정보 적어두기 (가이드 0-1)
+
+pem 키, 도메인(SSAFY 는 보통 `*.p.ssafy.io`), OS 버전, 사양(CPU·RAM·디스크), sudo 권한, AWS 콘솔 접근 가능 여부, 서버 IP.
+AWS 콘솔에 들어갈 수 있으면 보안 그룹에도 22·80·443·9090 이 열려 있는지 봐요. 서버 방화벽(ufw)과 보안 그룹 둘 다 열려 있어야 접속돼요.
+
+### 2. SSH 접속 (Windows PowerShell)
+
+pem 파일은 레포 밖에 두고, 나만 읽을 수 있게 권한을 바꿔야 ssh 가 받아줘요.
+
+```powershell
+icacls .\키.pem /inheritance:r
+icacls .\키.pem /grant:r "$($env:USERNAME):(R)"
+ssh -i .\키.pem ubuntu@<도메인>
+```
+
+### 3. 기본 세팅 스크립트 올리고 실행
+
+노트북 레포 폴더에서 스크립트를 서버로 복사하고:
+
+```powershell
+scp -i .\키.pem infra\server\setup.sh ubuntu@<도메인>:~/
+```
+
+서버에서 실행해요. 패키지 업데이트, 시간대, 방화벽, swap, Docker 를 차례로 하고 마지막에 확인까지 해요.
+
+```bash
+sudo bash ~/setup.sh
+```
+
+| 단계 | 하는 일 |
+|---|---|
+| 1 | 패키지 업데이트 |
+| 2 | 시간대 `Asia/Seoul` |
+| 3 | 방화벽(ufw): **22번을 먼저 허용한 뒤** 80, 443, 9090(Jenkins) 허용하고 켜기 |
+| 4 | swap: RAM 이 8GB 이하이고 swap 이 없으면 4GB 만들기 |
+| 5 | Docker: 공식 apt 저장소로 설치 (snap 버전은 쓰지 않음) |
+| 6 | Docker 로그 크기 제한(10MB × 3개), ubuntu 를 docker 그룹에 추가 |
+| 확인 | `docker run hello-world`, 시간대, 허용 포트, swap 출력 |
+
+포트나 swap 크기를 바꾸려면: `sudo JENKINS_PORT=9090 SWAP_SIZE=4G bash ~/setup.sh`
+여러 번 실행해도 괜찮아요. 이미 된 것은 건너뛰어요.
+
+### 4. 다시 접속해서 확인
+
+docker 그룹은 다시 접속해야 적용돼요.
+
+```bash
+exit
+ssh -i .\키.pem ubuntu@<도메인>
+docker run --rm hello-world      # sudo 없이 되면 끝
+```
+
+✅ 1단계 확인: `docker run hello-world` 성공, ufw 는 22·80·443·9090 만 허용, 시간대 `Asia/Seoul`.
+
+## 알아둘 것
+
+- **Docker 가 연 포트는 ufw 를 거치지 않아요.** DB 처럼 밖에 열면 안 되는 포트는 compose 에서 `127.0.0.1:5432:5432` 처럼 내 서버 안에서만 열어요.
+- 서버에 레포를 clone 하는 방법(GitLab 토큰)은 2단계 Jenkins 를 띄울 때 정해요.
+- `.env`, pem 같은 비밀 파일은 서버에만 두고 레포에 올리지 않아요.
