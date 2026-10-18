@@ -23,8 +23,14 @@ docker compose up -d --build
 docker compose logs -f               # "Jenkins is fully up and running" 이 보이면 Ctrl+C
 ```
 
-1. 브라우저에서 `http://<서버 주소>:9090` 접속
-2. 첫 화면이 묻는 초기 비밀번호 확인:
+Jenkins 관리 화면은 인터넷에 직접 열지 않아요. 노트북의 별도 PowerShell에서 SSH 터널을 열고 그 창을 켜 둬요.
+
+```powershell
+ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
+```
+
+1. 브라우저에서 `http://localhost:9090` 접속
+2. 서버에서 첫 화면이 묻는 초기 비밀번호 확인:
    ```bash
    docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
    ```
@@ -34,13 +40,14 @@ docker compose logs -f               # "Jenkins is fully up and running" 이 보
 ## 그다음 할 일
 
 - Credentials 등록: 목록과 ID 는 `infra/SECRETS.md` §2
-- GitLab 웹훅 연결과 파트별 Jenkinsfile: S15P31A203-34 의 다음 하위 작업에서 해요
+- GitLab 웹훅 연결과 파트별 Jenkinsfile: S15P31A203-34 의 다음 하위 작업에서 해요.
+- GitLab 웹훅은 localhost 에 접근할 수 없어요. Nginx·HTTPS를 준비한 뒤 Jenkins 웹훅 경로만 외부에서 접근할 수 있게 연결해요.
 
 ## 알아둘 것
 
 | 항목 | 내용 |
 |---|---|
-| 포트 | `9090` (Jenkins 기본 8080 을 바꿔서 열어요. 서버 ufw 에서 9090 을 열어야 해요) |
+| 포트 | 서버의 `127.0.0.1:9090` 에만 열어요. 관리 화면은 SSH 터널을 통해 노트북의 `localhost:9090` 으로 접속해요 |
 | 데이터 | `jenkins-home` 볼륨에 남아요. `docker compose down` 은 괜찮고, `down -v` 는 설정·빌드 기록이 다 지워져요 |
 | Android SDK | `android-sdk` 볼륨에 남아서, Gradle 이 받은 platforms 를 컨테이너를 다시 만들어도 다시 받지 않아요 |
 | docker.sock | 컨테이너가 서버 Docker 를 쓸 수 있다는 건 Jenkins 관리자가 서버를 다룰 수 있다는 뜻이에요. Jenkins 계정은 팀원만 쓰고 비밀번호를 강하게 둬요 |
