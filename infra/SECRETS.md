@@ -3,13 +3,13 @@
 돌잡이에서 쓰는 비밀 값과 설정 값의 **이름**, 쓰는 곳, 보관 위치를 모아둔 문서예요.
 **실제 값은 이 문서에도, 레포 어디에도 적지 않아요.** ([CLAUDE.md](../CLAUDE.md) §7)
 
-> 이름은 인프라가 정한 **제안**이에요. BE(주하 님)·앱(지원 님)과 합의하면 "합의" 칸을 채워요.
+> 이름은 10/19 요청사항에서 BE(주하 님)·앱(지원 님)과 확정했어요. 바꿀 때는 이 문서와 해당 파트에 같이 알려요.
 
 ## 보관 위치 세 곳
 
 | 위치 | 무엇 | 누가 넣나 |
 |---|---|---|
-| 서버 `.env` | 메인 서버 docker compose 가 읽는 값. 이름 목록은 [server/.env.example](server/.env.example) | 인프라 |
+| 서버 `.env` | 메인 서버 docker compose 와 BE 컨테이너가 읽는 값. 이름 목록은 [server/.env.example](server/.env.example) | 인프라 |
 | Jenkins Credentials | 빌드·배포 때 Jenkins 가 쓰는 값. Jenkins 화면에서 등록하고 Jenkins 가 암호화해서 보관 | 인프라 |
 | 각자 PC | 로컬 개발용 값. DB는 `infra/local/.env`, 앱은 `android/local.properties` | 각자 |
 
@@ -17,20 +17,24 @@
 
 ## 1. 메인 서버 `.env`
 
-| 이름 | 쓰는 곳 | 비밀 | 값 | 필요한 때 | 합의 |
-|---|---|---|---|---|---|
-| `POSTGRES_DB` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB | BE |
-| `POSTGRES_USER` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB | BE |
-| `POSTGRES_PASSWORD` | postgres 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB | BE |
-| `REDIS_PASSWORD` | redis 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB | BE |
-| `SPRING_PROFILES_ACTIVE` | BE | 아님 | `dev` | 5단계 BE 배포 | BE |
-| `GOOGLE_WEB_CLIENT_ID` | BE (Google 로그인 토큰 검증). 앱도 같은 값을 씀 | 아님 | Google Cloud 의 Web 클라이언트 ID | 0-4 OAuth 등록 후 | BE·앱 |
-| `AI_SERVER_URL` | BE (AI 서버 호출) | 아님 | `http://<AI 서버 IP>:8000` | 6단계 AI 서버 | BE |
-| `JWT_SECRET` | BE (토큰 서명) | **비밀** | 인프라가 랜덤 생성 | 로그인을 JWT로 정하면 | BE |
-| `AWS_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | BE (영상 업로드) | 키 두 개는 **비밀** | AWS 콘솔 | S3 승인 후 | BE |
+| 이름 | 쓰는 곳 | 비밀 | 값 | 필요한 때 |
+|---|---|---|---|---|
+| `POSTGRES_DB` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB |
+| `POSTGRES_USER` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB |
+| `POSTGRES_PASSWORD` | postgres 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
+| `POSTGRES_HOST` | BE | 아님 | `postgres` (컨테이너 이름) | 5단계 BE 배포 |
+| `REDIS_PASSWORD` | redis 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
+| `REDIS_HOST` | BE | 아님 | `redis` (컨테이너 이름) | 5단계 BE 배포 |
+| `SPRING_PROFILES_ACTIVE` | BE | 아님 | 서버 `dev` (로컬은 `local`) | 5단계 BE 배포 |
+| `GOOGLE_WEB_CLIENT_ID` | BE (Google 로그인 토큰의 aud 검증). 앱의 `serverClientId` 와 같은 값 | 아님 | Google Cloud 의 Web 클라이언트 ID | 0-4 OAuth 등록 후 |
+| `AI_SERVER_URL` | BE (AI 서버 호출) | 아님 | `http://<AI 서버 IP>:8000` | 6단계 AI 서버 |
+| `AWS_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | BE (영상 업로드) | 키 두 개는 **비밀** | AWS 콘솔 | 영상 저장 방식이 S3 로 정해지면 |
 
-- BE 는 서버에서 컨테이너 이름으로 접속해요: PostgreSQL `postgres:5432`, Redis `redis:6379`. 로컬에서는 `localhost`.
+- BE 는 `application.yml` 에서 `${POSTGRES_USER}` 처럼 이름을 직접 적어서 읽어요. 자동으로 읽히는 건 `SPRING_PROFILES_ACTIVE` 뿐이에요.
+- 서버에서 BE 는 `POSTGRES_HOST`·`REDIS_HOST`(컨테이너 이름)로 붙어요. 로컬에서는 이 둘을 안 넣어서 BE 기본값 `localhost` 를 써요. 포트는 5432·6379 고정이라 변수가 없어요.
 - DB 이름·계정·비밀번호 변수 이름은 로컬(`infra/local/.env.example`)과 서버가 같아요. BE 설정 파일 하나로 두 곳을 다 읽게 하려는 거예요.
+- 로그인은 JWT 를 쓰지 않아요 (팀 결정). 그래서 토큰 서명용 비밀키는 없어요.
+- 영상 저장은 S3 승인 여부에 따라 달라요. S3 가 안 되면 EC2 디스크 + Nginx 로 가고, 변수는 저장 경로 하나로 바뀌어요.
 
 ## 2. Jenkins Credentials
 
@@ -42,23 +46,24 @@
 | `android-key-alias` | Secret text | 키 별칭 | `KEY_ALIAS` | 2단계 APK 빌드 |
 | `android-key-password` | Secret text | 키 비밀번호 | `KEY_PASSWORD` | 2단계 APK 빌드 |
 | `mm-webhook-url` | Secret text | MM 알림 웹훅 주소 (주소만 알면 누구나 글을 올릴 수 있음) | `MM_WEBHOOK_URL` | 2단계 알림 |
-| `backend-env` | Secret file | 메인 서버 `.env` 파일 전체 | - | 7단계 BE 자동 배포 |
+| `backend-env` | Secret file | 메인 서버 `.env` 파일 전체. BE 컨테이너의 `env_file` 로 그대로 넣어요 | - | 7단계 BE 자동 배포 |
 | `ai-server-ssh` | SSH Username with private key | AI 서버 접속 키 | - | 7단계 AI 자동 배포 |
 
 Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정할 것"의 보관 방법으로 관리해요.
 
 ## 3. 앱 서명
 
-| 이름 | 로컬 (`android/local.properties`) | Jenkins | 합의 |
-|---|---|---|---|
-| `KEYSTORE_PATH` | 각자 PC 의 keystore 파일 경로 | `android-keystore` 파일 경로 | 앱 |
-| `KEYSTORE_PASSWORD` | keystore 비밀번호 | `android-keystore-password` | 앱 |
-| `KEY_ALIAS` | 키 별칭 | `android-key-alias` | 앱 |
-| `KEY_PASSWORD` | 키 비밀번호 | `android-key-password` | 앱 |
+| 이름 | 로컬 (`android/local.properties`) | Jenkins |
+|---|---|---|
+| `KEYSTORE_PATH` | 각자 PC 의 keystore 파일 경로 | `android-keystore` 파일 경로 |
+| `KEYSTORE_PASSWORD` | keystore 비밀번호 | `android-keystore-password` |
+| `KEY_ALIAS` | 키 별칭 | `android-key-alias` |
+| `KEY_PASSWORD` | 키 비밀번호 | `android-key-password` |
 
 - 앱 `build.gradle` 은 로컬에서는 `local.properties`, Jenkins 에서는 환경변수에서 **같은 이름**으로 읽어요. (가이드 0-4)
 - keystore 는 두 개예요: 배포용 release keystore, 팀 공용 debug keystore. 둘 다 레포 밖에 두고 백업해요.
   release keystore 를 잃어버리면 같은 앱으로 업데이트를 못 해요.
+- Google 로그인용 Android 클라이언트(패키지명 + keystore SHA-1)는 이 keystore 와 묶여요. Google Cloud 등록(-115)은 지원 님과 같이 해요.
 
 ## 4. AI 서버
 
@@ -67,4 +72,3 @@ Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정�
 ## 정할 것
 
 - **비밀 값 전달·보관 방법.** MM·노션·Jira 에 붙여넣지 않아요(CLAUDE.md §7). 팀이 쓸 방법을 정해야 해요.
-- **변수 이름 합의.** §1 은 BE(주하 님), §3 은 앱(지원 님)과 맞춰요.
