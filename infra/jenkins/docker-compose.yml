@@ -21,6 +21,9 @@ services:
       - jenkins-home:/var/jenkins_home
       - android-sdk:/opt/android-sdk
       - /var/run/docker.sock:/var/run/docker.sock
+      # 서버에 clone 한 레포(master) 폴더. BE 배포 때 infra/server 의 compose·.env 를 그대로 쓴다 (backend/Jenkinsfile)
+      # 읽기 전용이라 Jenkins 가 .env 를 바꿀 수 없다. .env 원본은 서버 하나
+      - ${DEPLOY_DIR:?DEPLOY_DIR is required}:/srv/doljabi:ro
 
 volumes:
   jenkins-home:

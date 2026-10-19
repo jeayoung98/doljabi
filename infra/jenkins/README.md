@@ -7,7 +7,7 @@
 | 구성 | 내용 |
 |---|---|
 | 기반 | `jenkins/jenkins:lts-jdk21` (Jenkins LTS + JDK 21) |
-| docker CLI + compose | BE·AI 이미지를 빌드·실행할 때 사용. Docker 엔진은 서버 것을 `docker.sock` 으로 빌려 써요 |
+| docker CLI + buildx + compose | BE·AI 이미지를 빌드·실행할 때 사용. Docker 엔진은 서버 것을 `docker.sock` 으로 빌려 써요 |
 | Android SDK | command-line tools 23.0, platform-tools, **SDK 라이선스 동의 완료**. platforms·build-tools 는 첫 앱 빌드 때 Gradle 이 받아요 |
 | 플러그인 | [plugins.txt](plugins.txt): Git, GitLab, Pipeline, Docker Pipeline, Credentials Binding, SSH Agent |
 
@@ -19,6 +19,7 @@
 cd ~/S15P31A203/infra/jenkins        # 서버에 clone 한 레포 위치
 cp .env.example .env
 getent group docker | cut -d: -f3    # 나온 숫자를 .env 의 DOCKER_GID 에 적기
+# .env 의 DEPLOY_DIR 이 이 레포 폴더 절대 경로인지 확인 (기본값 /home/ubuntu/S15P31A203)
 docker compose up -d --build
 docker compose logs -f               # "Jenkins is fully up and running" 이 보이면 Ctrl+C
 ```
@@ -40,8 +41,8 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 ## 그다음 할 일
 
 - Credentials 등록: 목록과 ID 는 `infra/SECRETS.md` §2
-- GitLab 웹훅 연결과 파트별 Jenkinsfile: S15P31A203-34 의 다음 하위 작업에서 해요.
-- GitLab 웹훅은 localhost 에 접근할 수 없어요. Nginx·HTTPS를 준비한 뒤 Jenkins 웹훅 경로만 외부에서 접근할 수 있게 연결해요.
+- BE 자동 배포 작업 만들기와 GitLab 웹훅 연결: `infra/server/BACKEND.md` 의 자동 배포 절차 (S15P31A203-187)
+- GitLab 웹훅은 localhost 에 접근할 수 없어요. Nginx 가 HTTPS 에서 작업별 웹훅 주소(`/project/<작업 이름>`)의 POST 만 Jenkins 로 넘겨요.
 
 ## 알아둘 것
 
@@ -51,10 +52,11 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 | 데이터 | `jenkins-home` 볼륨에 남아요. `docker compose down` 은 괜찮고, `down -v` 는 설정·빌드 기록이 다 지워져요 |
 | Android SDK | `android-sdk` 볼륨에 남아서, Gradle 이 받은 platforms 를 컨테이너를 다시 만들어도 다시 받지 않아요 |
 | docker.sock | 컨테이너가 서버 Docker 를 쓸 수 있다는 건 Jenkins 관리자가 서버를 다룰 수 있다는 뜻이에요. Jenkins 계정은 팀원만 쓰고 비밀번호를 강하게 둬요 |
+| 배포 폴더 | `DEPLOY_DIR` 의 레포 폴더가 컨테이너 `/srv/doljabi` 에 읽기 전용으로 연결돼요. 컨테이너의 jenkins 사용자는 uid 1000 이라, 서버 `infra/server/.env`(권한 600)의 소유자 uid 도 1000 이어야 읽을 수 있어요. 서버에서 `id -u ubuntu` 로 확인해요 |
 
 ## 노트북에서 시험해 보기
 
-Docker Desktop 에서도 똑같이 돌아요. `.env` 의 `DOCKER_GID` 만 노트북 값으로 넣어요.
+Docker Desktop 에서도 똑같이 돌아요. `.env` 의 `DOCKER_GID` 와 `DEPLOY_DIR`(노트북의 레포 폴더, 예: `C:/S15P31A203`)만 노트북 값으로 넣어요.
 Windows Docker Desktop 에서 확인했을 때는 `0` 이었어요. 확인 명령 (Git Bash):
 
 ```bash

@@ -5,8 +5,9 @@ FROM jenkins/jenkins:lts-jdk21
 
 USER root
 
-# docker CLI + compose 플러그인 (Docker 공식 apt 저장소)
+# docker CLI + buildx + compose 플러그인 (Docker 공식 apt 저장소)
 # Jenkins 가 서버의 Docker 로 BE 이미지를 빌드·실행할 때 쓴다. Docker 엔진은 서버 것을 docker.sock 으로 빌려 쓴다.
+# buildx 가 없으면 docker build 가 deprecated 된 옛 빌더로 돈다 (10/19 노트북 Jenkins 에서 경고 확인)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl unzip \
  && install -m 0755 -d /etc/apt/keyrings \
@@ -15,7 +16,7 @@ RUN apt-get update \
  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
     > /etc/apt/sources.list.d/docker.list \
  && apt-get update \
- && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
+ && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin docker-compose-plugin \
  && rm -rf /var/lib/apt/lists/*
 
 # Android SDK command-line tools (stable 23.0)
