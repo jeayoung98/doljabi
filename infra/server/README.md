@@ -63,6 +63,8 @@ docker run --rm hello-world      # sudo 없이 되면 끝
 
 ## 알아둘 것
 
-- **Docker 가 연 포트는 ufw 를 거치지 않을 수 있어요.** DB와 Jenkins처럼 밖에 열면 안 되는 포트는 compose 에서 `127.0.0.1:5432:5432`, `127.0.0.1:9090:8080`처럼 서버 안에서만 열어요.
-- 서버에 레포를 clone 하는 방법(GitLab 토큰)은 2단계 Jenkins 를 띄울 때 정해요.
+- **Docker 가 연 포트는 ufw 를 거치지 않을 수 있어요.** 그래서 밖에 열면 안 되는 포트는 compose 에서 막아요.
+  - PostgreSQL·Redis: 포트를 아예 공개하지 않고 내부 네트워크 `doljabi-data` 로만 붙어요 (`infra/server/docker-compose.yml`, DB.md).
+  - BE 8080·Jenkins 9090: `127.0.0.1:8080:8080`, `127.0.0.1:9090:8080`처럼 서버 안에서만 열어요.
+- 서버에 레포를 clone 하는 방법(GitLab 토큰)은 2단계 Jenkins 를 띄울 때 정해요. 위치는 `/home/ubuntu/S15P31A203` 으로 해요 (DB.md 명령과 Jenkins `DEPLOY_DIR` 기본값이 이 폴더를 써요).
 - `.env`, pem 같은 비밀 파일은 서버에만 두고 레포에 올리지 않아요.
