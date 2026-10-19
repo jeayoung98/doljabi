@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "돌잡이 시스템 아키텍처 v1 (10/19)",
+    "locale": "ko",
+    "output": "system-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "google", "type": "external", "label": "Google 로그인", "sublabel": "OAuth · 테스트 사용자만", "pos": [40, 60], "size": [160, 64] },
+    { "id": "app", "type": "frontend", "label": "돌잡이 앱", "sublabel": "온디바이스 포즈 · 루트 음성","pos": [40, 250], "size": [160, 64] },
+    { "id": "storage", "type": "cloud", "label": "영상 저장소", "sublabel": "S3 or EC2 디스크 (미정)", "pos": [40, 440], "size": [160, 64] },
+    { "id": "nginx", "type": "security", "label": "Nginx", "sublabel": "HTTPS :443 · Let's Encrypt", "pos": [340, 250], "size": [160, 64] },
+    { "id": "be", "type": "backend", "label": "Spring BE", "sublabel": "Boot 4.1.1 · 127.0.0.1:8080", "pos": [620, 250], "size": [160, 64] },
+    { "id": "postgres", "type": "database", "label": "PostgreSQL 16", "sublabel": "매일 03:15 백업", "pos": [530, 60], "size": [160, 64] },
+    { "id": "redis", "type": "database", "label": "Redis 8", "sublabel": "로그인 토큰 · AOF", "pos": [710, 60], "size": [160, 64] },
+    { "id": "jenkins", "type": "backend", "label": "Jenkins", "sublabel": "127.0.0.1:9090 · SSH 터널", "pos": [620, 440], "size": [160, 64] },
+    { "id": "gitlab", "type": "external", "label": "GitLab", "sublabel": "lab.ssafy.com", "pos": [620, 640], "size": [160, 64] },
+    { "id": "mm", "type": "external", "label": "Mattermost", "sublabel": "빌드·배포 알림", "pos": [930, 440], "size": [160, 64] },
+    { "id": "ai", "type": "backend", "label": "FastAPI AI 서버", "sublabel": "다음 자세 분석 · :8000","pos": [1140, 250], "size": [160, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "메인 서버 · SSAFY EC2 (x86)", "wraps": ["nginx", "be", "postgres", "redis", "jenkins"], "pad": 20 },
+    { "kind": "security-group", "label": "doljabi-data · 내부 전용", "wraps": ["postgres", "redis"], "pad": 14 },
+    { "kind": "region", "label": "AI 서버 · EC2 c6g.xlarge (ARM64, 교보재)", "wraps": ["ai"], "pad": 20 }
+  ],
+  "connections": [
+    { "from": "app", "to": "nginx", "label": "HTTPS /api · /apk", "variant": "emphasis" },
+    { "from": "nginx", "to": "be", "label": "/api/ → :8080", "variant": "emphasis" },
+    { "from": "be", "to": "ai", "label": "다음 자세 분석(601) · 메인 IP만", "variant": "security" },
+    { "from": "be", "to": "postgres", "label": "SQL" },
+    { "from": "be", "to": "redis", "label": "토큰" },
+    { "from": "app", "to": "google", "label": "Google 로그인" },
+    { "from": "app", "to": "storage", "label": "영상 업로드 (미정)", "variant": "dashed" },
+    { "from": "gitlab", "to": "jenkins", "label": "웹훅 · Nginx 거쳐 POST만", "variant": "security" },
+    { "from": "jenkins", "to": "be", "label": "이미지 빌드·재시작" },
+    { "from": "jenkins", "to": "mm", "label": "결과 알림", "variant": "dashed" },
+    { "from": "jenkins", "to": "ai", "label": "SSH 배포" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "정해진 흐름", "items": ["앱은 BE만 부르고, BE가 AI 서버를 직접 불러요", "Google 로그인 토큰은 BE가 Web 클라이언트 ID로 검사해요", "jenkins 브랜치에 머지되면 GitLab 웹훅이 Jenkins를 깨우고, Jenkins가 APK 빌드·BE 재배포·AI 배포를 해요", "웹훅은 Nginx가 https://도메인/project/<작업 이름> 의 POST만 Jenkins로 넘겨요 (BE: /project/backend-deploy)"] },
+    { "dot": "emerald", "title": "두 추천 기능이 지나는 길", "items": ["루트 추천: 세션 시작 때 앱이 BE에서 정답지를 한 번 받아 폰에 저장 (GET /api/v1/problems/{id}/route-answer)", "등반 중 막힘 감지와 다음 홀드 음성 안내는 폰 안에서만 해요. AI 서버를 거치지 않고, 서버가 멈춰도 받아 둔 정답지로 동작", "다음 자세 추천: 영상 업로드 → 앱이 BE에 분석 요청(601) → BE가 AI 서버 /internal/v1/analyze 호출(10초 제한) → 결과를 DB에 저장"] },
+    { "dot": "rose", "title": "포트와 공개 범위", "items": ["외부 공개는 22·80·443만", "BE 8080·Jenkins 9090은 127.0.0.1에만, Jenkins 관리는 SSH 터널", "PostgreSQL 5432·Redis 6379는 내부 네트워크 doljabi-data 전용", "AI 서버 8000은 메인 서버 IP에서만", "빨간 점선은 보안 경계를 넘는 길이에요 (BE → AI 서버, GitLab 웹훅 → Jenkins)"] },
+    { "dot": "amber", "title": "아직 미정 (보라색 점선)", "items": ["홀드 검출을 폰에서 할지 서버에서 할지", "AI 서버가 S3 영상을 직접 읽는지 (읽으면 AI 서버에 S3 읽기 권한 필요)","영상 저장: S3(교보재 승인) 또는 EC2 디스크 + Nginx","AI 모델 라이브러리, c6g 미승인 시 팀 비용 서버"] }
+  ]
+}
