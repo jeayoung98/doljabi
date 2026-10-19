@@ -62,6 +62,43 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  backend:
+    # 이미지는 backend/Dockerfile 로 만든다. Jenkins 도 이 서비스로 빌드·재시작한다.
+    build:
+      context: ../../backend
+    image: doljabi-backend:latest
+    restart: unless-stopped
+    # .env 전체를 컨테이너 환경변수로 넘긴다. BE 가 쓰는 변수가 늘어도 compose 를 고치지 않아도 된다.
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Seoul
+    # Nginx(호스트)만 들어오게 127.0.0.1 에만 연다. 외부 공개는 Nginx 443 이 한다.
+    ports:
+      - "127.0.0.1:8080:8080"
+    # data: PostgreSQL·Redis 접속 (내부 전용)
+    # app: 컨테이너 밖으로 나가는 길 (AI 서버, Google 로그인 검증) + 8080 포트 공개
+    networks:
+      - data
+      - app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   postgres-data:
   redis-data:
@@ -71,3 +108,6 @@ networks:
     name: doljabi-data
     driver: bridge
     internal: true
+  app:
+    name: doljabi-app
+    driver: bridge
