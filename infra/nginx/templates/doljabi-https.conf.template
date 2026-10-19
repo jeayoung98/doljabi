@@ -66,6 +66,24 @@ server {
         add_header Content-Disposition "attachment" always;
     }
 
+    # GitLab 웹훅 → Jenkins (S15P31A203-187). Jenkins 작업 하나의 웹훅 주소만 정확히 일치할 때 POST 로 넘긴다.
+    # Jenkins 관리 화면과 다른 경로는 열지 않는다 (아래 location / 가 404). 비밀 토큰은 Jenkins 작업 설정이 검사한다.
+    # 작업을 추가하면 같은 모양의 location = /project/<작업 이름> 을 하나씩 더한다.
+    location = /project/backend-deploy {
+        limit_except POST {
+            deny all;
+        }
+        proxy_pass http://127.0.0.1:9090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
     # 숨김 파일은 외부에 제공하지 않는다. ACME 경로는 위의 ^~ location이 우선한다.
     location ~ /\. {
         deny all;

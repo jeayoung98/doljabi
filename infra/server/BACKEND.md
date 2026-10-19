@@ -47,9 +47,9 @@ curl -fsS http://127.0.0.1:8080/api/actuator/health
 
 예상 결과는 `backend`, `postgres`, `redis` 모두 `healthy`, 그리고 `{"groups":["liveness","readiness"],"status":"UP"}`입니다.
 
-## 새 버전 배포
+## 손으로 새 버전 배포
 
-PostgreSQL·Redis는 그대로 두고 BE만 다시 빌드해서 바꿉니다.
+평소에는 아래 자동 배포가 합니다. Jenkins 없이 직접 바꿔야 할 때만 씁니다. PostgreSQL·Redis는 그대로 두고 BE만 다시 빌드해서 바꿉니다.
 
 ```bash
 docker compose \
@@ -57,6 +57,55 @@ docker compose \
   -f infra/server/docker-compose.yml \
   up -d --build backend
 ```
+
+## 자동 배포 (Jenkins, S15P31A203-187)
+
+`backend/jenkins`에 머지되면 GitLab 웹훅으로 Jenkins 작업 `backend-deploy`가 돕니다. 파이프라인은 `backend/Jenkinsfile`입니다.
+
+```text
+배포 폴더 확인 → ./gradlew test → docker build (doljabi-backend:latest)
+→ docker compose up -d --no-deps --no-build --wait backend   (PostgreSQL·Redis는 건드리지 않고, healthy 될 때까지 기다림)
+→ MM 알림 (mm-webhook-url Credential이 없으면 알림만 건너뜀)
+```
+
+### 연결 방식
+
+- Jenkins 컨테이너는 서버 Docker를 `docker.sock`으로 씁니다. Jenkins가 만든 이미지와 컨테이너가 서버에 그대로 생깁니다.
+- 서버 레포 폴더(`infra/jenkins/.env`의 `DEPLOY_DIR`, 기본 `/home/ubuntu/S15P31A203`)가 Jenkins 안 `/srv/doljabi`에 읽기 전용으로 연결됩니다. 파이프라인은 그 안의 `infra/server/docker-compose.yml`과 `infra/server/.env`를 씁니다.
+- `.env`는 서버에 하나만 있습니다. Jenkins Credentials에 복사하지 않습니다.
+- 그래서 이 폴더는 master를 따라가야 합니다. `infra/server`가 바뀌어 master에 머지되면 서버에서 `git pull` 합니다.
+- `.env`(권한 600)의 소유자 uid가 1000이어야 Jenkins(컨테이너 안 uid 1000)가 읽을 수 있습니다. 서버에서 `id -u ubuntu`로 확인합니다.
+- 외부에서 Jenkins로 들어오는 길은 Nginx의 `location = /project/backend-deploy`(POST만) 하나입니다. Jenkins 관리 화면은 계속 SSH 터널로만 엽니다.
+
+### 처음 한 번 설정 (서버를 받은 뒤)
+
+1. 4단계 Nginx·HTTPS와 Jenkins(`infra/jenkins/README.md`)가 떠 있고, [DB.md](DB.md) 절차로 PostgreSQL·Redis가 `healthy`인지 확인합니다. 파이프라인은 `--no-deps`라 DB를 띄우지 않습니다.
+2. Jenkins Credentials에 `gitlab-token`, `mm-webhook-url`을 등록합니다 (`infra/SECRETS.md` §2).
+3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다.
+   - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
+   - Branch: `*/backend/jenkins`, Script Path: `backend/Jenkinsfile`
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켜고, 브랜치 필터에 `backend/jenkins`, 고급에서 Secret token을 Generate
+4. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
+   - URL: `https://<도메인>/project/backend-deploy`
+   - Secret token: 3번에서 만든 값 (레포·문서·메신저에 적지 않음)
+   - Trigger: Push events, 브랜치 `backend/jenkins`. SSL verification 켬
+   - 저장 후 Test → Push events 로 Jenkins 빌드가 시작되는지 봅니다.
+
+### 실패했을 때
+
+- 테스트·이미지 빌드에서 실패하면 서버 BE는 그대로입니다.
+- 배포 단계에서 새 BE가 `healthy`가 안 되면 빌드 콘솔에 BE 로그 마지막 100줄이 나오고 FAILURE가 됩니다. 이때 새 컨테이너가 남아 있어 BE는 멈춘 상태입니다. 이전 버전으로 자동으로 되돌리지 않습니다. 원인을 고쳐 다시 머지하거나, 되돌리는 MR을 `backend/jenkins`에 머지합니다.
+
+### 노트북에서 확인한 것 (10/19)
+
+MR !5 Jenkins 이미지에 가짜 배포 폴더(master의 `infra/server`·`backend/` + 일회용 `.env`)와 로컬 git 저장소를 연결해 `backend-deploy` 작업을 5번 돌렸습니다. DB는 서버처럼 미리 띄워 두었습니다. 확인 후 컨테이너·이미지는 지웠습니다.
+
+- 첫 배포: 성공, 약 3분(테스트 1분 10초 포함). BE `healthy`, `/api/actuator/health` UP
+- 같은 코드 재실행: 이미지가 같아 BE 재시작 없음
+- 코드 변경: BE만 새 이미지로 교체(Recreate) 후 `healthy`. PostgreSQL·Redis 컨테이너는 그대로
+- `REDIS_PASSWORD`를 일부러 틀림: `unhealthy` → 로그에 `WRONGPASS` → FAILURE
+- MM Credential이 없을 때 알림만 건너뛰고 빌드 결과는 그대로
+- 웹훅 수신은 Nginx 컨테이너로 따로 확인: `POST /project/backend-deploy`만 Jenkins로 넘어가고, 같은 주소 GET은 403, `/`·`/login`·다른 `/project/...`는 404
 
 ## 로그
 
@@ -80,7 +129,6 @@ docker compose \
 
 ## 아직 정하지 않은 것
 
-- Jenkins 배포 방식: Jenkins 작업 공간에는 `.env`(gitignore 대상)가 없고, backend/dev·backend/jenkins 브랜치에는 `infra/server/`가 없습니다(10/19 기준). BE 배포 파이프라인 이슈에서 둘을 어떻게 맞출지 정합니다.
 - JVM 메모리: 서버 사양을 받은 뒤 `JAVA_TOOL_OPTIONS`(예: `-XX:MaxRAMPercentage=75`)와 컨테이너 메모리 제한을 정합니다.
 
 ## 서버 수령 후 검증할 항목
@@ -89,3 +137,4 @@ docker compose \
 - Nginx를 거친 `https://<도메인>/api/actuator/health` 응답
 - 외부에서 8080에 직접 접근할 수 없는지
 - AI 서버 보안 그룹에 메인 서버 IP를 허용한 뒤 BE → AI 서버 `:8000` 접속
+- GitLab 웹훅 Test로 `backend-deploy` 빌드가 시작되는지, `backend/jenkins` 머지 후 자동 배포 → `https://<도메인>/api/actuator/health` UP

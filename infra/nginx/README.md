@@ -10,6 +10,7 @@
 |---|---|---|
 | `/api/` | `127.0.0.1:8080` Spring Boot | HTTPS로 공개 |
 | `/apk/` | `/var/www/doljabi/apk/` | HTTPS로 공개 |
+| `/project/backend-deploy` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | HTTPS로 공개. GitLab 웹훅 전용, 비밀 토큰은 Jenkins 작업 설정이 검사 |
 | Jenkins 관리 화면 | `127.0.0.1:9090` | 공개하지 않음. SSH 터널만 사용 |
 | PostgreSQL·Redis | Docker 내부 네트워크 | 공개하지 않음 |
 
@@ -23,7 +24,8 @@ Git Bash 또는 Linux에서 실행해요.
 bash infra/nginx/check-config.sh
 ```
 
-이 검사는 도메인 치환, `/api/`·`/apk/` 경로, HTTPS 리다이렉트, 외부 공개 금지 포트가 템플릿에 없는지를 확인해요.
+이 검사는 도메인 치환, `/api/`·`/apk/` 경로, HTTPS 리다이렉트, 외부 공개 금지 포트(5432·6379)가 템플릿에 없는지를 확인해요.
+Jenkins 포트(9090)는 HTTPS의 `location = /project/<작업 이름>` 안에서 POST만 허용할 때만 통과해요.
 실제 Nginx 문법 검사는 서버에서 `nginx -t`로 다시 해야 해요.
 
 ## 서버에서 적용
