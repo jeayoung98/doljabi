@@ -47,10 +47,12 @@
 | `android-key-alias` | Secret text | 키 별칭 | `KEY_ALIAS` | 2단계 APK 빌드 |
 | `android-key-password` | Secret text | 키 비밀번호 | `KEY_PASSWORD` | 2단계 APK 빌드 |
 | `mm-webhook-url` | Secret text | MM 알림 웹훅 주소 (주소만 알면 누구나 글을 올릴 수 있음) | `MM_WEBHOOK_URL` | 2단계 알림 |
-| `backend-env` | Secret file | 메인 서버 `.env` 파일 전체. BE 컨테이너의 `env_file` 로 그대로 넣어요 | - | 7단계 BE 자동 배포 |
 | `ai-server-ssh` | SSH Username with private key | AI 서버 접속 키 | - | 7단계 AI 자동 배포 |
 
 Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정할 것"의 보관 방법으로 관리해요.
+
+- BE 자동 배포는 서버 `.env` 를 Credentials 에 복사하지 않아요. 서버 레포 폴더를 Jenkins 에 읽기 전용으로 연결해 서버 `.env` 를 그대로 써요. 원본이 하나라 값이 어긋날 일이 없어요 (S15P31A203-187, `infra/server/BACKEND.md`).
+- GitLab 웹훅 비밀 토큰은 Jenkins 작업(`backend-deploy`) 설정에서 만들고 GitLab 웹훅 설정에 같은 값을 넣어요. Credentials 에 따로 등록하지 않고, 레포·문서·메신저에 적지 않아요.
 
 ## 3. 앱 서명
 

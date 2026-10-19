@@ -19,8 +19,33 @@ if grep -q 'return 301 https://\$host' "$tmp_dir/https.conf"; then
   exit 1
 fi
 
-if grep -R -nE '(^|[^0-9])(9090|5432|6379)([^0-9]|$)' "$script_dir" --include='*.template'; then
+if grep -R -nE '(^|[^0-9])(5432|6379)([^0-9]|$)' "$script_dir" --include='*.template'; then
   echo "외부 공개 금지 포트가 Nginx 템플릿에 들어 있어요" >&2
+  exit 1
+fi
+
+# Jenkins(9090)는 HTTPS 의 웹훅 주소(location = /project/<작업 이름>)에서 POST 로만 넘길 수 있다 (S15P31A203-187)
+grep -q 'location = /project/backend-deploy {' "$tmp_dir/https.conf" || {
+  echo "BE 배포 웹훅 주소(location = /project/backend-deploy)가 없어요" >&2
+  exit 1
+}
+if grep -nE '(^|[^0-9])9090([^0-9]|$)' "$tmp_dir/http.conf"; then
+  echo "HTTP(80) 설정에 Jenkins 포트가 들어 있어요" >&2
+  exit 1
+fi
+if grep -nE '(^|[^0-9])9090([^0-9]|$)' "$tmp_dir/https.conf" | grep -vE 'proxy_pass http://127\.0\.0\.1:9090;$'; then
+  echo "Jenkins 포트는 웹훅 proxy_pass 로만 쓸 수 있어요" >&2
+  exit 1
+fi
+if ! awk '
+  /^[[:space:]]*location / { loc = $0; post_only = 0 }
+  /limit_except POST/ { post_only = 1 }
+  /proxy_pass http:\/\/127\.0\.0\.1:9090;/ {
+    if (loc !~ /location = \/project\/[A-Za-z0-9_-]+ \{/ || !post_only) { print "허용되지 않은 위치: " loc; bad = 1 }
+  }
+  END { exit bad }
+' "$tmp_dir/https.conf" >&2; then
+  echo "Jenkins 로 넘기는 location 은 정확히 일치하는 /project/<작업 이름> 이고 POST 만 허용해야 해요" >&2
   exit 1
 fi
 
