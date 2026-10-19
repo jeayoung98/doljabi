@@ -23,6 +23,10 @@
    - `SPRING_PROFILES_ACTIVE=dev`
    - `GOOGLE_WEB_CLIENT_ID` — Google Cloud `doljabi` 프로젝트의 웹 클라이언트 ID
    - `AI_SERVER_URL=http://<AI 서버 IP>:8000`
+   - dev 서버 전용 두 줄 (10/19 BE 요청, S15P31A203-188). prod 서버에는 넣지 않습니다.
+     - `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed` — 샘플 암장 데이터(`V1000`)도 넣습니다. BE 요청대로 한 번 넣으면 빼지 않습니다. (10/19 로컬 확인: 빼도 BE는 뜨고 Flyway가 "스키마 버전 1000이 더 높다"는 경고만 냅니다.)
+     - ⚠️ `V1000`이 적용된 DB에 나중에 `V2` 같은 낮은 번호 마이그레이션이 추가되면 Flyway가 "Detected resolved migration not applied to database: 2"로 검사에 실패해 BE가 뜨지 않습니다(10/19 로컬 재현). `local` 프로필도 seed를 넣어서 팀원 로컬 DB도 같습니다. 처리 방법(예: seed를 반복 마이그레이션 `R__`로 바꾸기, `out-of-order` 허용)은 BE와 정하는 중입니다.
+     - `DOLJABI_STORAGE_STUB=true` — S3 승인 전까지 가짜 저장소로 업로드 흐름을 시험합니다. 승인되면 이 줄을 지우고 S3 값을 채웁니다.
 2. `backend/` 코드와 `backend/Dockerfile` — backend/dev → backend/jenkins → master 순서로 들어옵니다. master에는 아직 BE 코드가 없습니다(10/19 기준).
 
 ## 실행
@@ -125,7 +129,8 @@ docker compose \
 - BE 컨테이너에서 `https://www.googleapis.com` 접속 HTTP 200 (`doljabi-app`으로 밖에 나갈 수 있음)
 - `postgres`·`redis`는 `doljabi-data`에만 붙어 있고 호스트 포트 바인딩 없음(`{}`)
 - BE 컨테이너 사용자 `spring` (root 아님)
-- `dev` 프로필에서는 `db/seed`(샘플 암장)가 적용되지 않음. `application-local.yml`에만 seed 경로가 있음
+- `dev` 프로필만으로는 `db/seed`(샘플 암장)가 적용되지 않음. `application-local.yml`에만 seed 경로가 있어서, dev 서버는 `.env`의 `SPRING_FLYWAY_LOCATIONS`로 넣음 (S15P31A203-188)
+- dev 전용 두 줄을 넣은 `.env.example` 그대로 띄움 (10/19, -188): Flyway `V1`·`V1000 sample gyms` 적용(`gym` 2행), 로그 `저장소 모드: stub`, health UP
 
 ## 아직 정하지 않은 것
 
