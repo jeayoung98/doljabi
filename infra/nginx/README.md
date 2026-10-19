@@ -2,7 +2,7 @@
 
 메인 서버에서 Nginx를 호스트에 직접 설치하고, 외부 요청을 Spring Boot와 APK 파일로 연결하는 설정이에요.
 서버와 도메인을 받기 전에도 설정을 검토할 수 있도록 도메인만 치환하는 템플릿으로 관리해요.
-기준 문서는 [인프라 세팅 가이드](https://app.notion.com/p/3fdbcbe5de8e8059ae4ff4bbdee2eb02)의 4단계예요.
+기준 문서는 [인프라 세팅 가이드](https://app.notion.com/p/3fc239a7dca780ee9c9ef223a2993d5e)의 4단계예요.
 
 ## 공개 범위
 
