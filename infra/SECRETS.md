@@ -28,13 +28,14 @@
 | `SPRING_PROFILES_ACTIVE` | BE | 아님 | 서버 `dev` (로컬은 `local`) | 5단계 BE 배포 |
 | `GOOGLE_WEB_CLIENT_ID` | BE (Google 로그인 토큰의 aud 검증). 앱의 `serverClientId` 와 같은 값 | 아님 | Google Cloud 의 Web 클라이언트 ID | 0-4 OAuth 등록 후 |
 | `AI_SERVER_URL` | BE (AI 서버 호출) | 아님 | `http://<AI 서버 IP>:8000` | 6단계 AI 서버 |
-| `AWS_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | BE (영상 업로드) | 키 두 개는 **비밀** | AWS 콘솔 | 영상 저장 방식이 S3 로 정해지면 |
+| `AWS_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT` | BE (영상 업로드) | 키 두 개는 **비밀** | AWS 콘솔 | 영상 저장 방식이 S3 로 정해지면 |
 
 - BE 는 `application.yml` 에서 `${POSTGRES_USER}` 처럼 이름을 직접 적어서 읽어요. 자동으로 읽히는 건 `SPRING_PROFILES_ACTIVE` 뿐이에요.
 - 서버에서 BE 는 `POSTGRES_HOST`·`REDIS_HOST`(컨테이너 이름)로 붙어요. 로컬에서는 이 둘을 안 넣어서 BE 기본값 `localhost` 를 써요. 포트는 5432·6379 고정이라 변수가 없어요.
 - DB 이름·계정·비밀번호 변수 이름은 로컬(`infra/local/.env.example`)과 서버가 같아요. BE 설정 파일 하나로 두 곳을 다 읽게 하려는 거예요.
 - 로그인은 JWT 를 쓰지 않아요 (팀 결정). 그래서 토큰 서명용 비밀키는 없어요.
 - 영상 저장은 S3 승인 여부에 따라 달라요. S3 가 안 되면 EC2 디스크 + Nginx 로 가고, 변수는 저장 경로 하나로 바뀌어요.
+- `S3_ENDPOINT` 는 AWS S3 면 비워요. MinIO 같은 S3 호환 저장소를 쓸 때만 주소를 넣어요 (BE `application.yml` 의 `doljabi.storage.endpoint`, 10/19 -85).
 
 ## 2. Jenkins Credentials
 

@@ -6,7 +6,7 @@
 
 - 호스트 포트를 공개하지 않습니다. compose에 `ports`가 없으므로 5432와 6379는 인터넷이나 호스트에서 직접 접근할 수 없습니다.
 - 두 서비스는 내부 Docker 네트워크 `doljabi-data`에서만 통신합니다.
-- 이후 BE 컨테이너는 같은 네트워크에 연결하고 `postgres:5432`, `redis:6379`로 접근합니다. BE 컨테이너에서 `localhost`를 사용하면 안 됩니다.
+- BE 컨테이너(compose의 `backend` 서비스)는 같은 네트워크에 연결돼 `postgres:5432`, `redis:6379`로 접근합니다. BE 컨테이너에서 `localhost`를 사용하면 안 됩니다. BE 실행은 [BACKEND.md](BACKEND.md)를 봅니다.
 - AWS Security Group과 ufw에도 5432·6379 인바운드 규칙을 추가하지 않습니다.
 - 실제 비밀번호는 `.env`에만 넣고 Git, Jira, MR, 노션, 메신저에 남기지 않습니다.
 
@@ -46,7 +46,7 @@ docker compose \
 docker compose \
   --env-file infra/server/.env \
   -f infra/server/docker-compose.yml \
-  up -d
+  up -d postgres redis
 docker compose \
   --env-file infra/server/.env \
   -f infra/server/docker-compose.yml \
@@ -54,6 +54,8 @@ docker compose \
 ```
 
 `postgres`와 `redis`가 모두 `healthy`가 되면 기동 자체는 정상입니다.
+
+`up -d` 뒤에 서비스 이름을 붙이는 이유: 같은 compose에 `backend` 서비스도 있어서, 이름 없이 `up -d` 하면 BE 이미지까지 빌드하려고 합니다. BE 코드는 backend 브랜치를 거쳐 master에 들어오므로 master 체크아웃만으로는 BE를 빌드할 수 없습니다.
 
 ## 내부 동작 확인
 
@@ -101,8 +103,10 @@ docker compose \
 docker compose \
   --env-file infra/server/.env \
   -f infra/server/docker-compose.yml \
-  up -d
+  up -d postgres redis
 ```
+
+`down`은 BE 컨테이너도 내립니다. BE를 다시 올리는 방법은 [BACKEND.md](BACKEND.md)에 있습니다.
 
 `docker compose down -v`는 PostgreSQL과 Redis 볼륨을 삭제합니다. 데이터를 버리기로 명시적으로 결정한 경우가 아니면 실행하지 않습니다. Named volume은 백업이 아니며, `pg_dump`와 보관 주기는 운영 기본 설정 이슈에서 추가합니다.
 
