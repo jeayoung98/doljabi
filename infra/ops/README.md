@@ -1,6 +1,6 @@
 # 운영 기본
 
-[인프라 세팅 가이드](https://app.notion.com/p/3fdbcbe5de8e8059ae4ff4bbdee2eb02)의 8단계 중 서버 전에 준비할 수 있는 PostgreSQL 백업·복구와 Docker 디스크·로그 관리 도구예요.
+[인프라 세팅 가이드](https://app.notion.com/p/3fc239a7dca780ee9c9ef223a2993d5e)의 8단계 중 서버 전에 준비할 수 있는 PostgreSQL 백업·복구와 Docker 디스크·로그 관리 도구예요.
 
 ## 안전 원칙
 
