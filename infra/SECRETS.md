@@ -65,11 +65,13 @@ Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정�
 | `KEYSTORE_PASSWORD` | keystore 비밀번호 | `android-keystore-password` |
 | `KEY_ALIAS` | 키 별칭 | `android-key-alias` |
 | `KEY_PASSWORD` | 키 비밀번호 | `android-key-password` |
+| `DEBUG_KEYSTORE_PATH` | 각자 PC 의 팀 공용 debug keystore 파일 경로 | 안 씀 (Jenkins 는 release 만 빌드) |
 
-- 앱 `build.gradle` 은 로컬에서는 `local.properties`, Jenkins 에서는 환경변수에서 **같은 이름**으로 읽어요. (가이드 0-4)
+- 앱 `build.gradle` 은 로컬에서는 `local.properties`, Jenkins 에서는 환경변수에서 **같은 이름**으로 읽어요. (가이드 0-4, 앱 쪽은 `android/README.md` 서명 절)
 - keystore 는 두 개예요: 배포용 release keystore, 팀 공용 debug keystore. 둘 다 레포 밖에 두고 백업해요.
   release keystore 를 잃어버리면 같은 앱으로 업데이트를 못 해요.
-- Google 로그인용 Android 클라이언트(패키지명 + keystore SHA-1)는 이 keystore 와 묶여요. Google Cloud 등록(-115)은 지원 님과 같이 해요.
+- 공용 debug keystore 의 별칭·비밀번호는 안드로이드 기본값(`androiddebugkey` / `android`)이라 경로(`DEBUG_KEYSTORE_PATH`)만 받아요. 없으면 그 PC 기본 debug 키로 서명돼 Google 로그인이 안 돼요 (S15P31A203-109).
+- Google 로그인용 Android 클라이언트(패키지명 + keystore SHA-1)는 이 keystore 와 묶여요. Google Cloud 에 `com.doljabi.app` + debug·release SHA-1 로 2개 등록했어요 (S15P31A203-115, 10/20). 지문은 인프라 세팅 가이드 0-4 표에 있어요.
 
 ## 4. AI 서버
 
