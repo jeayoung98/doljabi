@@ -19,6 +19,7 @@
 | [server/.env.example](server/.env.example) | 메인 서버 `.env` 예시 (이름만, dev 서버 전용 줄 포함) | 0-3·5 |
 | [server/DB.md](server/DB.md) | 운영 PostgreSQL·Redis 실행·확인·복구 | 3 |
 | [server/BACKEND.md](server/BACKEND.md) | BE 컨테이너 실행, 손 배포, Jenkins 자동 배포 연결 | 5·7 |
+| [server/APK.md](server/APK.md) | 앱 APK 자동 빌드: Jenkins 작업 `android-apk`, 서버 APK 폴더, 웹훅 | 2 |
 | [nginx/](nginx/README.md) | Nginx HTTP·HTTPS 템플릿(`/api/`, `/apk/`, GitLab 웹훅), 적용·롤백 | 4 |
 | [ops/](ops/README.md) | PostgreSQL 백업·복구, systemd timer, Docker 디스크·로그 점검 | 8 |
 | [scripts/commit-gate.sh](scripts/commit-gate.sh) | infra 커밋 전 검사 (아래) | - |

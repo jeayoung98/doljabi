@@ -11,6 +11,7 @@
 | `/api/` | `127.0.0.1:8080` Spring Boot | HTTPS로 공개 |
 | `/apk/` | `/var/www/doljabi/apk/` | HTTPS로 공개 |
 | `/project/backend-deploy` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | HTTPS로 공개. GitLab 웹훅 전용, 비밀 토큰은 Jenkins 작업 설정이 검사 |
+| `/project/android-apk` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | 위와 같음. 앱 APK 자동 빌드용 (S15P31A203-194) |
 | Jenkins 관리 화면 | `127.0.0.1:9090` | 공개하지 않음. SSH 터널만 사용 |
 | PostgreSQL·Redis | Docker 내부 네트워크 | 공개하지 않음 |
 
@@ -103,7 +104,13 @@ sudo ss -lntp | grep -E ':(80|443|8080|9090)\\b'
 
 ## APK 갱신
 
-완성된 APK를 임시 이름으로 올린 뒤 같은 파일시스템에서 원자적으로 교체해요. 다운로드 중인 파일이 반쯤 바뀌는 것을 막아요.
+보통은 `android/jenkins`에 머지하면 Jenkins가 이 폴더에 `latest.apk`와 `doljabi-<빌드 번호>.apk`를 올려요 ([../server/APK.md](../server/APK.md)). 그러려면 폴더 소유자가 Jenkins(uid 1000)여야 해요.
+
+```bash
+sudo chown 1000:1000 /var/www/doljabi/apk
+```
+
+Jenkins를 못 쓸 때만 손으로 올려요. 임시 이름으로 올린 뒤 같은 파일시스템에서 원자적으로 교체해서, 다운로드 중인 파일이 반쯤 바뀌는 것을 막아요.
 
 ```bash
 sudo install -o root -g root -m 0644 app-release.apk /var/www/doljabi/apk/latest.apk.new

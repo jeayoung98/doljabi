@@ -29,6 +29,10 @@ grep -q 'location = /project/backend-deploy {' "$tmp_dir/https.conf" || {
   echo "BE 배포 웹훅 주소(location = /project/backend-deploy)가 없어요" >&2
   exit 1
 }
+grep -q 'location = /project/android-apk {' "$tmp_dir/https.conf" || {
+  echo "앱 APK 빌드 웹훅 주소(location = /project/android-apk)가 없어요" >&2
+  exit 1
+}
 if grep -nE '(^|[^0-9])9090([^0-9]|$)' "$tmp_dir/http.conf"; then
   echo "HTTP(80) 설정에 Jenkins 포트가 들어 있어요" >&2
   exit 1
