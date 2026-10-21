@@ -42,6 +42,7 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 
 - Credentials 등록: 목록과 ID 는 `infra/SECRETS.md` §2
 - BE 자동 배포 작업 만들기와 GitLab 웹훅 연결: `infra/server/BACKEND.md` 의 자동 배포 절차 (S15P31A203-187)
+- 앱 APK 자동 빌드 작업(`android-apk`) 만들기와 GitLab 웹훅 연결: `infra/server/APK.md` (S15P31A203-194)
 - GitLab 웹훅은 localhost 에 접근할 수 없어요. Nginx 가 HTTPS 에서 작업별 웹훅 주소(`/project/<작업 이름>`)의 POST 만 Jenkins 로 넘겨요.
 
 ## 알아둘 것
@@ -52,6 +53,7 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 | 데이터 | `jenkins-home` 볼륨에 남아요. `docker compose down` 은 괜찮고, `down -v` 는 설정·빌드 기록이 다 지워져요 |
 | Android SDK | `android-sdk` 볼륨에 남아서, Gradle 이 받은 platforms 를 컨테이너를 다시 만들어도 다시 받지 않아요 |
 | docker.sock | 컨테이너가 서버 Docker 를 쓸 수 있다는 건 Jenkins 관리자가 서버를 다룰 수 있다는 뜻이에요. Jenkins 계정은 팀원만 쓰고 비밀번호를 강하게 둬요 |
+| APK 폴더 | `APK_DIR`(기본 `/var/www/doljabi/apk`)이 컨테이너 `/srv/apk` 에 연결돼요. Jenkins 가 APK 를 여기 올리고 Nginx 가 `/apk/` 로 공개해요. 서버에서 폴더 소유자를 uid 1000 으로 둬야 Jenkins 가 쓸 수 있어요 |
 | 배포 폴더 | `DEPLOY_DIR` 의 레포 폴더가 컨테이너 `/srv/doljabi` 에 읽기 전용으로 연결돼요. 컨테이너의 jenkins 사용자는 uid 1000 이라, 서버 `infra/server/.env`(권한 600)의 소유자 uid 도 1000 이어야 읽을 수 있어요. 서버에서 `id -u ubuntu` 로 확인해요 |
 
 ## 노트북에서 시험해 보기
