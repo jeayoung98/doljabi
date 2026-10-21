@@ -84,6 +84,22 @@ server {
         proxy_read_timeout 30s;
     }
 
+    # 앱 APK 자동 빌드 작업 웹훅 (S15P31A203-194, android/Jenkinsfile)
+    location = /project/android-apk {
+        limit_except POST {
+            deny all;
+        }
+        proxy_pass http://127.0.0.1:9090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
     # 숨김 파일은 외부에 제공하지 않는다. ACME 경로는 위의 ^~ location이 우선한다.
     location ~ /\. {
         deny all;
