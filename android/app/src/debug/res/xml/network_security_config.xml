@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 빌드에서만 http:// 를 허용한다 (로컬 BE·터널 주소). release 에는 이 파일이 없어서 https 만 된다 (S15P31A203-110) -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

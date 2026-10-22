@@ -39,7 +39,7 @@
     { "from": "jenkins", "to": "ai", "label": "SSH 배포" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "정해진 흐름", "items": ["앱은 BE만 부르고, BE가 AI 서버를 직접 불러요", "Google 로그인 토큰은 BE가 Web 클라이언트 ID로 검사해요", "jenkins 브랜치에 머지되면 GitLab 웹훅이 Jenkins를 깨우고, Jenkins가 APK 빌드·BE 재배포·AI 배포를 해요", "웹훅은 Nginx가 https://도메인/project/<작업 이름> 의 POST만 Jenkins로 넘겨요 (BE: /project/backend-deploy)"] },
+    { "dot": "cyan", "title": "정해진 흐름", "items": ["앱은 BE만 부르고, BE가 AI 서버를 직접 불러요", "Google 로그인 토큰은 BE가 Web 클라이언트 ID로 검사해요", "master에 머지되면 GitLab 웹훅이 Jenkins를 깨우고, Jenkins가 바뀐 파트만 APK 빌드·BE 재배포·AI 배포를 해요 (dev 머지는 테스트·dev 앱 빌드)", "웹훅은 Nginx가 https://도메인/project/<작업 이름> 의 POST만 Jenkins로 넘겨요 (BE: /project/backend-deploy)"] },
     { "dot": "emerald", "title": "두 추천 기능이 지나는 길", "items": ["루트 추천: 세션 시작 때 앱이 BE에서 정답지를 한 번 받아 폰에 저장 (GET /api/v1/problems/{id}/route-answer)", "등반 중 막힘 감지와 다음 홀드 음성 안내는 폰 안에서만 해요. AI 서버를 거치지 않고, 서버가 멈춰도 받아 둔 정답지로 동작", "다음 자세 추천: 영상 업로드 → 앱이 BE에 분석 요청(601) → BE가 AI 서버 /internal/v1/analyze 호출(10초 제한) → 결과를 DB에 저장"] },
     { "dot": "rose", "title": "포트와 공개 범위", "items": ["외부 공개는 22·80·443만", "BE 8080·Jenkins 9090은 127.0.0.1에만, Jenkins 관리는 SSH 터널", "PostgreSQL 5432·Redis 6379는 내부 네트워크 doljabi-data 전용", "AI 서버 8000은 메인 서버 IP에서만", "빨간 점선은 보안 경계를 넘는 길이에요 (BE → AI 서버, GitLab 웹훅 → Jenkins)"] },
     { "dot": "amber", "title": "아직 미정 (보라색 점선)", "items": ["홀드 검출을 폰에서 할지 서버에서 할지", "AI 서버가 S3 영상을 직접 읽는지 (읽으면 AI 서버에 S3 읽기 권한 필요)","영상 저장: S3(교보재 승인) 또는 EC2 디스크 + Nginx","AI 모델 라이브러리, c6g 미승인 시 팀 비용 서버"] }

@@ -1,0 +1,128 @@
+// 돌잡이 앱 APK 자동 빌드 (인프라 소유, CLAUDE.md §1)
+// android/jenkins 에 머지되면 GitLab 웹훅으로 실행된다. 작업 이름은 android-apk, 트리거·비밀 토큰은 Jenkins 작업 설정에서 한다 (infra/jenkins/README.md).
+// prodRelease APK 를 release 키로 서명해 만들고, 서버 APK 폴더(Nginx /apk/)에 올린 뒤 MM 에 알린다.
+// release 키는 Jenkins Credentials 에서 local.properties 와 같은 이름(KEYSTORE_*)의 환경변수로 넘긴다 (infra/SECRETS.md §2·§3).
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        // 서버의 /var/www/doljabi/apk 가 Jenkins 안 이 경로로 연결된다 (infra/jenkins/docker-compose.yml)
+        APK_DIR = '/srv/apk'
+        APK_OUT = 'app/build/outputs/apk/prod/release/app-prod-release.apk'
+        // 빌드 번호를 앱 versionCode 로 쓴다 (app/build.gradle.kts)
+        VERSION_CODE = "${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Check APK dir') {
+            steps {
+                // APK 를 올릴 폴더가 없거나 쓸 수 없으면 빌드 전에 멈춘다
+                sh '''#!/usr/bin/env bash
+set -euo pipefail
+test -d "$APK_DIR" || { echo "APK 폴더가 없어요: $APK_DIR (Jenkins 에 서버 APK 폴더 연결 필요)"; exit 1; }
+test -w "$APK_DIR" || { echo "APK 폴더에 쓸 수 없어요: $APK_DIR (서버에서 폴더 소유자를 Jenkins(1000)로)"; exit 1; }
+'''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                // AGP 9 는 release 용 단위 테스트를 만들지 않아서 같은 코드의 debug 로 돌린다
+                dir('android') {
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+chmod +x gradlew
+./gradlew testProdDebugUnitTest --no-daemon --console=plain
+'''
+                }
+            }
+        }
+
+        stage('Build APK') {
+            steps {
+                dir('android') {
+                    withCredentials([
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_PATH'),
+                        string(credentialsId: 'android-keystore-password', variable: 'KEYSTORE_PASSWORD'),
+                        string(credentialsId: 'android-key-alias', variable: 'KEY_ALIAS'),
+                        string(credentialsId: 'android-key-password', variable: 'KEY_PASSWORD')
+                    ]) {
+                        sh '''#!/usr/bin/env bash
+set -euo pipefail
+./gradlew assembleProdRelease --no-daemon --console=plain
+'''
+                    }
+                    // 서명이 안 됐거나 debug 키로 서명됐으면 올리지 않는다. 인증서 지문(공개 정보)은 로그에 남긴다
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+test -f "$APK_OUT" || { echo "서명된 APK 가 없어요: $APK_OUT"; ls -la app/build/outputs/apk/prod/release/ || true; exit 1; }
+apksigner=$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+certs=$("$apksigner" verify --print-certs "$APK_OUT")
+echo "$certs" | grep -E "certificate (DN|SHA-1 digest)"
+if echo "$certs" | grep -q "CN=Android Debug"; then
+    echo "debug 키로 서명됐어요. release 키 Credentials 를 확인하세요"
+    exit 1
+fi
+'''
+                }
+            }
+        }
+
+        stage('Publish') {
+            steps {
+                // 같은 폴더 안에서 임시 이름으로 복사한 뒤 바꿔서, 내려받는 중인 latest.apk 가 반쯤 바뀌지 않게 한다
+                dir('android') {
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+name="doljabi-${BUILD_NUMBER}.apk"
+cp "$APK_OUT" "$APK_DIR/$name.tmp" && mv "$APK_DIR/$name.tmp" "$APK_DIR/$name"
+cp "$APK_DIR/$name" "$APK_DIR/latest.apk.tmp" && mv "$APK_DIR/latest.apk.tmp" "$APK_DIR/latest.apk"
+# 빌드별 APK 는 최근 10개만 남긴다 (latest.apk 는 그대로)
+ls -1t "$APK_DIR"/doljabi-*.apk | tail -n +11 | xargs -r rm -f --
+ls -la "$APK_DIR"
+'''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            notifyMattermost(":iphone: 새 APK #${env.BUILD_NUMBER} (${shortCommit()}) ${apkLink()}")
+        }
+        failure {
+            notifyMattermost(":x: APK 빌드 실패 #${env.BUILD_NUMBER} (${shortCommit()}) ${env.BUILD_URL ?: ''}console")
+        }
+    }
+}
+
+def shortCommit() {
+    String c = env.GIT_COMMIT ?: 'unknown'
+    return c.length() > 8 ? c.substring(0, 8) : c
+}
+
+// 내려받기 주소. APK_PUBLIC_URL(예: https://<도메인>/apk)은 Jenkins 컨테이너 환경변수로 넣는다 (infra/jenkins/.env)
+def apkLink() {
+    String base = env.APK_PUBLIC_URL ?: ''
+    return base ? "${base}/latest.apk" : "latest.apk"
+}
+
+// MM 알림. Credential(mm-webhook-url)이 없으면 알림만 건너뛰고 빌드 결과는 바꾸지 않는다
+// 스크립트 승인 없이 돌도록 JSON 은 문자열로 만든다 (따옴표·역슬래시만 이스케이프)
+def notifyMattermost(String text) {
+    String payload = '{"text": "' + text.replace('\\', '\\\\').replace('"', '\\"') + '"}'
+    try {
+        withCredentials([string(credentialsId: 'mm-webhook-url', variable: 'MM_WEBHOOK_URL')]) {
+            writeFile file: 'mm-message.json', text: payload
+            sh 'curl -fsS -X POST -H "Content-Type: application/json" --data @mm-message.json "$MM_WEBHOOK_URL" > /dev/null'
+        }
+    } catch (err) {
+        echo "MM 알림 생략: ${err.getMessage()}"
+    }
+}
