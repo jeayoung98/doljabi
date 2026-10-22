@@ -108,7 +108,7 @@ sudo install -m 0644 /tmp/doljabi.conf /etc/nginx/sites-available/doljabi.conf
 sudo nginx -t
 sudo systemctl reload nginx
 sudo certbot renew --dry-run
-systemctl list-timers certbot.timer            # 자동 갱신 타이머가 다음 실행 시각과 함께 보이면 OK
+systemctl list-timers --no-pager certbot.timer # 자동 갱신 타이머가 다음 실행 시각과 함께 보이면 OK
 sudo /etc/letsencrypt/renewal-hooks/deploy/reload-nginx && systemctl is-active nginx   # 갱신 후 파일을 직접 실행해 active 확인
 ```
 
@@ -137,6 +137,24 @@ grep -E 'daily|rotate' /etc/logrotate.d/nginx   # 하루마다 돌리고 14개 �
 ```
 
 외부 네트워크(PC)에서도 8080·9090 접속이 막히는지 확인해요.
+
+### 실제 서버에 적용한 결과 (10/22, S15P31A203-72)
+
+`k15a203.p.ssafy.io`, Ubuntu 24.04에 apt로 Nginx 1.24.0, certbot 2.9.0을 설치했어요.
+
+| 확인 | 결과 |
+|---|---|
+| 80 열림 (SSAFY 보안 그룹) | PC에서 `curl.exe -sI http://<도메인>/` → Nginx `404` |
+| DNS | `DNS OK` |
+| 인증서 | 시험 발급 성공 → 발급, 만료 2027-01-20. `renew --dry-run` 성공, `certbot.timer` 등록, 갱신 후 reload 파일 직접 실행 → `active` |
+| HTTP → HTTPS | `301` |
+| `/apk/latest.apk` | `200`, `application/vnd.android.package-archive`. 노트북 release APK(versionCode 1)를 손으로 올림. Jenkins 작업(S15P31A203-195)이 생기면 덮어써요 |
+| `/api/` | BE 전이라 `502`, 에러 기록 `upstream: "http://127.0.0.1:8080/api/actuator/health"`. `UP` 확인은 BE 서버 적용(INF-8)에서 |
+| 접속 기록 | `"GET /api/v1/gyms/nearby HTTP/2.0"` (`?latitude=…` 안 남음), logrotate `daily`·`rotate 14` |
+| 포트 | 서버 `ss`: 9090은 `127.0.0.1`만, 8080 없음(BE 전). PC에서 443 열림, 8080·9090 막힘 |
+| 브라우저·Jenkins | 브라우저 "연결이 안전함", SSH 터널로 Jenkins 로그인 화면 |
+
+`systemctl list-timers`처럼 결과를 보기 화면(pager)으로 띄우는 명령은 `q`를 누를 때까지 뒤에 붙여넣은 명령이 기다려요. 그래서 위 명령에는 `--no-pager`를 붙였어요.
 
 ## APK 갱신
 
