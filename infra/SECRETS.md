@@ -51,6 +51,7 @@
 | `android-keystore-password` | Secret text | keystore 비밀번호 | `KEYSTORE_PASSWORD` | 2단계 APK 빌드 |
 | `android-key-alias` | Secret text | 키 별칭 | `KEY_ALIAS` | 2단계 APK 빌드 |
 | `android-key-password` | Secret text | 키 비밀번호 | `KEY_PASSWORD` | 2단계 APK 빌드 |
+| `android-debug-keystore` | Secret file | 팀 공용 debug keystore 파일. dev 머지 때 만드는 dev 앱(`devDebug`) 서명용. 별칭·비밀번호는 안드로이드 기본값이라 따로 없음 | `DEBUG_KEYSTORE_PATH` | dev 앱 빌드 (S15P31A203-195) |
 | `mm-webhook-url` | Secret text | MM 알림 웹훅 주소 (주소만 알면 누구나 글을 올릴 수 있음) | `MM_WEBHOOK_URL` | 2단계 알림 |
 | `ai-server-ssh` | SSH Username with private key | AI 서버 접속 키 | - | 7단계 AI 자동 배포 |
 
@@ -71,7 +72,7 @@ Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정�
 | `KEYSTORE_PASSWORD` | keystore 비밀번호 | `android-keystore-password` |
 | `KEY_ALIAS` | 키 별칭 | `android-key-alias` |
 | `KEY_PASSWORD` | 키 비밀번호 | `android-key-password` |
-| `DEBUG_KEYSTORE_PATH` | 각자 PC 의 팀 공용 debug keystore 파일 경로 | 안 씀 (Jenkins 는 release 만 빌드) |
+| `DEBUG_KEYSTORE_PATH` | 각자 PC 의 팀 공용 debug keystore 파일 경로 | `android-debug-keystore` 파일 경로 (dev 앱 빌드) |
 
 - 앱 `build.gradle` 은 로컬에서는 `local.properties`, Jenkins 에서는 환경변수에서 **같은 이름**으로 읽어요. (가이드 0-4, 앱 쪽은 `android/README.md` 서명 절)
 - keystore 는 두 개예요: 배포용 release keystore, 팀 공용 debug keystore. 둘 다 레포 밖에 두고 백업해요.
