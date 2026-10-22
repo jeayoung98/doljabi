@@ -53,6 +53,25 @@ if ! awk '
   exit 1
 fi
 
+# 접속 기록에 주소 뒤 ?(쿼리)가 남지 않아야 한다. 근처 암장 찾기가 위치를 쿼리로 받는다 (S15P31A203-72)
+for conf in "$tmp_dir/http.conf" "$tmp_dir/https.conf"; do
+  name=$(basename "$conf")
+  grep -q '^log_format doljabi_noquery ' "$conf" || {
+    echo "쿼리를 빼는 접속 기록 형식(log_format doljabi_noquery)이 없어요: $name" >&2
+    exit 1
+  }
+  if grep '^log_format ' "$conf" | grep -qE '\$(request|request_uri|args|query_string|arg_[A-Za-z0-9_]+|http_referer)([^A-Za-z0-9_]|$)'; then
+    echo "접속 기록 형식에 쿼리가 들어가는 변수가 있어요: $name" >&2
+    exit 1
+  fi
+  servers=$(grep -c '^server {' "$conf")
+  logs=$(grep -c '^    access_log /var/log/nginx/access.log doljabi_noquery;$' "$conf")
+  [ "$servers" -eq "$logs" ] || {
+    echo "server 블록마다 access_log ... doljabi_noquery 가 있어야 해요: $name" >&2
+    exit 1
+  }
+done
+
 if grep -R -n '__[A-Z][A-Z_]*__' "$tmp_dir"; then
   echo "치환되지 않은 값이 렌더링 결과에 남아 있어요" >&2
   exit 1

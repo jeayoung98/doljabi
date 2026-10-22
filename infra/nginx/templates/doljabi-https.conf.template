@@ -1,9 +1,14 @@
+# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다 (S15P31A203-72)
+# 근처 암장 찾기 API 가 위치(위도·경도)를 쿼리로 받아서, 기본 형식(combined)이면 위치가 기록에 남는다 (개인정보처리방침 "위치 저장 안 함")
+log_format doljabi_noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_user_agent"';
+
 server {
     listen 80;
     listen [::]:80;
     server_name __DOMAIN__;
 
     server_tokens off;
+    access_log /var/log/nginx/access.log doljabi_noquery;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -22,6 +27,7 @@ server {
     server_name __DOMAIN__;
 
     server_tokens off;
+    access_log /var/log/nginx/access.log doljabi_noquery;
     root /var/www/doljabi;
 
     ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
