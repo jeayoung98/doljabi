@@ -188,3 +188,16 @@ done
 ```
 
 결과에 고칠 수 있는 높음·심각 취약점이 있으면 더 새 패치 버전이 있는지 보고 compose 의 버전을 올려요.
+
+## 서버 검증 결과 (10/22)
+
+| 확인 | 결과 |
+|---|---|
+| healthy | `postgres:16.15`, `redis:8.10.2` 둘 다 healthy. 첫 실행 로그에 `01-app-user.sh` → `CREATE ROLE`, `ALTER DATABASE` |
+| 계정 분리 | `doljabi|f|f|f`(슈퍼유저·DB 생성·계정 생성 없음), `postgres|t|t|t`, DB 주인 `doljabi`, 앱 계정 로그인 됨. 앱 계정으로 테이블 만들기 됨(BE 마이그레이션 가능) |
+| 영속성 | 컨테이너 재시작 + `systemctl restart docker` 뒤에도 PostgreSQL 행·Redis 키 남음. Docker 재시작 뒤 Jenkins 도 다시 뜸 |
+| 내부 네트워크 | 임시 컨테이너로 `doljabi-data` 에서 `postgres:5432 accepting connections`, Redis 응답(NOAUTH). 실제 BE 연결은 BE 서버 적용 때 다시 확인 |
+| 외부 차단 | 노트북에서 5432·6379·9090 모두 `False` |
+| 취약점 (높음·심각, 고칠 수 있는 것) | `redis:8.10.2` 0개. `postgres:16.15` 26개는 **전부 `usr/local/bin/gosu`** 의 Go 표준 라이브러리(1.24.6) |
+
+**gosu 26개를 받아들인 이유:** gosu 는 컨테이너가 켜질 때 한 번 root 권한을 postgres 사용자로 낮추고 바로 끝나는 작은 Go 프로그램이에요. 네트워크를 쓰지 않고 바깥 입력을 받지 않아서, 나온 Go 표준 라이브러리 취약점(대부분 네트워크·HTTP 처리)이 닿을 길이 없어요. PostgreSQL 자체와 OS 패키지 쪽은 0개예요. 오늘(10/22) 다시 빌드된 16.15 에도 그대로라 버전을 올려도 없어지지 않아요. 새 패치 버전이 나오면 다시 검사해요.
