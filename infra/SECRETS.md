@@ -44,7 +44,7 @@
 
 | ID | 종류 | 무엇 | Jenkinsfile 안 이름 | 필요한 때 |
 |---|---|---|---|---|
-| `gitlab-token` | GitLab API token | GitLab 레포 읽기·웹훅 연결용 토큰 | - | 2단계 Jenkins |
+| `gitlab-token` | Username with password | GitLab 배포 토큰(Deploy token, `read_repository`)의 사용자 이름과 토큰. Jenkins 가 Git 으로 코드를 받을 때 써요 | - | 2단계 Jenkins |
 | `android-keystore` | Secret file | release keystore 파일(`.jks`) | `KEYSTORE_PATH` | 2단계 APK 빌드 |
 | `android-keystore-password` | Secret text | keystore 비밀번호 | `KEYSTORE_PASSWORD` | 2단계 APK 빌드 |
 | `android-key-alias` | Secret text | 키 별칭 | `KEY_ALIAS` | 2단계 APK 빌드 |
@@ -53,6 +53,10 @@
 | `ai-server-ssh` | SSH Username with private key | AI 서버 접속 키 | - | 7단계 AI 자동 배포 |
 
 Jenkins 관리자 계정 비밀번호는 Credentials 가 아니라 아래 "정할 것"의 보관 방법으로 관리해요.
+
+- `gitlab-token` 은 GitLab 레포 Settings → Repository → Deploy tokens 에서 `read_repository` 만 체크해 만든 **배포 토큰**이에요 (Maintainer 권한 필요). 사람 계정과 안 묶이고 이 레포 읽기만 돼요.
+  처음엔 종류를 "GitLab API token"으로 적었는데, 그 종류는 Git 으로 코드를 받을 때 쓸 수 없어서 "Username with password"로 고쳤어요 (10/22).
+  같은 배포 토큰으로 서버에 레포를 clone 해요. `git clone` 이 물어볼 때 입력하고 서버에는 저장하지 않아요 (`git pull` 때마다 다시 입력).
 
 - BE 자동 배포는 서버 `.env` 를 Credentials 에 복사하지 않아요. 서버 레포 폴더를 Jenkins 에 읽기 전용으로 연결해 서버 `.env` 를 그대로 써요. 원본이 하나라 값이 어긋날 일이 없어요 (S15P31A203-187, `infra/server/BACKEND.md`).
 - GitLab 웹훅 비밀 토큰은 Jenkins 작업(`backend-deploy`) 설정에서 만들고 GitLab 웹훅 설정에 같은 값을 넣어요. Credentials 에 따로 등록하지 않고, 레포·문서·메신저에 적지 않아요.
