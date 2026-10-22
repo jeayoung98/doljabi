@@ -1,0 +1,4 @@
+<resources>
+    <!-- dev 빌드는 prod 앱과 한 폰에 같이 깔리므로 이름으로 구분한다 -->
+    <string name="app_name">Doljabi dev</string>
+</resources>
