@@ -27,7 +27,7 @@
      - `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed` — 샘플 암장 데이터(`db/seed/R__sample_gyms.sql`)도 넣습니다. BE 요청대로 한 번 넣으면 빼지 않습니다.
      - seed는 버전 없는 반복 마이그레이션(`R__`)이고 INSERT마다 `ON CONFLICT DO NOTHING`이라, 나중에 `V2` 같은 스키마 마이그레이션이 생겨도 Flyway 검사에 걸리지 않고 다시 실행돼도 안전합니다 (BE -189, 10/20). 처음에는 `V1000__sample_gyms.sql`이라 `V2`가 생기면 BE가 안 뜨는 문제가 있었습니다(-188에서 발견).
      - `DOLJABI_STORAGE_STUB=true` — S3 승인 전까지 가짜 저장소로 업로드 흐름을 시험합니다. 승인되면 이 줄을 지우고 S3 값을 채웁니다.
-2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, S15P31A203-198). 10/22 기준 BE 코드는 `dev`에만 있고 `master`에는 아직 없습니다.
+2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, S15P31A203-198). 10/23 `dev → master`(MR !54, S15P31A203-199)로 master에도 들어왔습니다.
 
 ## 실행
 
@@ -140,8 +140,25 @@ docker compose \
 
 ## 서버 수령 후 검증할 항목
 
-- 실제 서버에서 이미지 빌드와 세 컨테이너 `healthy`
-- Nginx를 거친 `https://<도메인>/api/actuator/health` 응답
-- 외부에서 8080에 직접 접근할 수 없는지
+- ✅ 실제 서버에서 이미지 빌드와 세 컨테이너 `healthy` (10/23)
+- ✅ Nginx를 거친 `https://<도메인>/api/actuator/health` 응답 (10/23)
+- ✅ 외부에서 8080에 직접 접근할 수 없는지 (10/23)
 - AI 서버 보안 그룹에 메인 서버 IP를 허용한 뒤 BE → AI 서버 `:8000` 접속
 - GitLab 웹훅 Test로 `backend-deploy` 빌드가 시작되는지, `master` 머지 후 자동 배포 → `https://<도메인>/api/actuator/health` UP
+
+## 서버에서 처음 손으로 배포한 결과 (10/23, S15P31A203-199)
+
+`dev → master`(MR !54)로 master에 BE 코드를 넣은 뒤, 서버 레포를 master로 pull 하고 위 "실행" 절차대로 띄웠습니다.
+
+| 확인 | 결과 |
+|---|---|
+| `.env` | `.env.example`에서 만든 파일에 `GOOGLE_WEB_CLIENT_ID`(Jira -115)만 채움. `AI_SERVER_URL`은 AI 서버가 생길 때까지 비워 둠. 권한 `600`, 소유자 uid `1000` |
+| 이미지 빌드 | `doljabi-backend:latest` 약 87초 (Gradle 의존성 27초, bootJar 35초) |
+| 컨테이너 | `backend`·`postgres`·`redis` 모두 `healthy`, BE는 `127.0.0.1:8080`에만 열림 |
+| health | `http://127.0.0.1:8080/api/actuator/health`와 `https://k15a203.p.ssafy.io/api/actuator/health` 모두 `UP` |
+| 로그 | 프로필 `dev`, Flyway `V1 init`·반복 마이그레이션 `sample gyms` 적용, `저장소 모드: stub`, 약 12초 만에 기동 |
+| DB 계정 | `pg_stat_activity`에서 BE 연결은 앱 계정 `doljabi`(10개, 커넥션 풀). 관리자 `postgres`는 확인용 psql 1개뿐 (S15P31A203-71 조건 4) |
+| 샘플 데이터 | `gym` 2행 |
+| 외부 차단 | PC에서 8080 접속 `False` |
+
+- AI 서버 주소가 비어 있어도 BE는 뜹니다. BE 설정에 필수 값 검사가 없어서, 빈 값이면 해당 기능(로그인 토큰 검사·AI 분석 요청)을 쓸 때만 실패합니다.
