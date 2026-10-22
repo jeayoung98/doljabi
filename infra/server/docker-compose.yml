@@ -1,0 +1,113 @@
+name: doljabi-server
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    expose:
+      - "5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      TZ: Asia/Seoul
+    command:
+      - sh
+      - -ec
+      - exec redis-server --appendonly yes --appendfsync everysec --requirepass "$$REDIS_PASSWORD"
+    expose:
+      - "6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    # 이미지는 backend/Dockerfile 로 만든다. Jenkins 도 이 서비스로 빌드·재시작한다.
+    build:
+      context: ../../backend
+    image: doljabi-backend:latest
+    restart: unless-stopped
+    # .env 전체를 컨테이너 환경변수로 넘긴다. BE 가 쓰는 변수가 늘어도 compose 를 고치지 않아도 된다.
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Seoul
+    # Nginx(호스트)만 들어오게 127.0.0.1 에만 연다. 외부 공개는 Nginx 443 이 한다.
+    ports:
+      - "127.0.0.1:8080:8080"
+    # data: PostgreSQL·Redis 접속 (내부 전용)
+    # app: 컨테이너 밖으로 나가는 길 (AI 서버, Google 로그인 검증) + 8080 포트 공개
+    networks:
+      - data
+      - app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  data:
+    name: doljabi-data
+    driver: bridge
+    internal: true
+  app:
+    name: doljabi-app
+    driver: bridge

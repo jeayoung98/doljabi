@@ -1,0 +1,19 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+
+    server_tokens off;
+
+    # Let's Encrypt 인증서 최초 발급과 갱신에만 사용하는 경로다.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+        try_files $uri =404;
+    }
+
+    # 인증서를 발급하기 전에는 애플리케이션을 평문 HTTP로 공개하지 않는다.
+    location / {
+        return 404;
+    }
+}
