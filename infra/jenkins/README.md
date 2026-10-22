@@ -1,6 +1,7 @@
 # Jenkins
 
-메인 서버에서 도는 Jenkins 예요. `android/jenkins`, `backend/jenkins`, `ai/jenkins` 브랜치에 머지되면 빌드·배포를 맡아요.
+메인 서버에서 도는 Jenkins 예요. `master` 에 머지되면 바뀐 파트(앱 APK, BE)를 빌드·배포하고, `dev` 에 머지되면 테스트와 dev 앱을 빌드해요.
+10/22 파트별 `*/jenkins` 브랜치를 없애고 공용 `dev` → `master` 로 바꿨어요 (S15P31A203-198). 서버의 Jenkins 작업은 S15P31A203-195 에서 이 구조로 만들어요.
 
 ## 이미지에 들어 있는 것
 

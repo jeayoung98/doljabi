@@ -1,12 +1,17 @@
 # 앱 APK 자동 빌드
 
-`android/jenkins`에 머지되면 Jenkins 작업 `android-apk`가 배포용 APK를 만들어 서버 `/apk/` 폴더에 올리고 MM에 알려요 (S15P31A203-194). 파이프라인은 `android/Jenkinsfile`이에요.
+`master`에 머지되면 Jenkins 작업 `android-apk`가 배포용 APK를 만들어 서버 `/apk/` 폴더에 올리고 MM에 알려요 (S15P31A203-194). 파이프라인은 `android/Jenkinsfile`이에요.
 서버를 받기 전에 노트북 Jenkins로 확인했고, 서버 적용은 S15P31A203-195예요.
+
+10/22 브랜치 구조가 공용 `dev` → `master` 로 바뀌었어요 (S15P31A203-198). 그래서 S15P31A203-195 에서 아래를 같이 해요.
+- Jenkins 작업이 빌드할 브랜치를 `android/jenkins` 대신 `master` 로 잡아요.
+- `android/` 가 안 바뀐 머지에서는 APK 를 만들지 않게 Jenkinsfile 을 고쳐요. 이 수정은 파트 폴더 안 파일이라 `dev` 로 MR 해요.
+- `dev` 머지 때 dev 앱(`devDebug`, `com.doljabi.app.dev`)을 만들어 `/apk/dev/latest.apk` 에 올리는 작업을 따로 만들어요. 공용 debug 키 Credential 과 `DEV_API_BASE_URL`(메인 서버 주소)이 필요해요.
 
 ## 흐름
 
 ```text
-android/jenkins 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk (Nginx, POST만) → Jenkins android-apk
+master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk (Nginx, POST만) → Jenkins android-apk
 → ./gradlew testProdDebugUnitTest
 → ./gradlew assembleProdRelease   (release 키는 Jenkins Credentials, versionCode = Jenkins 빌드 번호)
 → apksigner 로 서명 확인          (서명이 없거나 debug 키면 실패)
@@ -28,7 +33,7 @@ android/jenkins 머지 → GitLab 웹훅 → https://<도메인>/project/android
 | JDK·SDK | Gradle 이 첫 빌드 때 JDK 25 와 SDK Platform 37·Build-Tools 36 을 받아요. `jenkins-home`·`android-sdk` 볼륨에 남아서 다음부터는 안 받아요 |
 
 prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메인을 받은 뒤 `android/app/build.gradle.kts` 에 채워요. 지금(10/21)은 앱에 통신 코드가 없어서 그 전 APK 도 설치·실행은 되지만 서버에 못 붙어요.
-통신 코드(Retrofit)가 들어간 뒤에도 비어 있으면 Retrofit 이 빈 주소에서 오류를 내서 그 코드가 도는 순간 앱이 꺼질 수 있어요. 통신 코드가 `android/jenkins` 에 들어가기 전에 채워요.
+통신 코드(Retrofit)가 들어간 뒤에도 비어 있으면 Retrofit 이 빈 주소에서 오류를 내서 그 코드가 도는 순간 앱이 꺼질 수 있어요. 통신 코드가 `master` 에 들어가기 전에 채워요.
 
 ## 처음 한 번 설정 (서버를 받은 뒤, S15P31A203-195)
 
@@ -41,12 +46,12 @@ prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메
 3. `infra/jenkins/.env` 에 `APK_DIR=/var/www/doljabi/apk`, `APK_PUBLIC_URL=https://<도메인>/apk` 를 넣고, `infra/jenkins` 에서 `docker compose up -d` 로 다시 띄워요.
 4. Jenkins 에서 Pipeline 작업 `android-apk` 를 만들어요.
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
-   - Branch: `*/android/jenkins`, Script Path: `android/Jenkinsfile`
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜고, 브랜치 필터에 `android/jenkins`, 고급에서 Secret token 을 Generate
+   - Branch: `*/master`, Script Path: `android/Jenkinsfile`
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜고, 브랜치 필터에 `master`, 고급에서 Secret token 을 Generate
 5. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
    - URL: `https://<도메인>/project/android-apk`
    - Secret token: 4번에서 만든 값 (레포·문서·메신저에 적지 않음)
-   - Trigger: Push events, 브랜치 `android/jenkins`. SSL verification 켬
+   - Trigger: Push events, 브랜치 `master`. SSL verification 켬
    - 저장 후 Test → Push events 로 Jenkins 빌드가 시작되는지 봐요.
 
 ## 실패했을 때
@@ -71,6 +76,6 @@ MR !5 Jenkins 이미지에 로컬 git 저장소와 **검증 전용 가짜 releas
 
 - APK 폴더 권한을 바꾼 뒤 첫 빌드 성공
 - 서버 메모리로 release 빌드(R8 압축)가 되는지. 모자라면 `android/gradle.properties` 의 `org.gradle.jvmargs` 나 swap 을 조정
-- GitLab 웹훅 Test 로 빌드 시작, `android/jenkins` 실제 머지 → MM 알림 → `https://<도메인>/apk/latest.apk` 내려받아 폰에 설치
+- GitLab 웹훅 Test 로 빌드 시작, `master` 실제 머지 → MM 알림 → `https://<도메인>/apk/latest.apk` 내려받아 폰에 설치
 - 빌드 로그의 `certificate SHA-1 digest` 가 실제 release 키 `DC:C7:…:C7:E0` 인지 (인프라 세팅 가이드 0-4 표)
 - 빌드별 APK 가 10개를 넘으면 오래된 것부터 지워지는지

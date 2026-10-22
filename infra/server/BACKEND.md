@@ -27,7 +27,7 @@
      - `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed` — 샘플 암장 데이터(`db/seed/R__sample_gyms.sql`)도 넣습니다. BE 요청대로 한 번 넣으면 빼지 않습니다.
      - seed는 버전 없는 반복 마이그레이션(`R__`)이고 INSERT마다 `ON CONFLICT DO NOTHING`이라, 나중에 `V2` 같은 스키마 마이그레이션이 생겨도 Flyway 검사에 걸리지 않고 다시 실행돼도 안전합니다 (BE -189, 10/20). 처음에는 `V1000__sample_gyms.sql`이라 `V2`가 생기면 BE가 안 뜨는 문제가 있었습니다(-188에서 발견).
      - `DOLJABI_STORAGE_STUB=true` — S3 승인 전까지 가짜 저장소로 업로드 흐름을 시험합니다. 승인되면 이 줄을 지우고 S3 값을 채웁니다.
-2. `backend/` 코드와 `backend/Dockerfile` — backend/dev → backend/jenkins → master 순서로 들어옵니다. master에는 아직 BE 코드가 없습니다(10/19 기준).
+2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, S15P31A203-198). 10/22 기준 BE 코드는 `dev`에만 있고 `master`에는 아직 없습니다.
 
 ## 실행
 
@@ -64,7 +64,8 @@ docker compose \
 
 ## 자동 배포 (Jenkins, S15P31A203-187)
 
-`backend/jenkins`에 머지되면 GitLab 웹훅으로 Jenkins 작업 `backend-deploy`가 돕니다. 파이프라인은 `backend/Jenkinsfile`입니다.
+`master`에 머지되면 GitLab 웹훅으로 Jenkins 작업 `backend-deploy`가 돕니다. 파이프라인은 `backend/Jenkinsfile`입니다.
+`backend/`가 안 바뀐 머지에서는 배포하지 않게 Jenkinsfile을 고칩니다 (S15P31A203-195). 파트 폴더 안 파일이라 이 수정은 `dev`로 MR 합니다.
 
 ```text
 배포 폴더 확인 → ./gradlew test → docker build (doljabi-backend:latest)
@@ -87,18 +88,18 @@ docker compose \
 2. Jenkins Credentials에 `gitlab-token`, `mm-webhook-url`을 등록합니다 (`infra/SECRETS.md` §2).
 3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다.
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
-   - Branch: `*/backend/jenkins`, Script Path: `backend/Jenkinsfile`
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켜고, 브랜치 필터에 `backend/jenkins`, 고급에서 Secret token을 Generate
+   - Branch: `*/master`, Script Path: `backend/Jenkinsfile`
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켜고, 브랜치 필터에 `master`, 고급에서 Secret token을 Generate
 4. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
    - URL: `https://<도메인>/project/backend-deploy`
    - Secret token: 3번에서 만든 값 (레포·문서·메신저에 적지 않음)
-   - Trigger: Push events, 브랜치 `backend/jenkins`. SSL verification 켬
+   - Trigger: Push events, 브랜치 `master`. SSL verification 켬
    - 저장 후 Test → Push events 로 Jenkins 빌드가 시작되는지 봅니다.
 
 ### 실패했을 때
 
 - 테스트·이미지 빌드에서 실패하면 서버 BE는 그대로입니다.
-- 배포 단계에서 새 BE가 `healthy`가 안 되면 빌드 콘솔에 BE 로그 마지막 100줄이 나오고 FAILURE가 됩니다. 이때 새 컨테이너가 남아 있어 BE는 멈춘 상태입니다. 이전 버전으로 자동으로 되돌리지 않습니다. 원인을 고쳐 다시 머지하거나, 되돌리는 MR을 `backend/jenkins`에 머지합니다.
+- 배포 단계에서 새 BE가 `healthy`가 안 되면 빌드 콘솔에 BE 로그 마지막 100줄이 나오고 FAILURE가 됩니다. 이때 새 컨테이너가 남아 있어 BE는 멈춘 상태입니다. 이전 버전으로 자동으로 되돌리지 않습니다. 원인을 고쳐 `dev` → `master`로 다시 머지하거나, 되돌리는 MR을 머지합니다. `dev`에 아직 배포하면 안 되는 작업이 섞여 있으면 `master`에서 fix 브랜치를 땁니다 (노션 03. 깃 브랜치 컨벤션 7절).
 
 ### 노트북에서 확인한 것 (10/19)
 
@@ -143,4 +144,4 @@ docker compose \
 - Nginx를 거친 `https://<도메인>/api/actuator/health` 응답
 - 외부에서 8080에 직접 접근할 수 없는지
 - AI 서버 보안 그룹에 메인 서버 IP를 허용한 뒤 BE → AI 서버 `:8000` 접속
-- GitLab 웹훅 Test로 `backend-deploy` 빌드가 시작되는지, `backend/jenkins` 머지 후 자동 배포 → `https://<도메인>/api/actuator/health` UP
+- GitLab 웹훅 Test로 `backend-deploy` 빌드가 시작되는지, `master` 머지 후 자동 배포 → `https://<도메인>/api/actuator/health` UP
