@@ -1,6 +1,19 @@
 # 운영 PostgreSQL·Redis
 
-메인 서버에서 PostgreSQL 16과 Redis 8을 실행하기 위한 설정입니다. 이 문서는 서버를 받기 전에 준비한 절차이며, 실제 서버 검증 결과는 포함하지 않습니다.
+메인 서버에서 PostgreSQL 16과 Redis 8을 실행하기 위한 설정입니다. 서버를 받기 전에 준비한 절차(-68)에 계정 분리와 버전 고정(S15P31A203-71)을 더했습니다.
+
+## 계정과 버전
+
+| 항목 | 값 | 왜 |
+|---|---|---|
+| PostgreSQL 관리자 | `postgres` (슈퍼유저), 비밀번호 `POSTGRES_ADMIN_PASSWORD` | 사람이 관리할 때만 써요. BE 컨테이너에는 이 비밀번호를 넘기지 않아요 (compose 에서 비움) |
+| PostgreSQL 앱 계정 | `POSTGRES_USER`(`doljabi`) / `POSTGRES_PASSWORD` | BE 가 붙는 계정. `doljabi` DB 의 주인이라 테이블은 만들지만 슈퍼유저·DB 생성·계정 생성은 못 해요. BE 가 뚫려도 서버 명령 실행(`COPY ... PROGRAM`)이나 다른 DB 접근은 막혀요 |
+| 이미지 | `postgres:16.15`, `redis:8.10.2` | 패치 버전까지 고정해서, 다시 받을 때 모르는 버전으로 바뀌지 않게요. 올릴 때는 compose 의 이 두 줄을 바꾸고 아래 취약점 검사를 다시 해요 |
+
+- 앱 계정은 `postgres-init/01-app-user.sh` 가 **빈 볼륨으로 처음 뜰 때 한 번만** 만들어요. 이미 만들어진 DB 에는 다시 돌지 않아요. 계정 이름·비밀번호를 바꾸려면 관리자로 직접 `ALTER ROLE` 해요.
+- 관리할 때는 서버 안에서 비밀번호 없이 들어가요 (컨테이너 안 소켓 접속은 이미지 기본값이 trust): `docker compose ... exec postgres psql -U postgres -d doljabi`
+- 확장 기능 설치(`CREATE EXTENSION`)처럼 슈퍼유저만 되는 일은 BE 마이그레이션에서 못 해요. 필요해지면 관리자로 한 번 설치해요.
+- 로컬(`infra/local`)은 계정 하나 그대로예요.
 
 ## 보안 원칙
 
@@ -23,14 +36,23 @@ chmod 600 infra/server/.env
 test "$(stat -c '%a' infra/server/.env)" = "600"
 ```
 
-```dotenv
-POSTGRES_DB=doljabi
-POSTGRES_USER=doljabi
-POSTGRES_PASSWORD=<직접 생성한 긴 비밀번호>
-REDIS_PASSWORD=<직접 생성한 긴 비밀번호>
+비밀번호 세 개(`POSTGRES_PASSWORD`, `POSTGRES_ADMIN_PASSWORD`, `REDIS_PASSWORD`)는 서버에서 무작위로 만들어 바로 넣어요. 값이 화면·셸 히스토리·명령 인자에 나오지 않고, 이미 채워진 값은 건드리지 않아요.
+
+```bash
+umask 077
+for k in POSTGRES_PASSWORD POSTGRES_ADMIN_PASSWORD REDIS_PASSWORD; do
+  if ! grep -q "^$k=." infra/server/.env; then
+    v=$(openssl rand -hex 24)
+    { grep -v "^$k=" infra/server/.env; printf '%s=%s\n' "$k" "$v"; } > infra/server/.env.tmp
+    mv infra/server/.env.tmp infra/server/.env
+  fi
+done
+unset v
+chmod 600 infra/server/.env
+grep -cE '^(POSTGRES_PASSWORD|POSTGRES_ADMIN_PASSWORD|REDIS_PASSWORD)=.+' infra/server/.env   # 3 이면 됨
 ```
 
-`.env`는 이미 `.gitignore`에 포함되어 있습니다. 비밀번호 입력은 서버에서 사람이 직접 하며, 명령행 인자·셸 히스토리·문서·메신저에는 값을 남기지 않습니다.
+BE 는 `.env` 에서 앱 계정 비밀번호와 Redis 비밀번호를 읽어요. 사람이 이 값을 알 필요는 없어요. `.env`는 이미 `.gitignore`에 포함되어 있고, 값은 Git, Jira, MR, 노션, 메신저에 남기지 않습니다.
 
 ## 서버에서 처음 실행
 
@@ -110,12 +132,59 @@ docker compose \
 
 `docker compose down -v`는 PostgreSQL과 Redis 볼륨을 삭제합니다. 데이터를 버리기로 명시적으로 결정한 경우가 아니면 실행하지 않습니다. Named volume은 백업이 아니며, `pg_dump`와 보관 주기는 운영 기본 설정 이슈에서 추가합니다.
 
-## 서버 수령 후 별도 검증할 항목
+## 서버 검증 (S15P31A203-71)
 
-다음은 현재 PC에서 성공했다고 판단하지 않습니다. 실제 서버 적용·영속성 검증 이슈에서 수행합니다.
+저장소 루트에서, `C` 를 줄임말로 써요.
 
-- 두 컨테이너가 실제 서버에서 `healthy`가 되는지
-- PostgreSQL 테스트 데이터를 넣고 컨테이너·Docker 재시작 후에도 남는지
-- Redis AOF 데이터가 재시작 후에도 남는지
-- 외부 네트워크에서 5432·6379에 접근할 수 없는지
-- BE 컨테이너가 `doljabi-data` 네트워크에서 두 서비스에 연결되는지
+```bash
+C="docker compose --env-file infra/server/.env -f infra/server/docker-compose.yml"
+```
+
+**계정 분리** — `doljabi` 는 슈퍼유저가 아니고 DB 주인이어야 해요.
+
+```bash
+$C exec postgres psql -U postgres -d doljabi -tAc \
+  "select rolname, rolsuper, rolcreatedb, rolcreaterole from pg_roles where rolname in ('postgres','doljabi') order by 1"
+$C exec postgres psql -U postgres -d doljabi -tAc \
+  "select pg_get_userbyid(datdba) from pg_database where datname='doljabi'"
+```
+
+예상: `doljabi|f|f|f`, `postgres|t|t|t`, 주인 `doljabi`.
+
+**영속성** — 테스트 데이터를 넣고 컨테이너와 Docker 를 재시작한 뒤에도 남는지 봐요.
+
+```bash
+$C exec postgres sh -c 'PGPASSWORD="$APP_DB_PASSWORD" psql -h 127.0.0.1 -U "$APP_DB_USER" -d "$POSTGRES_DB" -c "create table if not exists infra_check(note text); insert into infra_check values (now()::text)"'
+$C exec redis sh -c 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" set infra:check ok'
+$C restart postgres redis
+sudo systemctl restart docker
+$C ps
+$C exec postgres psql -U postgres -d doljabi -tAc "select count(*) from infra_check"
+$C exec redis sh -c 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" get infra:check'
+$C exec postgres psql -U postgres -d doljabi -c "drop table infra_check"
+$C exec redis sh -c 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" del infra:check'
+```
+
+**내부 네트워크** — BE 가 붙을 네트워크(`doljabi-data`)에서 두 서비스가 보이는지 임시 컨테이너로 확인해요. 실제 BE 연결은 BE 를 띄울 때(INF-8) 다시 봐요.
+
+```bash
+docker run --rm --network doljabi-data postgres:16.15 pg_isready -h postgres -p 5432
+docker run --rm --network doljabi-data redis:8.10.2 redis-cli -h redis ping   # NOAUTH 가 나오면 연결은 된 것
+```
+
+**외부 차단** — 노트북 PowerShell 에서 둘 다 `False` 여야 해요.
+
+```powershell
+(Test-NetConnection k15a203.p.ssafy.io -Port 5432).TcpTestSucceeded
+(Test-NetConnection k15a203.p.ssafy.io -Port 6379).TcpTestSucceeded
+```
+
+**취약점 검사** — Trivy 를 컨테이너로 한 번 돌려요. 높음·심각 단계만 봐요.
+
+```bash
+for img in postgres:16.15 redis:8.10.2; do
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --quiet --severity HIGH,CRITICAL --ignore-unfixed "$img"
+done
+```
+
+결과에 고칠 수 있는 높음·심각 취약점이 있으면 더 새 패치 버전이 있는지 보고 compose 의 버전을 올려요.

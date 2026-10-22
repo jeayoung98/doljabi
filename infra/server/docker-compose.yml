@@ -2,18 +2,25 @@ name: doljabi-server
 
 services:
   postgres:
-    image: postgres:16
+    # 패치 버전까지 고정한다. 올릴 때는 이 줄만 바꾸고 취약점 검사를 다시 한다 (DB.md, S15P31A203-71)
+    image: postgres:16.15
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      # 관리자(슈퍼유저)는 postgres. BE 는 아래 앱 계정으로 붙는다
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      # 앱 계정. 첫 실행 때 postgres-init/01-app-user.sh 가 만들고 DB 주인으로 바꾼다. BE 는 .env 의 같은 값으로 붙는다
+      APP_DB_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       TZ: Asia/Seoul
       PGTZ: Asia/Seoul
     expose:
       - "5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      # 빈 볼륨으로 처음 뜰 때만 실행된다. 이미 만들어진 DB 에는 다시 돌지 않는다
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     networks:
       - data
     healthcheck:
@@ -32,7 +39,8 @@ services:
         max-file: "3"
 
   redis:
-    image: redis:8
+    # 패치 버전까지 고정한다 (S15P31A203-71)
+    image: redis:8.10.2
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
@@ -73,6 +81,8 @@ services:
       - .env
     environment:
       TZ: Asia/Seoul
+      # .env 에 있는 DB 관리자 비밀번호는 BE 에 넘기지 않는다 (environment 가 env_file 보다 우선). BE 가 뚫려도 관리자 권한은 안 넘어가게
+      POSTGRES_ADMIN_PASSWORD: ""
     # Nginx(호스트)만 들어오게 127.0.0.1 에만 연다. 외부 공개는 Nginx 443 이 한다.
     ports:
       - "127.0.0.1:8080:8080"

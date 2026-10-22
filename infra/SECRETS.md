@@ -20,8 +20,9 @@
 | 이름 | 쓰는 곳 | 비밀 | 값 | 필요한 때 |
 |---|---|---|---|---|
 | `POSTGRES_DB` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB |
-| `POSTGRES_USER` | postgres 컨테이너, BE | 아님 | `doljabi` | 3단계 DB |
-| `POSTGRES_PASSWORD` | postgres 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
+| `POSTGRES_USER` | BE, postgres 컨테이너(앱 계정 만들 때) | 아님 | `doljabi` (앱 계정: DB 주인, 슈퍼유저 아님) | 3단계 DB |
+| `POSTGRES_PASSWORD` | BE, postgres 컨테이너(앱 계정 만들 때) | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
+| `POSTGRES_ADMIN_PASSWORD` | postgres 컨테이너만 (관리자 `postgres`). BE 에는 안 넘김 | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
 | `POSTGRES_HOST` | BE | 아님 | `postgres` (컨테이너 이름) | 5단계 BE 배포 |
 | `REDIS_PASSWORD` | redis 컨테이너, BE | **비밀** | 인프라가 랜덤 생성 | 3단계 DB |
 | `REDIS_HOST` | BE | 아님 | `redis` (컨테이너 이름) | 5단계 BE 배포 |
@@ -36,6 +37,7 @@
 - `SPRING_FLYWAY_LOCATIONS`·`DOLJABI_STORAGE_STUB` 는 dev 서버 전용이에요 (10/19 BE 요청, S15P31A203-188). BE 코드는 바꾸지 않아요.
 - 서버에서 BE 는 `POSTGRES_HOST`·`REDIS_HOST`(컨테이너 이름)로 붙어요. 로컬에서는 이 둘을 안 넣어서 BE 기본값 `localhost` 를 써요. 포트는 5432·6379 고정이라 변수가 없어요.
 - DB 이름·계정·비밀번호 변수 이름은 로컬(`infra/local/.env.example`)과 서버가 같아요. BE 설정 파일 하나로 두 곳을 다 읽게 하려는 거예요.
+- 서버 PostgreSQL 은 관리자(`postgres`)와 앱 계정(`POSTGRES_USER`)을 나눠요 (S15P31A203-71). BE 가 뚫려도 관리자 권한(계정 만들기, 서버 명령 실행 등)은 안 넘어가게요. 관리자 비밀번호는 compose 에서 BE 쪽 값을 비워서 BE 컨테이너에 안 들어가요. 관리할 때는 서버 안에서 `docker compose exec postgres psql -U postgres` 로 비밀번호 없이 들어가요. 로컬(`infra/local`)은 계정 하나 그대로예요.
 - 로그인은 JWT 를 쓰지 않아요 (팀 결정). 그래서 토큰 서명용 비밀키는 없어요.
 - 영상 저장은 S3 승인 여부에 따라 달라요. S3 가 안 되면 EC2 디스크 + Nginx 로 가고, 변수는 저장 경로 하나로 바뀌어요.
 - `S3_ENDPOINT` 는 AWS S3 면 비워요. MinIO 같은 S3 호환 저장소를 쓸 때만 주소를 넣어요 (BE `application.yml` 의 `doljabi.storage.endpoint`, 10/19 -85).
