@@ -5707,7 +5707,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>앱은 BE만 부르고, BE가 AI 서버를 직접 불러요</li>
           <li>Google 로그인 토큰은 BE가 Web 클라이언트 ID로 검사해요</li>
-          <li>jenkins 브랜치에 머지되면 GitLab 웹훅이 Jenkins를 깨우고, Jenkins가 APK 빌드·BE 재배포·AI 배포를 해요</li>
+          <li>master에 머지되면 GitLab 웹훅이 Jenkins를 깨우고, Jenkins가 바뀐 파트만 APK 빌드·BE 재배포·AI 배포를 해요 (dev 머지는 테스트·dev 앱 빌드)</li>
           <li>웹훅은 Nginx가 https://도메인/project/&lt;작업 이름&gt; 의 POST만 Jenkins로 넘겨요 (BE: /project/backend-deploy)</li>
         </ul>
       </div>

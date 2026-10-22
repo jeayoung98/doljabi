@@ -9,5 +9,6 @@
   - 루트 추천(정답지 선로드 후 폰 안에서 처리)과 다음 자세 추천(BE → AI 서버 분석, 명세 601)이 지나는 길을 나눠 적었어요. 기준은 요구사항 명세서 v0.4, 기능·API 명세서, backend/dev 코드예요.
   - 빨간 점선은 보안 경계를 넘는 길(BE → AI 서버, GitLab 웹훅 → Jenkins), 보라색 점선은 아직 정하지 않은 부분이에요.
   - 미정: 홀드 검출 위치(폰/서버), AI 서버가 S3 영상을 직접 읽는지, 영상 저장소(S3/EC2 디스크), AI 모델 라이브러리. 정해지면 다음 버전으로 고쳐요.
+- 10/22: 배포 흐름 문구를 공용 `dev` → `master` 브랜치 구조로 고쳤어요 ("master 에 머지되면 바뀐 파트만 배포", S15P31A203-198).
 - 다시 만들기: [archify](https://github.com/tt-a1i/archify) 의 `node bin/archify.mjs finalize architecture system-architecture.archify.json system-architecture.html --quality showcase`
 - 노션: 01. 개발 설계 문서 > 시스템 아키텍처 (Jira S15P31A203-30)
