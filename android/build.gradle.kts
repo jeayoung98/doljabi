@@ -12,7 +12,11 @@ plugins {
 spotless {
     kotlin {
         target("app/src/**/*.kt")
+        // Compose 규칙(S15P31A203-197): Modifier 파라미터, 상태 끌어올리기, remember 누락 같은 Compose 실수를 잡는다
         ktlint(libs.versions.ktlint.get())
+            .customRuleSets(
+                listOf("io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}")
+            )
     }
     kotlinGradle {
         target("*.gradle.kts", "app/*.gradle.kts")
