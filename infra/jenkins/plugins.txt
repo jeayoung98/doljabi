@@ -1,0 +1,6 @@
+git
+gitlab-plugin
+workflow-aggregator
+docker-workflow
+credentials-binding
+ssh-agent
