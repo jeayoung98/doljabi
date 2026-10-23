@@ -12,6 +12,8 @@ hilt = "2.60.1"
 ksp = "2.3.12"
 spotless = "8.9.0"
 ktlint = "1.8.0"
+# ktlint 용 Compose 규칙 (mrmans0n/compose-rules). 0.6.x 는 ktlint 1.8.0 기준으로 빌드됨
+composeRules = "0.6.6"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

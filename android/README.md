@@ -17,7 +17,7 @@
 | 빌드 도구 | AGP 9.4.1, Gradle 9.6.0 (Android Studio Rabbit 1 템플릿 그대로) |
 | JDK | Gradle 이 JDK 25 로 돌아요 (`gradle/gradle-daemon-jvm.properties`). Android Studio 에 들어 있는 JDK 가 25 예요 |
 | DI | Hilt. `DoljabiApplication`, `MainActivity` 에 이미 붙어 있어요 |
-| 코드 모양 | ktlint 1.8.0 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
+| 코드 모양 | ktlint 1.8.0 + Compose 규칙 [compose-rules](https://mrmans0n.github.io/compose-rules/) 0.6.6 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
 
 Android Studio 는 **Rabbit 1 (2026.2.1) 이상**을 써요. 더 낮으면 AGP 9.4 프로젝트를 못 열 수 있어요.
 
