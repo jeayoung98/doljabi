@@ -65,16 +65,16 @@ docker compose \
 ## 자동 배포 (Jenkins, S15P31A203-187)
 
 Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (S15P31A203-195).
-- `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 알림(성공·실패)
-- `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 알립니다.
-- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 사람이 Build Now로 돌리면 항상 돕니다.
+- `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 카드 "✅ PROD 백엔드 배포 성공" / "❌ PROD 백엔드 배포 실패"
+- `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ DEV 백엔드 테스트 실패" 카드로 알립니다.
+- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)나 Jenkins 다시 실행(Replay)을 씁니다. Build Now는 브랜치를 몰라서 실패합니다.
 
 ```text
 이번 머지(첫 부모와 비교)로 backend/ 가 바뀌었나? 아니면 끝
 → dev:    ./gradlew test
 → master: 배포 폴더 확인 → ./gradlew test → docker build (doljabi-backend:latest)
           → docker compose up -d --no-deps --no-build --wait backend   (PostgreSQL·Redis는 건드리지 않고, healthy 될 때까지 기다림)
-          → MM 알림 (mm-webhook-url Credential이 없으면 알림만 건너뜀)
+          → MM 카드 알림. 실패하면 마지막 로그 30줄을 붙임 (mm-webhook-url Credential이 없으면 알림만 건너뜀)
 ```
 
 ### 연결 방식
@@ -91,8 +91,8 @@ Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받�
 1. 4단계 Nginx·HTTPS와 Jenkins(`infra/jenkins/README.md`)가 떠 있고, [DB.md](DB.md) 절차로 PostgreSQL·Redis가 `healthy`인지 확인합니다. 파이프라인은 `--no-deps`라 DB를 띄우지 않습니다.
 2. Jenkins Credentials에 `gitlab-token`, `mm-webhook-url`을 등록합니다 (`infra/SECRETS.md` §2).
 3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다. 작업 하나가 dev·master를 둘 다 받습니다.
-   - General: "This project is parameterized" → String Parameter 이름 `gitlabSourceBranch`, 기본값 `master` (웹훅이 오면 GitLab 플러그인이 머지된 브랜치로 채웁니다. Build Now로 dev를 돌릴 땐 `dev`로 바꿉니다)
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켜고, 고급 → "Filter branches by name" Include에 `dev, master`, Secret token을 Generate
+   - General: 매개변수를 **만들지 않습니다.** `gitlabSourceBranch` 매개변수를 만들면 그 기본값이 웹훅이 넘긴 브랜치를 덮어써서 늘 기본값 브랜치만 빌드됩니다 (10/23 겪음). 브랜치 이름은 GitLab 플러그인이 웹훅을 받을 때 넣어 줍니다
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켭니다(Approved Merge Requests·Comments도 끔). 고급 → Allowed branches "Filter branches by name" Include에 `dev, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches"로 둬도 됩니다. GitLab 웹훅과 Jenkinsfile이 이미 dev·master만 거릅니다). Secret token을 Generate하고 Save
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
    - Branch Specifier: `origin/${gitlabSourceBranch}`, Script Path: `backend/Jenkinsfile`, **Lightweight checkout 끔** (브랜치 이름에 변수를 쓰려면 꺼야 합니다)
 4. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
@@ -167,3 +167,12 @@ docker compose \
 | 외부 차단 | PC에서 8080 접속 `False` |
 
 - AI 서버 주소가 비어 있어도 BE는 뜹니다. BE 설정에 필수 값 검사가 없어서, 빈 값이면 해당 기능(로그인 토큰 검사·AI 분석 요청)을 쓸 때만 실패합니다.
+
+## Jenkins 자동 배포 서버 확인 (10/23, S15P31A203-195)
+
+| 확인 | 결과 |
+|---|---|
+| Jenkins 작업 `backend-deploy`, GitLab 웹훅 | 웹훅 Test → HTTP 200, Jenkins 빌드 생성 |
+| 처음 겪은 문제 | 작업 매개변수 `gitlabSourceBranch`(기본값 `master`) 때문에 dev 웹훅이 와도 master 를 빌드해 BE 를 다시 배포함 (같은 코드라 서버 영향 없음) → 매개변수를 지우고 해결 |
+| dev | 웹훅 Test → 테스트만 하고 성공, MM 알림 없음 (설계대로) |
+| master | 실제 머지(MR !58) → 테스트·이미지 빌드·배포 성공, MM 알림, 뒤이어 `https://k15a203.p.ssafy.io/api/actuator/health` UP |

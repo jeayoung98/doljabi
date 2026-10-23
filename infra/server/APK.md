@@ -1,9 +1,9 @@
 # 앱 APK 자동 빌드
 
 Jenkins 작업 `android-apk` 하나가 `dev`·`master` 머지를 둘 다 받아요 (S15P31A203-194, -195). 파이프라인은 `android/Jenkinsfile`이에요.
-- `master` 머지: 배포용 APK(`prodRelease`, release 키)를 만들어 `/apk/latest.apk` 에 올리고 MM 에 알려요.
-- `dev` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 알려요.
-- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 사람이 Build Now 로 돌리면 항상 빌드해요.
+- `master` 머지: 배포용 APK(`prodRelease`, release 키)를 만들어 `/apk/latest.apk` 에 올리고 MM 에 카드로 알려요 (APK 파일 링크·versionCode).
+- `dev` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 카드로 알려요.
+- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)나 Jenkins 빌드 화면의 다시 실행(Replay)을 써요. Build Now 는 브랜치를 몰라서 실패해요.
 
 서버를 받기 전에 노트북 Jenkins로 master 쪽을 확인했고(10/21), 10/22 공용 `dev` 브랜치 구조(S15P31A203-198)에 맞춰 dev 쪽과 "바뀐 파트만"을 넣었어요 (S15P31A203-195).
 
@@ -15,11 +15,11 @@ dev·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk
 → master: ./gradlew testProdDebugUnitTest → assembleProdRelease (release 키, versionCode = Jenkins 빌드 번호)
           → apksigner 로 서명 확인 (서명이 없거나 debug 키면 실패)
           → /srv/apk (= 서버 /var/www/doljabi/apk) 에 doljabi-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
-          → MM "새 APK #번호 (커밋) https://<도메인>/apk/latest.apk"
+          → MM 카드 "✅ PROD 앱 빌드 성공" (APK 파일·최신 APK 링크·versionCode)
 → dev:    ./gradlew testDevDebugUnitTest → assembleDevDebug (공용 debug 키, DEV_API_BASE_URL = 메인 서버)
           → apksigner 로 공용 debug 키(SHA-1 A1:E1:…:ED:EB)인지 확인
           → /srv/apk/dev 에 doljabi-dev-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
-          → MM "새 dev 앱 #번호 (커밋) https://<도메인>/apk/dev/latest.apk"
+          → MM 카드 "✅ DEV 앱 빌드 성공" (APK 파일·최신 APK 링크)
 ```
 
 ## 구성
@@ -50,8 +50,8 @@ prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메
    ```
 3. `infra/jenkins/.env` 에 `APK_DIR=/var/www/doljabi/apk`, `APK_PUBLIC_URL=https://<도메인>/apk` 를 넣고, `infra/jenkins` 에서 `docker compose up -d` 로 다시 띄워요.
 4. Jenkins 에서 Pipeline 작업 `android-apk` 를 만들어요. 작업 하나가 dev·master 를 둘 다 받아요.
-   - General: "This project is parameterized" → String Parameter 이름 `gitlabSourceBranch`, 기본값 `master` (웹훅이 오면 GitLab 플러그인이 이 값을 머지된 브랜치로 채워요. Build Now 로 dev 를 돌릴 땐 `dev` 로 바꿔요)
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜고, 고급 → "Filter branches by name" Include 에 `dev, master`, Secret token 을 Generate
+   - General: 매개변수를 **만들지 않아요.** `gitlabSourceBranch` 매개변수를 만들면 그 기본값이 웹훅이 넘긴 브랜치를 덮어써서 늘 기본값 브랜치만 빌드돼요 (10/23 겪음). 브랜치 이름은 GitLab 플러그인이 웹훅을 받을 때 넣어 줘요
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜요(Approved Merge Requests·Comments 도 끔). 고급 → Allowed branches "Filter branches by name" Include 에 `dev, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches" 로 둬도 돼요. GitLab 웹훅과 Jenkinsfile 이 이미 dev·master 만 걸러요). Secret token 을 Generate 하고 Save
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
    - Branch Specifier: `origin/${gitlabSourceBranch}`, Script Path: `android/Jenkinsfile`, **Lightweight checkout 끔** (브랜치 이름에 변수를 쓰려면 꺼야 해요)
 5. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
@@ -65,7 +65,7 @@ prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메
 - 테스트·빌드·서명 확인에서 실패하면 APK 를 올리지 않아요. `latest.apk` 는 이전 성공본 그대로예요.
 - release 키 Credential 이 없거나 틀리면 "Build APK (master)" 단계에서, 공용 debug 키 Credential(`android-debug-keystore`)이 없거나 다른 키면 "Build APK (dev)" 단계에서 멈춰요.
 - APK 폴더가 없거나 쓸 수 없으면 맨 처음 "Check APK dir" 단계에서 멈춰요. 위 2번 권한을 확인해요.
-- 실패하면 MM 에 콘솔 링크가 와요. Jenkins 화면이라 SSH 터널로 열어요. MM 알림이 실패해도 빌드 결과는 그대로예요.
+- 실패하면 MM 에 빨간 카드가 와요. 마지막 로그 30줄과 Jenkins 콘솔 링크(SSH 터널 필요)가 붙어요. MM 알림이 실패해도 빌드 결과는 그대로예요.
 
 ## 노트북에서 확인한 것 (10/21)
 
@@ -86,3 +86,13 @@ MR !5 Jenkins 이미지에 로컬 git 저장소와 **검증 전용 가짜 releas
 - `android/` 가 안 바뀐 머지에서는 빌드를 건너뛰는지 (콘솔에 "빌드 안 함")
 - 빌드 로그의 `certificate SHA-1 digest` 가 실제 release 키 `DC:C7:…:C7:E0` 인지 (인프라 세팅 가이드 0-4 표)
 - 빌드별 APK 가 10개를 넘으면 오래된 것부터 지워지는지
+
+## 서버에서 확인한 것 (10/23, S15P31A203-195)
+
+| 확인 | 결과 |
+|---|---|
+| Jenkins 작업 `android-apk`, GitLab 웹훅 | 웹훅 Test → HTTP 200, Jenkins 빌드 생성 |
+| 처음 겪은 문제 | 작업 매개변수 `gitlabSourceBranch`(기본값 `master`)를 만들었더니 dev 웹훅이 와도 master(그때는 옛 Jenkinsfile)를 빌드함 → 매개변수를 지우고 해결 |
+| dev | 웹훅 Test → dev 앱 빌드(dev `91c14ac`), 공용 debug 키 확인 통과, `https://k15a203.p.ssafy.io/apk/dev/latest.apk` 약 30MB, MM 알림 |
+| master | 실제 머지(MR !58) → 배포용 APK 빌드, release 키 서명 확인 통과, 서버 메모리로 release 빌드(R8) 됨, `/apk/latest.apk` 교체, MM 알림 |
+| 첫 빌드 | JDK 25·SDK 37·Gradle 를 받느라 오래 걸림. 그다음부터는 볼륨에 남아서 빨라짐 |
