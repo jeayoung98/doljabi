@@ -85,6 +85,22 @@ bash infra/ops/restore-postgres.sh \
 
 복구 후에는 테이블 수와 핵심 데이터를 사람이 확인해요. 실패한 복구 DB는 원인 조사 전에 자동으로 삭제하지 않아요. 확인이 끝난 검증 DB 삭제는 대상 이름을 다시 확인한 뒤 PostgreSQL 관리자 명령으로 별도 수행해요.
 
+운영 DB와 복구 DB의 표별 행 수를 비교해요. 마지막 줄이 `표·행 수 같음`이면 돼요. 다르면 백업 뒤에 앱이 새로 쓴 데이터일 수 있어요.
+
+```bash
+q="select table_name || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
+dc="docker compose --env-file infra/server/.env -f infra/server/docker-compose.yml"
+$dc exec -T -e Q="$q" postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "$Q"' > /tmp/rows-live.txt && $dc exec -T -e Q="$q" postgres sh -c 'psql -U "$POSTGRES_USER" -d doljabi_restore_YYYYMMDD -tA -c "$Q"' > /tmp/rows-restore.txt
+cat /tmp/rows-live.txt; diff /tmp/rows-live.txt /tmp/rows-restore.txt && echo "표·행 수 같음"
+```
+
+확인이 끝나면 검증 DB만 지워요. 남은 DB 목록에 검증 DB 이름이 없으면 돼요.
+
+```bash
+$dc exec -T postgres dropdb -U postgres doljabi_restore_YYYYMMDD
+$dc exec -T postgres psql -U postgres -tAc "select datname from pg_database order by 1"
+```
+
 ## 디스크·로그 점검
 
 조회만 하는 기본 실행부터 해요.
@@ -102,6 +118,12 @@ bash infra/ops/docker-maintenance.sh --prune
 
 이 스크립트는 `docker system prune -a`, `docker volume prune`, `docker compose down -v`를 실행하지 않아요. Docker 로그는 서버 기본 세팅과 Compose 양쪽에서 파일당 10MB, 3개로 제한돼요.
 
+컨테이너 로그 파일은 root 만 읽을 수 있어요. sudo 없이 돌리면 로그 제한(`10m x 3`)만 보이고, 크기까지 보려면 sudo 로 돌려요.
+
+```bash
+sudo bash infra/ops/docker-maintenance.sh
+```
+
 ## 서버에서 완료로 볼 조건
 
 - systemd one-shot 백업 성공과 `.dump`·`.sha256` 생성
@@ -110,3 +132,19 @@ bash infra/ops/docker-maintenance.sh --prune
 - 8일보다 오래된 테스트 백업이 정책대로 정리되는지 확인
 - 외부 저장소가 생기면 최신 백업을 서버 밖에서도 복원할 수 있는지 확인
 - release keystore 백업 위치를 팀이 정하고 실제 사본을 확인
+
+## 서버에서 확인한 것 (10/23, S15P31A203-73)
+
+레포 `/home/ubuntu/S15P31A203`(master), 백업 폴더 `/home/ubuntu/backups/postgres`, 실행 사용자 `ubuntu`.
+
+| 확인 | 결과 |
+|---|---|
+| 손 백업 | `backup-postgres.sh` → `.dump`(36KB)·`.sha256`, 둘 다 권한 600 |
+| systemd 1회 | `systemctl start doljabi-postgres-backup.service` 성공. `ProtectHome=read-only` 에서도 docker 명령 문제없음 |
+| 매일 타이머 | `enable --now` 함. 첫 실행은 10/24 03:15~03:25 (실행 기록은 10/24 확인) |
+| 복구 | `doljabi_restore_20261023` 에 복구, 체크섬 OK. 운영 DB 와 표 12개 행 수 같음 (`gym` 2, `gym_color_grade` 7, `problem` 3, `route_answer` 1, `flyway_schema_history` 2, 나머지 7개 0). 확인 뒤 검증 DB 삭제 |
+| 7일 보관 | 8일 전 날짜로 만든 가짜 백업 2개가 다음 백업 때 지워짐 |
+| 디스크 | 루트 5% (309G 중 15G), unhealthy·재시작 중 컨테이너 없음 |
+| 로그 | 컨테이너 4개(backend·postgres·redis·jenkins) 모두 제한 `10m x 3`. sudo 없이는 크기를 못 읽어서 스크립트가 제한을 같이 보여 주게 고침 |
+| 이미지 정리 | `--prune` → 0B (7일 넘은 dangling 이미지 없음). 빌드 캐시 4.4GB(정리 가능 1.6GB)는 이 스크립트 대상이 아니라 그대로 둠 |
+| 범위 밖 | 서버 밖(S3) 보관·복구는 교보재 승인 뒤 새 작업으로. release 키 백업은 S15P31A203-83 |

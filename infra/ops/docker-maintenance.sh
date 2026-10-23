@@ -52,14 +52,16 @@ mapfile -t container_ids < <(docker ps -aq)
 if [ "${#container_ids[@]}" -eq 0 ]; then
   echo "컨테이너 없음"
 else
-  while IFS='|' read -r name log_path; do
+  # 로그 파일은 root 만 읽을 수 있어서 sudo 없이 돌리면 크기는 못 보고 제한(파일 크기 x 개수)만 보인다 (10/23 서버에서 겪음)
+  while IFS='|' read -r name log_path max_size max_file; do
     [ -n "$log_path" ] || continue
+    limit="제한 ${max_size:-없음} x ${max_file:-없음}"
     if [ -r "$log_path" ]; then
-      printf '%-32s %s\n' "$name" "$(du -h "$log_path" | cut -f1)"
+      printf '%-32s %-6s %s\n' "$name" "$(du -h "$log_path" | cut -f1)" "$limit"
     else
-      printf '%-32s %s\n' "$name" "권한 없음 또는 로그 파일 없음"
+      printf '%-32s %-6s %s\n' "$name" "-" "$limit (크기는 sudo 로 실행하면 보여요)"
     fi
-  done < <(docker inspect --format '{{.Name}}|{{.LogPath}}' "${container_ids[@]}")
+  done < <(docker inspect --format '{{.Name}}|{{.LogPath}}|{{index .HostConfig.LogConfig.Config "max-size"}}|{{index .HostConfig.LogConfig.Config "max-file"}}' "${container_ids[@]}")
 fi
 
 if [ "$mode" = "--prune" ]; then
