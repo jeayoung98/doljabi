@@ -65,9 +65,10 @@ docker compose \
 ## 자동 배포 (Jenkins, S15P31A203-187)
 
 Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (S15P31A203-195).
-- `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 카드 "✅ PROD 백엔드 배포 성공" / "❌ PROD 백엔드 배포 실패"
-- `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ DEV 백엔드 테스트 실패" 카드로 알립니다.
-- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)나 Jenkins 다시 실행(Replay)을 씁니다. Build Now는 브랜치를 몰라서 실패합니다.
+- `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 카드 "✅ [백엔드] PROD 배포 성공" / "❌ [백엔드] PROD 배포 실패"
+- `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ [백엔드] DEV 테스트 실패" 카드로 알립니다.
+- 코드를 받다가 실패하면 브랜치를 몰라서 "❌ [백엔드] 빌드 실패 (브랜치 확인 전)"으로 알립니다. Jenkins 기본 코드 받기를 끄고(`skipDefaultCheckout`) 첫 단계 Checkout에서 받기 때문에, 여기서 실패해도 알림이 갑니다 (10/23 MR !69).
+- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)를 씁니다. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패합니다.
 
 ```text
 이번 머지(첫 부모와 비교)로 backend/ 가 바뀌었나? 아니면 끝
@@ -176,3 +177,6 @@ docker compose \
 | 처음 겪은 문제 | 작업 매개변수 `gitlabSourceBranch`(기본값 `master`) 때문에 dev 웹훅이 와도 master 를 빌드해 BE 를 다시 배포함 (같은 코드라 서버 영향 없음) → 매개변수를 지우고 해결 |
 | dev | 웹훅 Test → 테스트만 하고 성공, MM 알림 없음 (설계대로) |
 | master | 실제 머지(MR !58) → 테스트·이미지 빌드·배포 성공, MM 알림, 뒤이어 `https://k15a203.p.ssafy.io/api/actuator/health` UP |
+| 건너뛰기 | `backend/` 가 안 바뀐 머지(MR !60)에서 콘솔에 "안 함", 알림 없음 |
+| 코드 받기 실패 | 다시 실행(Replay)에서 코드 받기가 실패했는데 "❌ DEV 백엔드 테스트 실패" 카드가 안 옴. post 가 작업 폴더 없이 돌아서였음 → `skipDefaultCheckout` + Checkout 단계로 고침 (MR !69). 실패 카드와 마지막 로그는 임시 작업 `alert-test`(같은 알림 코드)로 확인하고 작업은 지움 |
+| 파트 표시 | MR !70 master 머지 → `backend/Jenkinsfile` 만 바뀌어 같은 코드로 다시 배포, "✅ [백엔드] PROD 배포 성공", health UP |
