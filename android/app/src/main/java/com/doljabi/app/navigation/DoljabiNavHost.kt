@@ -19,7 +19,7 @@ import com.doljabi.app.feature.fdb.SavedScreen
 import com.doljabi.app.feature.fdb.TopDetectedScreen
 import com.doljabi.app.feature.hom.HomeScreen
 import com.doljabi.app.feature.ldb.RankingScreen
-import com.doljabi.app.feature.lgn.LoginScreen
+import com.doljabi.app.feature.lgn.LoginRoute
 import com.doljabi.app.feature.my.MyPageScreen
 import com.doljabi.app.feature.onb.OnboardingScreen
 import com.doljabi.app.feature.prb.ProblemScreen
@@ -34,91 +34,106 @@ private const val DEMO_PROBLEM_ID = 1L
 private const val DEMO_ATTEMPT_ID = 1L
 
 @Composable
-fun DoljabiNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+fun DoljabiNavHost(
+    navController: NavHostController,
+    start: AppStart,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val back: () -> Unit = { navController.popBackStack() }
     val openMyPage: () -> Unit = { navController.navigateToMyPage() }
 
-    NavHost(navController = navController, startDestination = AuthGraph, modifier = modifier) {
+    val startDestination: Any = if (start == AppStart.Home) HomeDestination else AuthGraph
+    val authStart: Any =
+        if (start == AppStart.Onboarding) OnboardingDestination else LoginDestination
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier
+    ) {
         // 진입
-        navigation<AuthGraph>(startDestination = LoginRoute) {
-            composable<LoginRoute> {
-                LoginScreen(
-                    onNewUserClick = {
-                        navController.navigate(OnboardingRoute) {
-                            popUpTo<LoginRoute> { inclusive = true }
+        navigation<AuthGraph>(startDestination = authStart) {
+            composable<LoginDestination> {
+                LoginRoute(
+                    onLoginToHome = { navController.navigateToHome() },
+                    onLoginToOnboarding = {
+                        navController.navigate(OnboardingDestination) {
+                            popUpTo<LoginDestination> { inclusive = true }
                         }
-                    },
-                    onExistingUserClick = { navController.navigateToHome() }
+                    }
                 )
             }
-            composable<OnboardingRoute> {
+            composable<OnboardingDestination> {
                 OnboardingScreen(onDoneClick = { navController.navigateToHome() })
             }
         }
 
         // 하단 탭
-        composable<HomeRoute> {
+        composable<HomeDestination> {
             HomeScreen(
-                onProblemClick = { navController.navigate(ProblemRoute(DEMO_PROBLEM_ID)) },
+                onProblemClick = { navController.navigate(ProblemDestination(DEMO_PROBLEM_ID)) },
                 onMyClick = openMyPage
             )
         }
-        composable<RankingRoute> {
+        composable<RankingDestination> {
             RankingScreen(onMyClick = openMyPage)
         }
-        composable<ArchiveRoute> {
+        composable<ArchiveDestination> {
             ArchiveScreen(
-                onProblemClick = { navController.navigate(ProblemDetailRoute(DEMO_PROBLEM_ID)) },
+                onProblemClick = {
+                    navController.navigate(ProblemDetailDestination(DEMO_PROBLEM_ID))
+                },
                 onMyClick = openMyPage
             )
         }
-        composable<BodyRoute> {
+        composable<BodyDestination> {
             BodyScreen(
-                onPlusClick = { navController.navigate(PlusSplashRoute) },
+                onPlusClick = { navController.navigate(PlusSplashDestination) },
                 onMyClick = openMyPage
             )
         }
 
         // 오르기 · 새 문제 등록
-        composable<SetupGuideRoute> { entry ->
-            val retryProblemId = entry.toRoute<SetupGuideRoute>().retryProblemId
+        composable<SetupGuideDestination> { entry ->
+            val retryProblemId = entry.toRoute<SetupGuideDestination>().retryProblemId
             SetupGuideScreen(
                 onDoneClick = {
                     if (retryProblemId != null) {
-                        navController.navigate(RecordRoute(retryProblemId)) {
-                            popUpTo<SetupGuideRoute> { inclusive = true }
+                        navController.navigate(RecordDestination(retryProblemId)) {
+                            popUpTo<SetupGuideDestination> { inclusive = true }
                         }
                     } else {
-                        navController.navigate(HoldDetectRoute)
+                        navController.navigate(HoldDetectDestination)
                     }
                 },
                 onBackClick = back
             )
         }
-        composable<HoldDetectRoute> {
+        composable<HoldDetectDestination> {
             HoldDetectScreen(
-                onDoneClick = { navController.navigate(ColorSelectRoute) },
+                onDoneClick = { navController.navigate(ColorSelectDestination) },
                 onBackClick = back
             )
         }
-        composable<ColorSelectRoute> {
+        composable<ColorSelectDestination> {
             ColorSelectScreen(
-                onNextClick = { navController.navigate(HoldSelectRoute) },
+                onNextClick = { navController.navigate(HoldSelectDestination) },
                 onBackClick = back
             )
         }
-        composable<HoldSelectRoute> {
+        composable<HoldSelectDestination> {
             HoldSelectScreen(
-                onDoneClick = { navController.navigate(LevelRoute) },
+                onDoneClick = { navController.navigate(LevelDestination) },
                 onBackClick = back
             )
         }
-        composable<LevelRoute> {
+        composable<LevelDestination> {
             LevelScreen(
                 // 등록을 마치면 등록 과정을 지워서 문제 페이지에서 뒤로 가기 = 홈
                 onRegisterClick = {
-                    navController.navigate(ProblemRoute(DEMO_PROBLEM_ID)) {
-                        popUpTo<SetupGuideRoute> { inclusive = true }
+                    navController.navigate(ProblemDestination(DEMO_PROBLEM_ID)) {
+                        popUpTo<SetupGuideDestination> { inclusive = true }
                     }
                 },
                 onBackClick = back
@@ -126,57 +141,59 @@ fun DoljabiNavHost(navController: NavHostController, modifier: Modifier = Modifi
         }
 
         // 오르기 · 문제 · 녹화 · 피드백
-        composable<ProblemRoute> { entry ->
-            val problemId = entry.toRoute<ProblemRoute>().problemId
+        composable<ProblemDestination> { entry ->
+            val problemId = entry.toRoute<ProblemDestination>().problemId
             ProblemScreen(
-                onClimbClick = { navController.navigate(RecordRoute(problemId)) },
+                onClimbClick = { navController.navigate(RecordDestination(problemId)) },
                 onBackClick = back,
                 onMyClick = openMyPage
             )
         }
-        composable<RecordRoute> { entry ->
-            val problemId = entry.toRoute<RecordRoute>().problemId
+        composable<RecordDestination> { entry ->
+            val problemId = entry.toRoute<RecordDestination>().problemId
             RecordScreen(
-                onStopClick = { navController.navigate(SavedRoute(problemId, DEMO_ATTEMPT_ID)) },
+                onStopClick = {
+                    navController.navigate(SavedDestination(problemId, DEMO_ATTEMPT_ID))
+                },
                 onTopDetect = {
-                    navController.navigate(TopDetectedRoute(problemId, DEMO_ATTEMPT_ID))
+                    navController.navigate(TopDetectedDestination(problemId, DEMO_ATTEMPT_ID))
                 },
                 onCameraMove = { navController.redoSetup(problemId) },
                 onBackClick = back
             )
         }
-        composable<TopDetectedRoute> { entry ->
-            val problemId = entry.toRoute<TopDetectedRoute>().problemId
+        composable<TopDetectedDestination> { entry ->
+            val problemId = entry.toRoute<TopDetectedDestination>().problemId
             TopDetectedScreen(
                 onCameraStill = { navController.retryClimb(problemId) },
                 onCameraShake = { navController.redoSetup(problemId) }
             )
         }
-        composable<SavedRoute> { entry ->
-            val route = entry.toRoute<SavedRoute>()
+        composable<SavedDestination> { entry ->
+            val route = entry.toRoute<SavedDestination>()
             SavedScreen(
                 onNextPoseClick = {
-                    navController.navigate(AnalyzingRoute(route.problemId, route.attemptId))
+                    navController.navigate(AnalyzingDestination(route.problemId, route.attemptId))
                 },
                 onRetryClick = { navController.retryClimb(route.problemId) },
                 onBackClick = back
             )
         }
-        composable<AnalyzingRoute> { entry ->
-            val route = entry.toRoute<AnalyzingRoute>()
+        composable<AnalyzingDestination> { entry ->
+            val route = entry.toRoute<AnalyzingDestination>()
             AnalyzingScreen(
                 // 분석 대기는 기록에서 지워서 결과에서 뒤로 가기 = 저장 완료
                 onAnalysisComplete = {
-                    navController.navigate(FeedbackRoute(route.problemId, route.attemptId)) {
-                        popUpTo<AnalyzingRoute> { inclusive = true }
+                    navController.navigate(FeedbackDestination(route.problemId, route.attemptId)) {
+                        popUpTo<AnalyzingDestination> { inclusive = true }
                     }
                 },
                 onRetryClick = { navController.retryClimb(route.problemId) },
                 onBackClick = back
             )
         }
-        composable<FeedbackRoute> { entry ->
-            val route = entry.toRoute<FeedbackRoute>()
+        composable<FeedbackDestination> { entry ->
+            val route = entry.toRoute<FeedbackDestination>()
             FeedbackScreen(
                 onDoneClick = { navController.openProblemDetail(route.problemId) },
                 onRetryClick = { navController.retryClimb(route.problemId) },
@@ -185,20 +202,22 @@ fun DoljabiNavHost(navController: NavHostController, modifier: Modifier = Modifi
         }
 
         // 아카이브
-        composable<ProblemDetailRoute> { entry ->
-            val problemId = entry.toRoute<ProblemDetailRoute>().problemId
+        composable<ProblemDetailDestination> { entry ->
+            val problemId = entry.toRoute<ProblemDetailDestination>().problemId
             ProblemDetailScreen(
-                onVideoClick = { navController.navigate(VideoRoute(problemId, DEMO_ATTEMPT_ID)) },
-                onRetryClick = { navController.navigate(ProblemRoute(problemId)) },
+                onVideoClick = {
+                    navController.navigate(VideoDestination(problemId, DEMO_ATTEMPT_ID))
+                },
+                onRetryClick = { navController.navigate(ProblemDestination(problemId)) },
                 onBackClick = back,
                 onMyClick = openMyPage
             )
         }
-        composable<VideoRoute> { entry ->
-            val route = entry.toRoute<VideoRoute>()
+        composable<VideoDestination> { entry ->
+            val route = entry.toRoute<VideoDestination>()
             VideoScreen(
                 onFeedbackClick = {
-                    navController.navigate(FeedbackRoute(route.problemId, route.attemptId))
+                    navController.navigate(FeedbackDestination(route.problemId, route.attemptId))
                 },
                 onBackClick = back,
                 onMyClick = openMyPage
@@ -206,12 +225,15 @@ fun DoljabiNavHost(navController: NavHostController, modifier: Modifier = Modifi
         }
 
         // 신체 측정 · MY
-        composable<PlusSplashRoute> {
+        composable<PlusSplashDestination> {
             PlusSplashScreen(onBackClick = back)
         }
-        composable<MyPageRoute> {
+        composable<MyPageDestination> {
             MyPageScreen(
-                onLogoutClick = { navController.navigateToLogin() },
+                onLogoutClick = {
+                    onLogout()
+                    navController.navigateToLogin()
+                },
                 onBackClick = back
             )
         }

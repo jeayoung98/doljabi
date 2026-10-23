@@ -117,5 +117,5 @@ class FakeUserRepository @Inject constructor(
     }
 }
 
-// 로딩 표시를 확인할 수 있게 조금 기다린다
-private const val FAKE_DELAY_MS = 300L
+// 로딩 표시(스피너)를 눈으로 확인할 수 있게 1초 기다린다
+private const val FAKE_DELAY_MS = 1_000L
