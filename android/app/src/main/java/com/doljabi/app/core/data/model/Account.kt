@@ -37,4 +37,22 @@ data class NicknameCheck(
     val reason: NicknameUnavailableReason?
 )
 
+// 닉네임 규칙 (API 명세 203). 서버가 다시 검사하므로 화면 안내와 미리 막기에만 쓴다
+object NicknameRule {
+    const val MIN_LENGTH = 2
+    const val MAX_LENGTH = 12
+    val PATTERN = Regex("^[가-힣a-zA-Z0-9_]{$MIN_LENGTH,$MAX_LENGTH}$")
+}
+
+// 약관 · 동의 시트(LGN-001-(002)) 에서 고른 항목. v7 기준 4개
+// API 명세(204)는 아직 bodyInfo · videoStorage 두 항목이라 BE 수정이 필요하다
+data class ConsentAgreement(
+    val termsOfService: Boolean,
+    val privacy: Boolean,
+    val videoStorage: Boolean,
+    val location: Boolean
+) {
+    val requiredAgreed: Boolean get() = termsOfService && privacy && videoStorage
+}
+
 data class WithdrawResult(val requestedAt: OffsetDateTime, val scheduledDeleteAt: OffsetDateTime)

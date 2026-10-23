@@ -1,35 +1,41 @@
 package com.doljabi.app.core.data.repository
 
 import com.doljabi.app.core.data.local.TokenStore
+import com.doljabi.app.core.data.model.BasicBodyProfile
+import com.doljabi.app.core.data.model.ConsentAgreement
 import com.doljabi.app.core.data.model.LoginResult
 import com.doljabi.app.core.data.model.NicknameCheck
+import com.doljabi.app.core.data.model.NicknameRule
 import com.doljabi.app.core.data.model.NicknameUnavailableReason
 import com.doljabi.app.core.data.model.OnboardingStatus
 import com.doljabi.app.core.data.model.User
 import com.doljabi.app.core.data.model.WithdrawResult
+import com.doljabi.app.core.network.ApiException
+import com.doljabi.app.core.network.ErrorCode
 import java.time.OffsetDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
-// BE API 가 준비되기 전에 쓰는 가짜 저장소 (USE_FAKE_API=true). 앱을 끄면 닉네임 · 동의는 처음으로 돌아간다
+// BE API 가 준비되기 전에 쓰는 가짜 저장소 (USE_FAKE_API=true). 앱을 끄면 닉네임 · 동의 · 신체 정보는 처음으로 돌아간다
 // 로그인 토큰은 실제 저장소(TokenStore)에 가짜 값을 넣어서, 스플래시 · 로그아웃 흐름도 확인할 수 있게 한다
 
 @Singleton
 class FakeAccountState @Inject constructor() {
     var nickname: String? = null
     var consentDone: Boolean = false
+    var bodyProfile: BasicBodyProfile? = null
 
-    // 기본 정보(키 · 몸무게 · 팔 길이)는 신체 정보 API 를 붙일 때 바뀐다. 지금은 닉네임과 같이 끝난 것으로 본다
     val onboarding: OnboardingStatus
         get() {
             val nicknameSet = nickname != null
+            val bodyProfileDone = bodyProfile != null
             return OnboardingStatus(
                 nicknameSet = nicknameSet,
                 consentDone = consentDone,
-                bodyProfileDone = nicknameSet,
-                completed = nicknameSet && consentDone
+                bodyProfileDone = bodyProfileDone,
+                completed = nicknameSet && consentDone && bodyProfileDone
             )
         }
 }
@@ -78,7 +84,7 @@ class FakeUserRepository @Inject constructor(
         delay(FAKE_DELAY_MS)
         val trimmed = nickname.trim()
         val reason = when {
-            !NICKNAME_FORMAT.matches(trimmed) -> NicknameUnavailableReason.InvalidFormat
+            !NicknameRule.PATTERN.matches(trimmed) -> NicknameUnavailableReason.InvalidFormat
             trimmed.lowercase() in TAKEN_NICKNAMES -> NicknameUnavailableReason.Duplicated
             else -> null
         }
@@ -87,13 +93,18 @@ class FakeUserRepository @Inject constructor(
 
     override suspend fun setNickname(nickname: String): Boolean {
         delay(FAKE_DELAY_MS)
-        state.nickname = nickname.trim()
+        val trimmed = nickname.trim()
+        // 서버처럼 저장할 때 한 번 더 검사한다 (API 명세 203)
+        if (trimmed.lowercase() in TAKEN_NICKNAMES) {
+            throw ApiException.Server(409, ErrorCode.NICKNAME_DUPLICATED, "이미 사용 중인 닉네임입니다.")
+        }
+        state.nickname = trimmed
         return state.onboarding.completed
     }
 
-    override suspend fun saveConsents(version: String): Boolean {
+    override suspend fun saveConsents(agreement: ConsentAgreement): Boolean {
         delay(FAKE_DELAY_MS)
-        state.consentDone = true
+        state.consentDone = agreement.requiredAgreed
         return state.onboarding.completed
     }
 
@@ -111,9 +122,18 @@ class FakeUserRepository @Inject constructor(
         // 이미 쓰는 닉네임이라고 답하는 값 (화면 확인용)
         val TAKEN_NICKNAMES = setOf("돌잡이", "admin")
 
-        // 닉네임 형식은 BE 명세(닉네임 등록 API)가 정해지면 맞춘다. 지금은 한글 · 영문 · 숫자 2~10자
-        val NICKNAME_FORMAT = Regex("^[가-힣a-zA-Z0-9]{2,10}$")
         private const val WITHDRAW_GRACE_DAYS = 30L
+    }
+}
+
+@Singleton
+class FakeBodyProfileRepository @Inject constructor(private val state: FakeAccountState) :
+    BodyProfileRepository {
+
+    override suspend fun saveBasic(profile: BasicBodyProfile): Boolean {
+        delay(FAKE_DELAY_MS)
+        state.bodyProfile = profile
+        return state.onboarding.completed
     }
 }
 

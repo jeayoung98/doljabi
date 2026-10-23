@@ -5,7 +5,10 @@ import com.doljabi.app.core.data.local.DataStoreTokenStore
 import com.doljabi.app.core.data.local.TokenStore
 import com.doljabi.app.core.data.repository.AuthRepository
 import com.doljabi.app.core.data.repository.AuthRepositoryImpl
+import com.doljabi.app.core.data.repository.BodyProfileRepository
+import com.doljabi.app.core.data.repository.BodyProfileRepositoryImpl
 import com.doljabi.app.core.data.repository.FakeAuthRepository
+import com.doljabi.app.core.data.repository.FakeBodyProfileRepository
 import com.doljabi.app.core.data.repository.FakeUserRepository
 import com.doljabi.app.core.data.repository.UserRepository
 import com.doljabi.app.core.data.repository.UserRepositoryImpl
@@ -38,4 +41,11 @@ object RepositoryModule {
         real: Provider<UserRepositoryImpl>,
         fake: Provider<FakeUserRepository>
     ): UserRepository = if (BuildConfig.USE_FAKE_API) fake.get() else real.get()
+
+    @Provides
+    @Singleton
+    fun provideBodyProfileRepository(
+        real: Provider<BodyProfileRepositoryImpl>,
+        fake: Provider<FakeBodyProfileRepository>
+    ): BodyProfileRepository = if (BuildConfig.USE_FAKE_API) fake.get() else real.get()
 }
