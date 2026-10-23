@@ -1,9 +1,9 @@
 # 앱 APK 자동 빌드
 
 Jenkins 작업 `android-apk` 하나가 `dev`·`master` 머지를 둘 다 받아요 (S15P31A203-194, -195). 파이프라인은 `android/Jenkinsfile`이에요.
-- `master` 머지: 배포용 APK(`prodRelease`, release 키)를 만들어 `/apk/latest.apk` 에 올리고 MM 에 카드로 알려요 (APK 파일 링크·versionCode).
-- `dev` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 카드로 알려요.
-- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)나 Jenkins 빌드 화면의 다시 실행(Replay)을 써요. Build Now 는 브랜치를 몰라서 실패해요.
+- `master` 머지: 배포용 APK(`prodRelease`, release 키)를 만들어 `/apk/latest.apk` 에 올리고 MM 에 "✅ [안드로이드 APK] PROD 빌드 성공" 카드로 알려요 (APK 파일 링크·versionCode).
+- `dev` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 "✅ [안드로이드 APK] DEV 빌드 성공" 카드로 알려요.
+- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)를 써요. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패해요.
 
 서버를 받기 전에 노트북 Jenkins로 master 쪽을 확인했고(10/21), 10/22 공용 `dev` 브랜치 구조(S15P31A203-198)에 맞춰 dev 쪽과 "바뀐 파트만"을 넣었어요 (S15P31A203-195).
 
@@ -15,11 +15,11 @@ dev·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk
 → master: ./gradlew testProdDebugUnitTest → assembleProdRelease (release 키, versionCode = Jenkins 빌드 번호)
           → apksigner 로 서명 확인 (서명이 없거나 debug 키면 실패)
           → /srv/apk (= 서버 /var/www/doljabi/apk) 에 doljabi-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
-          → MM 카드 "✅ PROD 앱 빌드 성공" (APK 파일·최신 APK 링크·versionCode)
+          → MM 카드 "✅ [안드로이드 APK] PROD 빌드 성공" (APK 파일·최신 APK 링크·versionCode)
 → dev:    ./gradlew testDevDebugUnitTest → assembleDevDebug (공용 debug 키, DEV_API_BASE_URL = 메인 서버)
           → apksigner 로 공용 debug 키(SHA-1 A1:E1:…:ED:EB)인지 확인
           → /srv/apk/dev 에 doljabi-dev-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
-          → MM 카드 "✅ DEV 앱 빌드 성공" (APK 파일·최신 APK 링크)
+          → MM 카드 "✅ [안드로이드 APK] DEV 빌드 성공" (APK 파일·최신 APK 링크)
 ```
 
 ## 구성
@@ -65,7 +65,8 @@ prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메
 - 테스트·빌드·서명 확인에서 실패하면 APK 를 올리지 않아요. `latest.apk` 는 이전 성공본 그대로예요.
 - release 키 Credential 이 없거나 틀리면 "Build APK (master)" 단계에서, 공용 debug 키 Credential(`android-debug-keystore`)이 없거나 다른 키면 "Build APK (dev)" 단계에서 멈춰요.
 - APK 폴더가 없거나 쓸 수 없으면 맨 처음 "Check APK dir" 단계에서 멈춰요. 위 2번 권한을 확인해요.
-- 실패하면 MM 에 빨간 카드가 와요. 마지막 로그 30줄과 Jenkins 콘솔 링크(SSH 터널 필요)가 붙어요. MM 알림이 실패해도 빌드 결과는 그대로예요.
+- 실패하면 MM 에 빨간 카드 "❌ [안드로이드 APK] PROD 빌드 실패" / "❌ [안드로이드 APK] DEV 빌드 실패"가 와요. 마지막 로그 30줄과 Jenkins 콘솔 링크(SSH 터널 필요)가 붙어요. MM 알림이 실패해도 빌드 결과는 그대로예요.
+- 코드를 받다가 실패해도 알림이 가요. 이때는 브랜치를 몰라서 제목이 "❌ [안드로이드 APK] 확인 전 빌드 실패"예요. Jenkins 기본 코드 받기를 끄고(`skipDefaultCheckout`) 첫 단계 Checkout 에서 받아요. 기본 코드 받기에서 실패하면 작업 폴더가 없어 알림을 못 보냈어요 (10/23 겪음).
 
 ## 노트북에서 확인한 것 (10/21)
 
@@ -95,4 +96,8 @@ MR !5 Jenkins 이미지에 로컬 git 저장소와 **검증 전용 가짜 releas
 | 처음 겪은 문제 | 작업 매개변수 `gitlabSourceBranch`(기본값 `master`)를 만들었더니 dev 웹훅이 와도 master(그때는 옛 Jenkinsfile)를 빌드함 → 매개변수를 지우고 해결 |
 | dev | 웹훅 Test → dev 앱 빌드(dev `91c14ac`), 공용 debug 키 확인 통과, `https://k15a203.p.ssafy.io/apk/dev/latest.apk` 약 30MB, MM 알림 |
 | master | 실제 머지(MR !58) → 배포용 APK 빌드, release 키 서명 확인 통과, 서버 메모리로 release 빌드(R8) 됨, `/apk/latest.apk` 교체, MM 알림 |
+| 건너뛰기 | `android/` 가 안 바뀐 머지(MR !60)에서 콘솔에 "안 함", 알림 없음 |
+| 카드 형식 | MR !59(dev)·!61(master) 머지 → 팀 예시처럼 칸(환경·브랜치·빌드 번호·커밋·APK 파일) 카드. 실패 카드와 마지막 로그는 임시 작업 `alert-test`(같은 알림 코드로 일부러 실패)로 확인하고 작업은 지움 |
+| 코드 받기 실패 | `backend-deploy` 다시 실행(Replay)이 "Couldn't find any revision to build" 로 실패했는데 post 도 작업 폴더가 없어 알림을 못 보냄 (BACKEND.md). 구조가 같아서 `android/Jenkinsfile` 도 `skipDefaultCheckout` + Checkout 단계로 같이 고침 (MR !69) |
+| 파트 표시 | MR !69 dev 머지 → "✅ [안드로이드 APK] DEV 빌드 성공", MR !70 master 머지 → "✅ [안드로이드 APK] PROD 빌드 성공". !70 은 박지원 님 앱 작업(로그인·온보딩·네트워크 등)이 처음 들어간 배포 빌드였고 R8 통과, `/apk/latest.apk` 17:24 교체 |
 | 첫 빌드 | JDK 25·SDK 37·Gradle 를 받느라 오래 걸림. 그다음부터는 볼륨에 남아서 빨라짐 |
