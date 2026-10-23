@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
@@ -22,6 +23,10 @@ val releaseKeystorePath = localValue("KEYSTORE_PATH")
 
 // dev 서버 주소. 없으면 에뮬레이터에서 이 PC 의 BE(8080)로 가는 주소. BE 경로는 /api/v1/... 이라 주소는 서버 루트까지만 쓴다
 val devApiBaseUrl = localValue("DEV_API_BASE_URL") ?: "http://10.0.2.2:8080/"
+
+// dev 빌드에서 서버 대신 가짜 데이터(Fake Repository)를 쓸지 (S15P31A203-200)
+// BE API 가 준비되면 local.properties 에 USE_FAKE_API=false
+val devUseFakeApi = localValue("USE_FAKE_API") ?: "true"
 
 // Jenkins 는 빌드 번호를 VERSION_CODE 로 넘긴다 (android/Jenkinsfile). 폰·Play 는 이전보다 큰 값이어야 업데이트로 받아들인다
 val appVersionCode = localValue("VERSION_CODE")?.toInt() ?: 1
@@ -79,11 +84,14 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             buildConfigField("String", "API_BASE_URL", "\"$devApiBaseUrl\"")
+            buildConfigField("boolean", "USE_FAKE_API", devUseFakeApi)
         }
         create("prod") {
             dimension = "server"
             // 메인 서버 도메인을 받으면 "https://<도메인>/" 으로 채운다
             buildConfigField("String", "API_BASE_URL", "\"\"")
+            // 배포 빌드는 항상 실제 서버를 쓴다
+            buildConfigField("boolean", "USE_FAKE_API", "false")
         }
     }
 
@@ -124,10 +132,23 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

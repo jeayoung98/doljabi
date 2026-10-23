@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- DoljabiColor.Primary 와 같은 값. XML(스플래시 테마)에서 쓴다 -->
+    <color name="doljabi_primary">#FF1D1D1D</color>
 </resources>

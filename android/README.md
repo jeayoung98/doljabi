@@ -17,7 +17,9 @@
 | 빌드 도구 | AGP 9.4.1, Gradle 9.6.0 (Android Studio Rabbit 1 템플릿 그대로) |
 | JDK | Gradle 이 JDK 25 로 돌아요 (`gradle/gradle-daemon-jvm.properties`). Android Studio 에 들어 있는 JDK 가 25 예요 |
 | DI | Hilt. `DoljabiApplication`, `MainActivity` 에 이미 붙어 있어요 |
-| 코드 모양 | ktlint 1.8.0 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
+| 코드 모양 | ktlint 1.8.0 + Compose 규칙 [compose-rules](https://mrmans0n.github.io/compose-rules/) 0.6.6 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
+| 디자인 토큰 · 테마 | `core/designsystem/theme/DesignTokens.kt` (색 · 간격 · 모서리 · 글자 크기 · 그림자 · 선). 라이트 테마 하나, 다크 모드 · dynamic color 안 씀 (S15P31A203-86) |
+| 글꼴 | Noto Sans KR 400 · 500 · 700 · 900 을 `res/font` 에 넣음. 한글 11,172자 + 영문 · 기호만 남겨 굵기당 약 2.5MB. 라이선스 `licenses/NotoSansKR-OFL.txt` (SIL OFL 1.1) |
 
 Android Studio 는 **Rabbit 1 (2026.2.1) 이상**을 써요. 더 낮으면 AGP 9.4 프로젝트를 못 열 수 있어요.
 
@@ -43,21 +45,120 @@ bash scripts/commit-gate.sh    # 위 검사를 한 번에 (커밋 전 자동 실
 
 Windows cmd·PowerShell 에서는 `gradlew.bat` 을 써요.
 
-## 폴더 구조 (기능별 · 모듈 하나)
+## 폴더 구조 (단일 모듈 · 폴더로 나누기, S15P31A203-196)
+
+Gradle 모듈은 `app` 하나예요. 멀티 모듈(`:core:*`, `:feature:*`)로 나누지 않고 패키지(폴더)로만 나눠요.
 
 ```text
 app/src/main/java/com/doljabi/app/
-├─ DoljabiApplication.kt   Hilt 시작점
-├─ MainActivity.kt         화면을 띄우는 곳
-├─ core/                   여러 화면이 같이 쓰는 것
-│  └─ designsystem/theme/  색·글꼴·테마 (디자인 시스템 S15P31A203-82·86 에서 채움)
-└─ feature/                기능별 화면
-   └─ home/HomeScreen.kt   자리 표시용 (S15P31A203-87·111 에서 바뀜)
+├─ DoljabiApplication.kt        Hilt 시작점
+├─ MainActivity.kt              화면을 띄우는 곳 (NavHost 만 부름)
+├─ navigation/                  라우트 정의 · NavHost · 하단 탭 (S15P31A203-111)
+├─ core/                        여러 기능이 같이 쓰는 것
+│  ├─ designsystem/
+│  │  ├─ theme/                 색 · 글자 · 모양 · 간격 토큰 (S15P31A203-82)
+│  │  └─ component/             공통 UI: 버튼 · 칩 · 시트 · 팝업 · 토스트 · 상단바 · 탭바 (S15P31A203-86)
+│  ├─ network/                  Retrofit · OkHttp 설정
+│  │  ├─ api/                   서버 API 인터페이스. 도메인별 파일 (AuthApi, ProblemApi …)
+│  │  └─ dto/                   서버 요청 · 응답 모양 그대로
+│  └─ data/
+│     ├─ model/                 화면에서 쓰는 모델
+│     ├─ mapper/                dto → model 변환
+│     └─ repository/            XxxRepository(인터페이스) · XxxRepositoryImpl(서버) · FakeXxxRepository(가짜 데이터)
+└─ feature/                     기능별 화면. 폴더 이름 = 스크린 ID 영역 (소문자)
+   ├─ spl/  lgn/  onb/  hom/  set/  prb/
+   └─ clm/  fdb/  arc/  bdy/  hip/  my/
 ```
 
-- 새 화면은 `feature/<기능>/` 아래에 `XxxScreen.kt` 와 `XxxViewModel.kt` 를 같이 둬요.
-- 여러 기능이 같이 쓰는 코드(서버 연결, 공통 컴포넌트)는 `core/` 아래에 둬요.
-- ViewModel 은 `@HiltViewModel class XxxViewModel @Inject constructor(...)` 로 만들어요.
+- 기능 폴더는 스크린 ID 앞부분(SPL, LGN, ONB, HOM, SET, PRB, CLM, FDB, ARC, BDY, HIP, MY)을 소문자로 써요. 와이어프레임 · Jira 와 이름이 같아서 찾기 쉬워요.
+- 한 기능에서만 쓰는 컴포넌트는 그 기능 폴더 안에 두고, 두 기능 이상이 쓰게 되면 `core/designsystem/component/` 로 옮겨요.
+- `feature` 끼리는 서로 import 하지 않아요. 다른 화면으로 가는 건 `navigation/` 이 맡아요.
+- 지금 있는 `feature/home/HomeScreen.kt` (자리 표시용)는 화면 이동 작업(S15P31A203-111)에서 `feature/hom/` 으로 옮겨요.
+
+## 화면 규칙
+
+화면 하나는 파일 세 개예요. (예: SET-001 거치 가이드)
+
+```text
+feature/set/
+├─ SetGuideScreen.kt      SetGuideRoute + SetGuideScreen + Preview
+├─ SetGuideViewModel.kt
+└─ SetGuideUiState.kt
+```
+
+| 이름 | 하는 일 |
+| --- | --- |
+| `XxxRoute` | `hiltViewModel()` 로 ViewModel 을 받고, 상태를 모아 `XxxScreen` 에 넘겨요. 내비게이션은 여기서만 연결해요 |
+| `XxxScreen` | `UiState` 와 콜백(`onXxxClick` 등)만 받아서 그려요. ViewModel 을 모르게 해서 Preview · 테스트가 쉬워요 |
+| `XxxViewModel` | `@HiltViewModel class XxxViewModel @Inject constructor(...)`. 상태는 `StateFlow<XxxUiState>` 하나로 내보내요 |
+| `XxxUiState` | 화면에 필요한 값을 담은 `data class` 하나. 로딩 · 에러도 이 안에 둬요 |
+
+```kotlin
+@Composable
+fun SetGuideRoute(
+    onNext: () -> Unit,
+    viewModel: SetGuideViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SetGuideScreen(uiState = uiState, onNextClick = onNext)
+}
+
+@Composable
+fun SetGuideScreen(
+    uiState: SetGuideUiState,
+    onNextClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) { /* 그리기만 */ }
+```
+
+- 화면 이동은 Navigation Compose 의 타입 안전 라우트(`@Serializable` 객체 · 클래스)로 해요. 문자열 경로는 쓰지 않아요.
+- `XxxScreen` 마다 `@Preview` 를 꼭 둬요. 기본 상태와, 있으면 빈 상태 · 에러 상태도 같이 둬요.
+- 화면 문구는 `res/values/strings.xml` 에 두고 `stringResource(R.string.xxx)` 로 써요. 문자열 이름은 `영역_화면_뜻` (예: `set_guide_title`) 으로 지어요.
+- 색 · 글자 크기 · 간격은 숫자를 직접 쓰지 않고 `core/designsystem/theme` 토큰을 써요.
+
+## 서버 연결 (API) 규칙
+
+```text
+XxxScreen → XxxViewModel → XxxRepository → XxxApi (Retrofit) → 서버
+                                ↑
+                      FakeXxxRepository (BE API 가 나오기 전)
+```
+
+- ViewModel 은 Api 를 직접 부르지 않고 Repository 만 불러요.
+- Repository 는 인터페이스로 두고, Hilt 모듈에서 `XxxRepositoryImpl` 이나 `FakeXxxRepository` 중 하나를 연결해요. BE API 가 나오기 전에는 Fake 로 화면을 끝까지 만들고, API 가 나오면 연결만 바꿔요.
+- 서버 응답(`dto/`)과 화면 모델(`model/`)을 나눠요. 서버 필드 이름이 바뀌어도 `mapper/` 만 고치면 돼요.
+- API 경로는 BE 와 같이 `/api/v1/...` 로 써요. 서버 주소는 `BuildConfig.API_BASE_URL` (아래 빌드 변형)이에요.
+- UseCase(domain) 레이어는 두지 않아요. 로직이 복잡해지는 곳만 나중에 정해요.
+
+## 테스트 규칙
+
+| 대상 | 하나요 | 위치 · 도구 |
+| --- | --- | --- |
+| ViewModel | 해요 | `app/src/test/` · JUnit, kotlinx-coroutines-test, Turbine |
+| Repository · mapper | 해요 | `app/src/test/` · Fake Api 로 |
+| Compose UI 테스트 | 지금은 안 해요 | 로그인 → 홈 같은 핵심 흐름만 나중에 |
+| 스크린샷 테스트 | 안 해요 | 디자인이 아직 바뀌는 중이라서 |
+| API 서버 흉내 (MockWebServer) | 나중에 | BE 명세가 확정된 뒤 |
+
+- 테스트 폴더는 `main` 과 같은 패키지 구조로 두고, 파일 이름은 `XxxViewModelTest.kt` 처럼 써요.
+- `app/src/test/` 테스트는 `./gradlew test` 와 커밋 전 검사에서 에뮬레이터 없이 돌아요.
+- 테스트 라이브러리는 처음 테스트를 쓰는 작업에서 `libs.versions.toml` 에 추가해요.
+
+## 코드 모양 (리액트 도구와 비교)
+
+| 리액트 | 여기서 | 실행 |
+| --- | --- | --- |
+| TypeScript | Kotlin (타입 · null 안전이 언어에 들어 있음) | - |
+| Prettier | ktlint (Spotless 로 실행, 규칙은 `.editorconfig`) | `./gradlew spotlessApply` |
+| ESLint | Android Lint | `./gradlew lint` |
+| husky · lint-staged | `scripts/commit-gate.sh` | 커밋 전 자동 |
+
+Android Studio 에서 저장할 때 자동 정리를 켜요 (Prettier 의 format on save 와 같음).
+
+1. Settings → Tools → **Actions on Save**
+2. **Reformat code**, **Optimize imports** 체크
+
+Android Studio 의 정리 규칙도 `.editorconfig` 를 읽어서 ktlint 와 결과가 같아요. 그래도 커밋 전에는 `spotlessApply` 가 기준이에요.
 
 ## 서명 (S15P31A203-109)
 
@@ -133,4 +234,5 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 - prod 서버 주소: 메인 서버 도메인을 받은 뒤
 - `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110)
 - 화면 이동 (Navigation): S15P31A203-111
+- ktlint Compose 규칙: S15P31A203-197
 - APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라, 서버 받은 뒤 (S15P31A203-195)
