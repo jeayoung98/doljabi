@@ -10,4 +10,8 @@
     <string name="common_tab_ranking">랭킹</string>
     <string name="common_tab_archive">아카이브</string>
     <string name="common_tab_body">신체 측정</string>
+
+    <!-- LGN-001 구글 로그인 -->
+    <string name="lgn_google_continue">Google로 계속하기</string>
+    <string name="lgn_error">로그인하지 못했어요. 다시 시도해 주세요</string>
 </resources>
