@@ -1,7 +1,8 @@
 // 돌잡이 BE 자동 배포 (인프라 소유, CLAUDE.md §1)
 // dev·master 에 머지되면 GitLab 웹훅으로 실행된다. 작업 이름은 backend-deploy, 트리거·비밀 토큰은 Jenkins 작업 설정에서 한다 (infra/server/BACKEND.md).
 // dev: 테스트만 한다. master: 테스트 → 이미지 빌드 → 메인 서버 배포
-// 이번 머지로 backend/ 가 안 바뀌었으면 아무것도 하지 않는다. Jenkins 화면에서 다시 실행(Replay)하면 항상 돈다 (S15P31A203-195)
+// 이번 머지로 backend/ 가 안 바뀌었으면 아무것도 하지 않는다 (S15P31A203-195). 다시 돌리려면 GitLab 웹훅 Test 를 쓴다
+// (Build Now·Replay 는 웹훅이 넣어 주는 브랜치 이름이 없어서 코드 받기에서 실패한다)
 // Jenkins 와 BE 는 같은 메인 서버에 있다. Jenkins 컨테이너가 서버 Docker 를 docker.sock 으로 쓰고,
 // 서버의 master 체크아웃 폴더(compose·.env)를 /srv/doljabi 에 읽기 전용으로 연결해 그대로 쓴다. .env 원본은 서버 하나다.
 // 끝나면 MM 에 카드로 알린다 (dev 는 실패만). 실패하면 마지막 로그 30줄을 붙인다 (sh 단계 출력은 CI_LOG 파일에도 남긴다)
@@ -12,6 +13,8 @@ pipeline {
         disableConcurrentBuilds()
         timeout(time: 20, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
+        // 코드 받기는 아래 Checkout 단계에서 한다. 기본 체크아웃에서 실패하면 post 가 작업 폴더 없이 돌아 MM 알림을 못 보낸다 (10/23 겪음)
+        skipDefaultCheckout()
     }
 
     environment {
@@ -22,6 +25,16 @@ pipeline {
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def scmVars = checkout scm
+                    env.GIT_COMMIT = scmVars.GIT_COMMIT
+                    env.GIT_BRANCH = scmVars.GIT_BRANCH
+                }
+            }
+        }
+
         stage('Check changes') {
             steps {
                 script {
@@ -31,7 +44,7 @@ pipeline {
                     if (!(env.TARGET_BRANCH in ['dev', 'master'])) {
                         error "dev·master 만 빌드해요: ${env.TARGET_BRANCH}"
                     }
-                    env.SHOULD_BUILD = (manualRun() || changedSinceParent('backend/')) ? 'true' : 'false'
+                    env.SHOULD_BUILD = changedSinceParent('backend/') ? 'true' : 'false'
                     String what = env.TARGET_BRANCH == 'master' ? '테스트·배포' : '테스트만'
                     echo "브랜치 ${env.TARGET_BRANCH}, ${env.SHOULD_BUILD == 'true' ? what : '안 함 (backend/ 안 바뀜)'}"
                 }
@@ -120,7 +133,7 @@ docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps backend
             script {
                 // dev 테스트 통과는 배포가 아니라서 알리지 않는다 (실패만 알림)
                 if (env.SHOULD_BUILD == 'true' && env.TARGET_BRANCH == 'master') {
-                    notifyCard('#2EB886', '✅ PROD 백엔드 배포 성공', [
+                    notifyCard('#2EB886', '✅ [백엔드] PROD 배포 성공', [
                         ['환경', 'PROD', true], ['브랜치', 'origin/master', true],
                         ['빌드 번호', "#${env.BUILD_NUMBER}", true], ['커밋', env.GIT_COMMIT ?: '?', true],
                         ['Docker 이미지', "${env.IMAGE}:latest", true], ['배포 대상', 'backend : 127.0.0.1:8080', true],
@@ -131,10 +144,18 @@ docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps backend
         }
         failure {
             script {
-                boolean prod = env.TARGET_BRANCH == 'master'
-                String title = prod ? '❌ PROD 백엔드 배포 실패' : '❌ DEV 백엔드 테스트 실패'
+                // 코드를 받기 전에 실패하면 브랜치를 모른다
+                String title = '❌ [백엔드] 빌드 실패 (브랜치 확인 전)'
+                String where = '확인 전'
+                if (env.TARGET_BRANCH == 'master') {
+                    title = '❌ [백엔드] PROD 배포 실패'
+                    where = 'PROD'
+                } else if (env.TARGET_BRANCH == 'dev') {
+                    title = '❌ [백엔드] DEV 테스트 실패'
+                    where = 'DEV'
+                }
                 notifyCard('#D00000', title, [
-                    ['환경', prod ? 'PROD' : 'DEV', true], ['브랜치', "origin/${env.TARGET_BRANCH ?: '?'}", true],
+                    ['환경', where, true], ['브랜치', env.TARGET_BRANCH ? "origin/${env.TARGET_BRANCH}" : '확인 전', true],
                     ['빌드 번호', "#${env.BUILD_NUMBER}", true], ['커밋', env.GIT_COMMIT ?: '?', true],
                     ['로그', "${env.BUILD_URL ?: ''}console (SSH 터널 필요)", false]
                 ], logTail())
@@ -149,31 +170,32 @@ def targetBranch() {
     return b.replaceFirst('^origin/', '').replaceFirst('^refs/heads/', '')
 }
 
-// 사람이 Jenkins 화면에서 다시 실행했는지
-def manualRun() {
-    return !currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause').isEmpty()
-}
-
 // 이번 머지(첫 번째 부모와 비교)로 이 폴더가 바뀌었는지. 부모를 못 찾으면 바뀐 것으로 본다
 def changedSinceParent(String path) {
     int rc = sh(returnStatus: true, script: "git rev-parse -q --verify HEAD^1 >/dev/null && git diff --quiet HEAD^1 HEAD -- ${path}")
     return rc != 0
 }
 
-// 실패한 빌드의 마지막 로그 30줄. 색 코드·제어 문자를 지우고, 한 줄 300자까지, 비밀처럼 보이는 줄은 가린다
+// 실패한 빌드의 마지막 로그 30줄. 색 코드·제어 문자(CR 포함)를 지우고, 한 줄 300자까지, 비밀처럼 보이는 줄은 가린다
+// 로그를 못 읽어도 알림은 보내야 해서 실패하면 빈 값을 돌려준다
 def logTail() {
     if (!env.CI_LOG) {
         return ''
     }
-    return sh(returnStdout: true, script: '''#!/usr/bin/env bash
+    try {
+        return sh(returnStdout: true, script: '''#!/usr/bin/env bash
 [ -s "$CI_LOG" ] || exit 0
 tail -n 30 "$CI_LOG" \
   | sed -E 's/\\x1B\\[[0-9;]*[A-Za-z]//g' \
-  | tr -d '\\000-\\010\\013\\014\\016-\\037' \
+  | tr -d '\\000-\\010\\013-\\037' \
   | cut -c1-300 \
   | iconv -c -f utf-8 -t utf-8 \
   | sed -E 's/.*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Kk][Ee][Yy]=).*/(가림)/'
 ''').trim()
+    } catch (err) {
+        echo "로그 읽기 생략: ${err.getMessage()}"
+        return ''
+    }
 }
 
 def jsonEscape(String s) {
