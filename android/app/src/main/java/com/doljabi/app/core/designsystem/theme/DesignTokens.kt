@@ -130,4 +130,9 @@ object DoljabiSize {
     val TabBarItem = 48.dp
     val SheetHandleWidth = 40.dp
     val SheetHandleHeight = 4.dp
+    val CheckCircle = 24.dp // 약관 · 선택 체크 원 (v7 22)
+    val CheckIcon = 16.dp
+    val ConsentRow = 48.dp // 약관 시트 한 줄 (v7 46)
+    val PermissionName = 48.dp // 약관 시트 권한 이름 칸
+    val ListRow = 64.dp // 목록 · 아코디언 한 줄 (ONB-001, BDY-001)
 }

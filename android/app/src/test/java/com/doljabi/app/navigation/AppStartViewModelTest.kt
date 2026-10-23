@@ -1,6 +1,8 @@
 package com.doljabi.app.navigation
 
 import com.doljabi.app.core.data.local.InMemoryTokenStore
+import com.doljabi.app.core.data.model.BasicBodyProfile
+import com.doljabi.app.core.data.model.ConsentAgreement
 import com.doljabi.app.core.data.model.NicknameCheck
 import com.doljabi.app.core.data.model.User
 import com.doljabi.app.core.data.model.WithdrawResult
@@ -36,8 +38,16 @@ class AppStartViewModelTest {
     }
 
     @Test
-    fun `로그인했지만 가입을 마치지 않았으면 온보딩부터`() = runTest {
+    fun `로그인했지만 약관에 동의하지 않았으면 동의부터`() = runTest {
         tokenStore.save("access", "refresh")
+
+        assertEquals(AppStart.Consent, startWith(userRepository))
+    }
+
+    @Test
+    fun `동의는 했지만 가입을 마치지 않았으면 온보딩부터`() = runTest {
+        tokenStore.save("access", "refresh")
+        state.consentDone = true
 
         assertEquals(AppStart.Onboarding, startWith(userRepository))
     }
@@ -47,6 +57,7 @@ class AppStartViewModelTest {
         tokenStore.save("access", "refresh")
         state.nickname = "홀드왕"
         state.consentDone = true
+        state.bodyProfile = BasicBodyProfile(heightCm = 170.0, weightKg = 65.0, armSpanCm = null)
 
         assertEquals(AppStart.Home, startWith(userRepository))
     }
@@ -73,7 +84,7 @@ class AppStartViewModelTest {
 
         override suspend fun setNickname(nickname: String): Boolean = offline()
 
-        override suspend fun saveConsents(version: String): Boolean = offline()
+        override suspend fun saveConsents(agreement: ConsentAgreement): Boolean = offline()
 
         override suspend fun withdraw(): WithdrawResult = offline()
     }

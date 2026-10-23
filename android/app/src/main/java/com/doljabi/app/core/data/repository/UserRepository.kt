@@ -2,6 +2,7 @@ package com.doljabi.app.core.data.repository
 
 import com.doljabi.app.core.data.local.TokenStore
 import com.doljabi.app.core.data.mapper.toModel
+import com.doljabi.app.core.data.model.ConsentAgreement
 import com.doljabi.app.core.data.model.NicknameCheck
 import com.doljabi.app.core.data.model.User
 import com.doljabi.app.core.data.model.WithdrawResult
@@ -23,8 +24,8 @@ interface UserRepository {
     // 저장한 뒤 온보딩이 끝났는지 돌려준다
     suspend fun setNickname(nickname: String): Boolean
 
-    // 필수 동의 저장. 저장한 뒤 온보딩이 끝났는지 돌려준다
-    suspend fun saveConsents(version: String): Boolean
+    // 약관 · 동의 저장. 저장한 뒤 온보딩이 끝났는지 돌려준다
+    suspend fun saveConsents(agreement: ConsentAgreement): Boolean
 
     // 탈퇴 접수. 30일 안에 다시 로그인하면 복구된다. 기기의 토큰도 지운다
     suspend fun withdraw(): WithdrawResult
@@ -47,13 +48,26 @@ class UserRepositoryImpl @Inject constructor(
             .requireData()
             .onboardingCompleted
 
-    override suspend fun saveConsents(version: String): Boolean = apiCall(json) {
-        userApi.saveConsents(ConsentRequest(version, bodyInfo = true, videoStorage = true))
+    // API 명세(204)는 아직 두 항목이라 개인정보 → bodyInfo, 영상 보관 → videoStorage 로 보낸다
+    // 이용약관 · 위치 동의는 BE 가 API 를 고치면 함께 보낸다
+    override suspend fun saveConsents(agreement: ConsentAgreement): Boolean = apiCall(json) {
+        userApi.saveConsents(
+            ConsentRequest(
+                version = CONSENT_VERSION,
+                bodyInfo = agreement.privacy,
+                videoStorage = agreement.videoStorage
+            )
+        )
     }.requireData().onboardingCompleted
 
     override suspend fun withdraw(): WithdrawResult {
         val result = apiCall(json) { userApi.withdraw() }.requireData().toModel()
         tokenStore.clear()
         return result
+    }
+
+    private companion object {
+        // 앱에 넣은 약관 문구 버전 (res/raw/terms_*.txt). 문구를 바꾸면 올린다
+        const val CONSENT_VERSION = "2026.10"
     }
 }

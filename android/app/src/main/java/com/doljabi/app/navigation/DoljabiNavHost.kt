@@ -12,6 +12,7 @@ import com.doljabi.app.feature.arc.ProblemDetailScreen
 import com.doljabi.app.feature.arc.VideoScreen
 import com.doljabi.app.feature.bdy.BodyScreen
 import com.doljabi.app.feature.bdy.PlusSplashScreen
+import com.doljabi.app.feature.bdy.PrecisionAnalysisScreen
 import com.doljabi.app.feature.clm.RecordScreen
 import com.doljabi.app.feature.fdb.AnalyzingScreen
 import com.doljabi.app.feature.fdb.FeedbackScreen
@@ -20,8 +21,10 @@ import com.doljabi.app.feature.fdb.TopDetectedScreen
 import com.doljabi.app.feature.hom.HomeScreen
 import com.doljabi.app.feature.ldb.RankingScreen
 import com.doljabi.app.feature.lgn.LoginRoute
+import com.doljabi.app.feature.lgn.TermsScreen
+import com.doljabi.app.feature.lgn.TermsType
 import com.doljabi.app.feature.my.MyPageScreen
-import com.doljabi.app.feature.onb.OnboardingScreen
+import com.doljabi.app.feature.onb.OnboardingRoute
 import com.doljabi.app.feature.prb.ProblemScreen
 import com.doljabi.app.feature.set.ColorSelectScreen
 import com.doljabi.app.feature.set.HoldDetectScreen
@@ -44,8 +47,11 @@ fun DoljabiNavHost(
     val openMyPage: () -> Unit = { navController.navigateToMyPage() }
 
     val startDestination: Any = if (start == AppStart.Home) HomeDestination else AuthGraph
-    val authStart: Any =
-        if (start == AppStart.Onboarding) OnboardingDestination else LoginDestination
+    val authStart: Any = when (start) {
+        AppStart.Onboarding -> OnboardingDestination
+        AppStart.Consent -> LoginDestination(consentPending = true)
+        else -> LoginDestination()
+    }
 
     NavHost(
         navController = navController,
@@ -61,12 +67,26 @@ fun DoljabiNavHost(
                         navController.navigate(OnboardingDestination) {
                             popUpTo<LoginDestination> { inclusive = true }
                         }
-                    }
+                    },
+                    onTermsClick = { type -> navController.navigate(TermsDestination(type.name)) }
                 )
             }
             composable<OnboardingDestination> {
-                OnboardingScreen(onDoneClick = { navController.navigateToHome() })
+                OnboardingRoute(
+                    onLaterClick = { navController.navigateToHome() },
+                    // 정밀 분석에서 뒤로 가면 홈 (스크린 패스 BDY-003 ②)
+                    onNowClick = {
+                        navController.navigateToHome()
+                        navController.navigate(PrecisionAnalysisDestination)
+                    }
+                )
             }
+        }
+        composable<TermsDestination> { entry ->
+            TermsScreen(
+                type = TermsType.valueOf(entry.toRoute<TermsDestination>().type),
+                onBackClick = back
+            )
         }
 
         // 하단 탭
@@ -227,6 +247,9 @@ fun DoljabiNavHost(
         // 신체 측정 · MY
         composable<PlusSplashDestination> {
             PlusSplashScreen(onBackClick = back)
+        }
+        composable<PrecisionAnalysisDestination> {
+            PrecisionAnalysisScreen(onBackClick = back)
         }
         composable<MyPageDestination> {
             MyPageScreen(

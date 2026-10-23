@@ -2,6 +2,7 @@ package com.doljabi.app.core.network
 
 import com.doljabi.app.BuildConfig
 import com.doljabi.app.core.network.api.AuthApi
+import com.doljabi.app.core.network.api.BodyProfileApi
 import com.doljabi.app.core.network.api.TokenRefreshApi
 import com.doljabi.app.core.network.api.UserApi
 import dagger.Module
@@ -77,6 +78,11 @@ object NetworkModule {
     @Singleton
     fun provideUserApi(@AuthClient client: OkHttpClient, json: Json): UserApi =
         retrofit(client, json).create(UserApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideBodyProfileApi(@AuthClient client: OkHttpClient, json: Json): BodyProfileApi =
+        retrofit(client, json).create(BodyProfileApi::class.java)
 
     private fun retrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)
