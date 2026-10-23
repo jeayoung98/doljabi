@@ -145,6 +145,6 @@ sudo bash infra/ops/docker-maintenance.sh
 | 복구 | `doljabi_restore_20261023` 에 복구, 체크섬 OK. 운영 DB 와 표 12개 행 수 같음 (`gym` 2, `gym_color_grade` 7, `problem` 3, `route_answer` 1, `flyway_schema_history` 2, 나머지 7개 0). 확인 뒤 검증 DB 삭제 |
 | 7일 보관 | 8일 전 날짜로 만든 가짜 백업 2개가 다음 백업 때 지워짐 |
 | 디스크 | 루트 5% (309G 중 15G), unhealthy·재시작 중 컨테이너 없음 |
-| 로그 | 컨테이너 4개(backend·postgres·redis·jenkins) 모두 제한 `10m x 3`. sudo 없이는 크기를 못 읽어서 스크립트가 제한을 같이 보여 주게 고침 |
+| 로그 | 컨테이너 4개 모두 제한 `10m x 3`. 크기(sudo)는 backend 20K, postgres 16K, redis 16K, jenkins 604K. sudo 없이는 크기를 못 읽어서 스크립트가 제한을 같이 보여 주게 고침 |
 | 이미지 정리 | `--prune` → 0B (7일 넘은 dangling 이미지 없음). 빌드 캐시 4.4GB(정리 가능 1.6GB)는 이 스크립트 대상이 아니라 그대로 둠 |
 | 범위 밖 | 서버 밖(S3) 보관·복구는 교보재 승인 뒤 새 작업으로. release 키 백업은 S15P31A203-83 |
