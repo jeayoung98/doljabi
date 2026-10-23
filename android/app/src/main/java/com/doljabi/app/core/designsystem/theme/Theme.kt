@@ -1,59 +1,47 @@
 package com.doljabi.app.core.designsystem.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-     */
+// 라이트 한 가지만 쓴다. 다크 모드와 기기 색 자동 적용(dynamic color)은 쓰지 않는다
+// Material3 기본값(보라 계열)이 섞여 나오지 않도록 쓰는 역할을 모두 DoljabiColor 로 채운다
+private val DoljabiColorScheme = lightColorScheme(
+    primary = DoljabiColor.Primary,
+    onPrimary = DoljabiColor.OnPrimary,
+    primaryContainer = DoljabiColor.Primary,
+    onPrimaryContainer = DoljabiColor.OnPrimary,
+    secondary = DoljabiColor.Primary,
+    onSecondary = DoljabiColor.OnPrimary,
+    secondaryContainer = DoljabiColor.Border,
+    onSecondaryContainer = DoljabiColor.TextPrimary,
+    tertiary = DoljabiColor.Primary,
+    onTertiary = DoljabiColor.OnPrimary,
+    background = DoljabiColor.Background,
+    onBackground = DoljabiColor.TextPrimary,
+    surface = DoljabiColor.Background,
+    onSurface = DoljabiColor.TextPrimary,
+    surfaceVariant = DoljabiColor.Background,
+    onSurfaceVariant = DoljabiColor.TextSecondary,
+    surfaceTint = DoljabiColor.Background,
+    surfaceContainerLowest = DoljabiColor.Background,
+    surfaceContainerLow = DoljabiColor.Background,
+    surfaceContainer = DoljabiColor.Background,
+    surfaceContainerHigh = DoljabiColor.Background,
+    surfaceContainerHighest = DoljabiColor.Background,
+    inverseSurface = DoljabiColor.Primary,
+    inverseOnSurface = DoljabiColor.OnPrimary,
+    outline = DoljabiColor.Border,
+    outlineVariant = DoljabiColor.Border,
+    error = DoljabiColor.Error,
+    onError = DoljabiColor.OnPrimary
 )
 
 @Composable
-fun DoljabiTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-
-        else -> LightColorScheme
-    }
-
+fun DoljabiTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
+        colorScheme = DoljabiColorScheme,
+        typography = DoljabiTypography,
         content = content
     )
 }

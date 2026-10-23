@@ -18,6 +18,8 @@
 | JDK | Gradle 이 JDK 25 로 돌아요 (`gradle/gradle-daemon-jvm.properties`). Android Studio 에 들어 있는 JDK 가 25 예요 |
 | DI | Hilt. `DoljabiApplication`, `MainActivity` 에 이미 붙어 있어요 |
 | 코드 모양 | ktlint 1.8.0 + Compose 규칙 [compose-rules](https://mrmans0n.github.io/compose-rules/) 0.6.6 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
+| 디자인 토큰 · 테마 | `core/designsystem/theme/DesignTokens.kt` (색 · 간격 · 모서리 · 글자 크기 · 그림자 · 선). 라이트 테마 하나, 다크 모드 · dynamic color 안 씀 (S15P31A203-86) |
+| 글꼴 | Noto Sans KR 400 · 500 · 700 · 900 을 `res/font` 에 넣음. 한글 11,172자 + 영문 · 기호만 남겨 굵기당 약 2.5MB. 라이선스 `licenses/NotoSansKR-OFL.txt` (SIL OFL 1.1) |
 
 Android Studio 는 **Rabbit 1 (2026.2.1) 이상**을 써요. 더 낮으면 AGP 9.4 프로젝트를 못 열 수 있어요.
 

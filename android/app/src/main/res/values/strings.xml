@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Doljabi</string>
+
+    <!-- 공통 (core/designsystem) -->
+    <string name="common_wordmark" translatable="false">DOLJABI</string>
+    <string name="common_back">뒤로</string>
+    <string name="common_my">MY</string>
+    <string name="common_tab_home">홈</string>
+    <string name="common_tab_climb">오르기</string>
+    <string name="common_tab_ranking">랭킹</string>
+    <string name="common_tab_archive">아카이브</string>
+    <string name="common_tab_body">신체 측정</string>
 </resources>
