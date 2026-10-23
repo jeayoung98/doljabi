@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -128,8 +129,9 @@ fun DoljabiCameraButton(
 // 카메라 위 반투명 버튼 바탕 (v7 rgba(255,255,255,.16))
 private val GlassButtonColor = DoljabiColor.OnPrimary.copy(alpha = 0.16f)
 
+// Button 의 RowScope 안에서만 부른다. 아이콘 · 간격 · 글자를 버튼 줄에 바로 놓는다
 @Composable
-private fun ButtonContent(text: String, leadingIcon: ImageVector?) {
+private fun RowScope.ButtonContent(text: String, leadingIcon: ImageVector?) {
     if (leadingIcon != null) {
         Icon(
             imageVector = leadingIcon,
