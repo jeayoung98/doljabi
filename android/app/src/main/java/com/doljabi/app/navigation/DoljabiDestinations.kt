@@ -14,8 +14,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object AuthGraph
 
+// LGN-001 (+ LGN-001-(001)(002)(003) 시트)
+// consentPending: 로그인은 했지만 약관 동의를 안 한 상태로 들어오면 동의 시트를 바로 띄운다
 @Serializable
-data object LoginDestination // LGN-001 (+ LGN-001-(001)(002)(003) 시트)
+data class LoginDestination(val consentPending: Boolean = false)
+
+// 약관 상세. type 은 TermsType 의 이름
+@Serializable
+data class TermsDestination(val type: String)
 
 @Serializable
 data object OnboardingDestination // ONB-001 (+ ONB-001-(001) 시트)
@@ -79,6 +85,9 @@ data class VideoDestination(val problemId: Long, val attemptId: Long) // ARC-003
 // 신체 측정 · MY
 @Serializable
 data object PlusSplashDestination // BDY-002
+
+@Serializable
+data object PrecisionAnalysisDestination // BDY-003 정밀 분석 (2차, 자리만)
 
 @Serializable
 data object MyPageDestination // MY-001 (+ MY-001-(001)(002) 팝업)

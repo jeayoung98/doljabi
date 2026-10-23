@@ -2,6 +2,7 @@ package com.doljabi.app.feature.lgn
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,37 +26,60 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.doljabi.app.R
+import com.doljabi.app.core.designsystem.component.DoljabiBottomSheet
+import com.doljabi.app.core.designsystem.component.rememberDoljabiSheetState
 import com.doljabi.app.core.designsystem.theme.DoljabiColor
 import com.doljabi.app.core.designsystem.theme.DoljabiSpacing
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
 // LGN-001 구글 로그인 (S15P31A203-116)
-// 계정 복구 시트 LGN-001-(001) 은 2차, 약관 · 권한 시트 LGN-001-(002)(003) 은 S15P31A203-121 에서 붙인다
+// LGN-001-(002) 약관 · 동의 시트 (S15P31A203-120). 계정 복구 시트 LGN-001-(001) 은 2차
+// 권한 거부 시트 LGN-001-(003) 은 S15P31A203-121 에서 붙인다
 @Composable
 fun LoginRoute(
     onLoginToHome: () -> Unit,
     onLoginToOnboarding: () -> Unit,
+    onTermsClick: (TermsType) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnLoginToHome by rememberUpdatedState(onLoginToHome)
     val currentOnLoginToOnboarding by rememberUpdatedState(onLoginToOnboarding)
+    val sheetState = rememberDoljabiSheetState()
 
     LaunchedEffect(uiState.afterLogin) {
-        when (uiState.afterLogin) {
+        val next = uiState.afterLogin ?: return@LaunchedEffect
+        // 동의 시트가 떠 있으면 끝까지 내린 뒤에 이동한다
+        sheetState.hide()
+        when (next) {
             AfterLogin.Home -> currentOnLoginToHome()
             AfterLogin.Onboarding -> currentOnLoginToOnboarding()
-            null -> return@LaunchedEffect
         }
         viewModel.onNavigated()
     }
 
-    LoginScreen(
-        uiState = uiState,
-        onGoogleLoginClick = viewModel::onGoogleLoginClick,
-        modifier = modifier
-    )
+    Box(modifier = modifier) {
+        LoginScreen(
+            uiState = uiState,
+            onGoogleLoginClick = viewModel::onGoogleLoginClick
+        )
+        val consentSheet = uiState.consentSheet
+        if (consentSheet != null) {
+            DoljabiBottomSheet(
+                onDismissRequest = viewModel::onConsentDismiss,
+                sheetState = sheetState
+            ) {
+                ConsentSheetContent(
+                    state = consentSheet,
+                    onToggle = viewModel::onConsentToggle,
+                    onToggleAll = viewModel::onConsentToggleAll,
+                    onTermsClick = { type -> hideThen { onTermsClick(type) } },
+                    onAgreeClick = viewModel::onConsentAgreeClick
+                )
+            }
+        }
+    }
 }
 
 @Composable

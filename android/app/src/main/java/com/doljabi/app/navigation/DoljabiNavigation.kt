@@ -15,7 +15,7 @@ fun NavController.navigateToHome() {
 // 로그아웃 · 탈퇴 · 로그인 풀림 → 로그인. 기록을 모두 지운다
 // 진입 그래프의 첫 화면이 온보딩일 수도 있어서 그래프가 아니라 로그인 화면으로 바로 간다
 fun NavController.navigateToLogin() {
-    navigate(LoginDestination) {
+    navigate(LoginDestination()) {
         popUpTo(graph.id) { inclusive = true }
     }
 }
