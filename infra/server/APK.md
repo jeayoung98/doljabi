@@ -36,8 +36,8 @@ dev·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk
 | MM 알림 링크 | `infra/jenkins/.env` 의 `APK_PUBLIC_URL` (예: `https://<도메인>/apk`). 비우면 파일 이름만 나와요 |
 | JDK·SDK | Gradle 이 첫 빌드 때 JDK 25 와 SDK Platform 37·Build-Tools 36 을 받아요. `jenkins-home`·`android-sdk` 볼륨에 남아서 다음부터는 안 받아요 |
 
-prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 도메인을 받은 뒤 `android/app/build.gradle.kts` 에 채워요. 지금(10/21)은 앱에 통신 코드가 없어서 그 전 APK 도 설치·실행은 되지만 서버에 못 붙어요.
-통신 코드(Retrofit)가 들어간 뒤에도 비어 있으면 Retrofit 이 빈 주소에서 오류를 내서 그 코드가 도는 순간 앱이 꺼질 수 있어요. 통신 코드가 `master` 에 들어가기 전에 채워요.
+prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 `https://k15a203.p.ssafy.io/` 예요 (`android/app/build.gradle.kts`, S15P31A203-202). 10/23 MR !70 으로 통신 코드가 `master` 에 먼저 들어가 그사이 배포 APK 는 닿지 않는 주소(`https://api.invalid/`)로 요청했고, 10/25 MR !74 부터 서버에 붙어요.
+확인(10/25): `/apk/latest.apk`(`com.doljabi.app`, versionCode 17) 코드 안에 새 주소가 있음, 토큰 없이 `https://k15a203.p.ssafy.io/api/v1/users/me` → 401(BE 응답).
 
 ## 처음 한 번 설정 (서버를 받은 뒤, S15P31A203-195)
 
