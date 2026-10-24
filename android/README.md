@@ -231,7 +231,8 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 
 ## 아직 안 한 것
 
-- `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110)
-- 화면 이동 (Navigation): S15P31A203-111
-- ktlint Compose 규칙: S15P31A203-197
-- APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라, 서버 받은 뒤 (S15P31A203-195)
+- ✅ prod 서버 주소: `https://k15a203.p.ssafy.io/` (S15P31A203-202, 10/24)
+- ✅ `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110, 10/21)
+- ✅ 화면 이동 (Navigation): S15P31A203-111 (10/23)
+- ✅ ktlint Compose 규칙: S15P31A203-197 (10/23)
+- ✅ APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라 (S15P31A203-195, 10/23)
