@@ -141,7 +141,7 @@ sudo bash infra/ops/docker-maintenance.sh
 |---|---|
 | 손 백업 | `backup-postgres.sh` → `.dump`(36KB)·`.sha256`, 둘 다 권한 600 |
 | systemd 1회 | `systemctl start doljabi-postgres-backup.service` 성공. `ProtectHome=read-only` 에서도 docker 명령 문제없음 |
-| 매일 타이머 | `enable --now` 함. 첫 실행은 10/24 03:15~03:25 (실행 기록은 10/24 확인) |
+| 매일 타이머 | `enable --now` 함. 첫 실행 10/24 03:22 (무작위 지연 10분 안) → `백업 완료: postgres-20261024T032229+0900.dump`, 다음 실행은 10/25 새벽 |
 | 복구 | `doljabi_restore_20261023` 에 복구, 체크섬 OK. 운영 DB 와 표 12개 행 수 같음 (`gym` 2, `gym_color_grade` 7, `problem` 3, `route_answer` 1, `flyway_schema_history` 2, 나머지 7개 0). 확인 뒤 검증 DB 삭제 |
 | 7일 보관 | 8일 전 날짜로 만든 가짜 백업 2개가 다음 백업 때 지워짐 |
 | 디스크 | 루트 5% (309G 중 15G), unhealthy·재시작 중 컨테이너 없음 |
