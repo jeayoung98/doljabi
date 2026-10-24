@@ -198,7 +198,7 @@ KEY_PASSWORD=
 | 서버 | 패키지 | 앱 이름 | 서버 주소 (`BuildConfig.API_BASE_URL`) |
 | --- | --- | --- | --- |
 | dev | `com.doljabi.app.dev` | Doljabi dev | `local.properties` 의 `DEV_API_BASE_URL`. 없으면 `http://10.0.2.2:8080/` (에뮬레이터에서 이 PC 의 BE) |
-| prod | `com.doljabi.app` | Doljabi | 메인 서버 도메인을 받으면 `https://<도메인>/` 으로 채워요. 지금은 비어 있어요 |
+| prod | `com.doljabi.app` | Doljabi | 메인 서버 `https://k15a203.p.ssafy.io/` (S15P31A203-202) |
 
 | 빌드 방식 | 서명 | `http://` |
 | --- | --- | --- |
@@ -231,7 +231,6 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 
 ## 아직 안 한 것
 
-- prod 서버 주소: 메인 서버 도메인을 받은 뒤
 - `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110)
 - 화면 이동 (Navigation): S15P31A203-111
 - ktlint Compose 규칙: S15P31A203-197

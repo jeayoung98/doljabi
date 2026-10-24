@@ -88,8 +88,8 @@ android {
         }
         create("prod") {
             dimension = "server"
-            // 메인 서버 도메인을 받으면 "https://<도메인>/" 으로 채운다
-            buildConfigField("String", "API_BASE_URL", "\"\"")
+            // 메인 서버 (S15P31A203-202). release 는 https 만 되니 https 로 쓴다
+            buildConfigField("String", "API_BASE_URL", "\"https://k15a203.p.ssafy.io/\"")
             // 배포 빌드는 항상 실제 서버를 쓴다
             buildConfigField("boolean", "USE_FAKE_API", "false")
         }
