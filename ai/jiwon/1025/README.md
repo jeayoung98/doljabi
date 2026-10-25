@@ -27,3 +27,14 @@
 | --- |
 | `scripts/holdcls_train.py` |
 | `scripts/holdcls_apply.py` |
+
+## 홀드 당김 방향 자동 추정 1차와 방향 라벨 가이드 v1
+
+- 지라: S15P31A203-208
+- 홀드 축·입술 그림자로 당김 방향을 규칙 추정
+
+| 파일 |
+| --- |
+| `scripts/auto_direction.py` |
+| `scripts/lip_shading_check.py` |
+| `labels/guide_direction_v1.md` |
