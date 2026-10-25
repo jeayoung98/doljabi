@@ -158,7 +158,7 @@ grep -E 'daily|rotate' /etc/logrotate.d/nginx   # 하루마다 돌리고 14개 �
 
 ## APK 갱신
 
-보통은 `master`에 머지되면 Jenkins가 이 폴더에 `latest.apk`와 `doljabi-<빌드 번호>.apk`를 올려요 ([../server/APK.md](../server/APK.md)). `dev`에 머지되면 dev 앱을 `dev/` 하위 폴더(`/apk/dev/latest.apk`)에 올려요. 그러려면 폴더 소유자가 Jenkins(uid 1000)여야 해요.
+보통은 `master`에 머지되면 Jenkins가 이 폴더에 `latest.apk`와 `doljabi-<빌드 번호>.apk`를 올려요 ([../server/APK.md](../server/APK.md)). `develop`에 머지되면 dev 앱을 `dev/` 하위 폴더(`/apk/dev/latest.apk`)에 올려요. 그러려면 폴더 소유자가 Jenkins(uid 1000)여야 해요.
 
 ```bash
 sudo chown 1000:1000 /var/www/doljabi/apk

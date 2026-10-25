@@ -53,25 +53,27 @@
 "진행 중" 전환, 커밋·MR에 키 넣기까지 그 문서를 따른다. `.claude/hooks/` 가 이를 강제하며 **훅을 우회하지 않는다.**
 
 ```
-android/<type>/<key>-<desc> ┐
-backend/<type>/<key>-<desc> ┤
-ai/<type>/<key>-<desc>      ├→ dev (테스트·dev 앱 빌드) → master (Jenkins 실제 배포, 바뀐 파트만)
-common/<type>/<key>-<desc>  ┘
-infra/<type>/<key>-<desc>   ─────────────────────────→ master
+feature/<key>-<desc> ──→ develop (테스트·dev 앱 빌드)
+                            │
+                     release/<버전> ──→ master (Jenkins 실제 배포, 바뀐 파트만) + 태그 v<버전>
+                            └────────→ develop (release 에서 고친 것을 되돌려 받음)
+hotfix/<버전> (master 에서 땀) ──→ master + 태그, 그리고 develop
 
-dev → master 는 배포가 필요할 때마다. 배포 단계(1차 10/30, 2차 11/6, 3차 11/11, 최종 제출 전)에는 꼭.
+배포 단계마다 release 를 딴다: 1차 10/30 0.1.0, 2차 11/6 0.2.0, 3차 11/11 0.3.0, 최종 제출 1.0.0.
 ```
 
-- 10/22 파트별 `<part>/dev`·`<part>/jenkins` 를 없애고 공용 `dev` 로 바꿨다 (S15P31A203-198, 노션 03 9절). GitLab 기본 브랜치도 `dev` 다.
-- infra 는 서버만 쓰는 설정이라 `master` 로 바로 간다. 단 파트 폴더 안 `Jenkinsfile`·`Dockerfile` 은 인프라가 고쳐도 `dev` 로 보낸다. master 로 바로 보내면 dev 와 같은 파일이 어긋나 dev → master 때 충돌한다.
+- 10/25 교과서 깃플로우로 바꿨다 (S15P31A203-203, 노션 03). GitLab 기본 브랜치는 `develop` 이다. 그전(10/22~)은 공용 `dev` → `master` 였다.
+- 모든 파트(infra 포함)가 같은 길로 간다. `master` 로 가는 브랜치는 `release/*`·`hotfix/*` 뿐이다. 급한 서버 설정은 hotfix 로 보낸다.
 
 **커밋·브랜치 생성·push·MR 작성 전에 매번 확인한다.**
 
-- 현재 브랜치가 `master`, `dev` 면 **직접 커밋·push 금지.** 작업 브랜치를 먼저 만든다.
-  옛 `<part>/dev`·`<part>/jenkins` 는 지울 브랜치라 머지하지 않는다. 거기 머지하면 `dev` 에 안 들어간다.
-- 작업 브랜치에는 Jira 이슈 키(`S15P31A203-<번호>`)가 필수다. 키트가 있으면
-  `bash .claude/hooks/new-branch.sh <part> <type> <KEY> <desc>` 로 만든다.
-  키트가 아직 `<part>/dev` 에서 따게 돼 있으면 `git switch -c <브랜치> origin/dev` 로 직접 딴다 (infra 는 `origin/master`).
+- 현재 브랜치가 `master`, `develop` 이면 **직접 커밋·push 금지.** 작업 브랜치를 먼저 만든다.
+  옛 `dev` 는 지울 브랜치라 머지하지 않는다. 거기 머지하면 `develop` 에 안 들어간다.
+- 작업 브랜치는 `feature/S15P31A203-<번호>-<desc>` 이고 Jira 이슈 키가 필수다. 파트·종류는 이름에 넣지 않는다 (Jira 라벨로 구분).
+  키트가 있으면 `bash .claude/hooks/new-branch.sh feature <KEY> <desc>` 로 만든다.
+  키트가 아직 옛 형식이면 `git switch -c feature/<KEY>-<desc> origin/develop` 로 직접 딴다.
+- `release/<버전>`·`hotfix/<버전>` 은 이름에 버전만 쓴다. 배포·급한 수정마다 Jira 작업을 하나 만들고 그 키를 커밋·MR 제목에 넣는다.
+  둘 다 `master` 와 `develop`(hotfix 는 release 가 열려 있으면 그 release) 두 곳에 머지한 뒤 지운다.
 - 커밋 제목은 키로 시작한다: `S15P31A203-72 feat: 신체 프로필 저장 API`
   - type: `feat` `fix` `docs` `style` `refactor` `test` `chore` `config` (소문자, 콜론은 type 에 바로 붙임)
   - 본문은 무엇을, 왜 바꿨는지. 꼬리말은 제목 이슈 말고 관련 이슈가 더 있을 때만: `Ref: S15P31A203-29`
@@ -163,24 +165,23 @@ dev → master 는 배포가 필요할 때마다. 배포 단계(1차 10/30, 2차
 §5 가 "다 했다고 하지 마라" 면, 이건 **"그런 것 같다를 그렇다고 하지 마라"** 다.
 확인 안 된 내용을 사실처럼 전달하면 받은 사람이 그걸 믿고 움직이고, 나중에 취소 연락까지 해야 한다.
 
-### 남의 파트 파일은 원격 dev·master 에서 읽는다
+### 남의 파트 파일은 원격 develop·master 에서 읽는다
 
 **작업 브랜치의 작업 트리에 있는 남의 파트 파일은 거의 항상 낡았다.**
-`android/*` 브랜치의 `backend/` 는 앱이 `dev` 에서 분기한 시점에 멈춰 있고, 그 사이 BE는 `dev` 에 계속 머지한다.
-infra 는 `master` 로 바로 가서 `dev` 에는 아직 없을 수 있다.
+`feature/*` 브랜치의 `backend/` 는 그 브랜치를 `develop` 에서 딴 시점에 멈춰 있고, 그 사이 다른 파트는 `develop` 에 계속 머지한다.
 
 ```bash
 # 이렇게 읽는다
 git fetch origin
-git show origin/dev:backend/build.gradle               # 파트 코드는 dev 가 최신
-git show origin/dev:android/Jenkinsfile
-git show origin/master:infra/server/docker-compose.yml # infra 는 master 가 최신
+git show origin/develop:backend/build.gradle           # 개발 중인 최신은 develop
+git show origin/develop:android/Jenkinsfile
+git show origin/master:infra/server/docker-compose.yml # 지금 서버·배포에 쓰이는 것은 master
 
 # 작업 트리에서 읽고 "없다 / 이렇게 돼 있다" 고 단정하지 않는다
 cat backend/build.gradle     # ← 낡은 사본일 수 있다
 ```
 
-**루트 `CLAUDE.md` 와 `*/Jenkinsfile` 도 `dev` 와 `master` 가 다를 수 있다.** 공통 파일이라고 같다고 믿지 않는다.
+**루트 `CLAUDE.md` 와 `*/Jenkinsfile` 도 `develop` 과 `master` 가 다를 수 있다** (다음 release 전까지). 공통 파일이라고 같다고 믿지 않는다.
 어느 브랜치 것을 봐야 하는지부터 정하고 읽는다.
 
 ### 상대 파트에 묻기 전에 그 파트 코드를 먼저 읽는다
