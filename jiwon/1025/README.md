@@ -38,3 +38,15 @@
 | `scripts/auto_direction.py` |
 | `scripts/lip_shading_check.py` |
 | `labels/guide_direction_v1.md` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/holdcls_G04_053.jpg` | PanClimb 12클래스 분류기를 우리 벽 사진에 적용한 결과 |
+| `figures/holdcls_G08_0510.jpg` | 같은 분류기, 다른 벽 |
+| `figures/direction_G04_053.jpg` | 당김 방향 자동 추정 1차 (홀드 축 규칙) |
+| `figures/direction_G08_0510.jpg` | 당김 방향 자동 추정 1차, 다른 벽 |
+| `figures/axis_rule_053.jpg` | 홀드 축(긴 방향)으로 방향을 정하는 규칙 설명 그림 |
+| `figures/empty_walls_groups.jpg` | 벽 사진을 벽(G01~G10)별로 묶은 데이터 현황, 사람이 가린 사진(빨강)은 제외 |
+| `figures/prelabel_G05_104.jpg` | 초벌 라벨(자동 분할) 미리보기 |
