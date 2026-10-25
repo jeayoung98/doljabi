@@ -1,0 +1,25 @@
+{
+ "eval_walls": [
+  "G03",
+  "G05",
+  "G07"
+ ],
+ "train": [
+  "G01_011_FJ0.jpg",
+  "G02_022_FJ1.jpg",
+  "G02_024_FJ1.jpg",
+  "G04_053_FD0.jpg",
+  "G04_054_FJ0.jpg",
+  "G04_063_SD1.jpg",
+  "G04_IMG_0490.jpg",
+  "G06_IMG_0495.jpg",
+  "G08_IMG_0510.jpg",
+  "G08_IMG_0511.jpg"
+ ],
+ "eval": [
+  "G03_031_FJ1V.jpg",
+  "G05_104_SD1.jpg",
+  "G07_IMG_0502.jpg"
+ ],
+ "unassigned": []
+}
