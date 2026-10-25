@@ -16,3 +16,14 @@
 | `scripts/agreement.py` |
 | `labels/cvat_labels.json` |
 | `data/split.json` |
+
+## PanClimb 12클래스 홀드 분류기 학습·우리 벽 적용
+
+- 지라: S15P31A203-222
+- PanClimb 공개 데이터로 ResNet50 12클래스 분류기를 학습하고 우리 암장 사진에 적용
+- 노션: [PanClimb 12클래스 홀드 분류기 (ResNet50)](https://app.notion.com/p/409239a7dca7816a8983e1d0570f10d2)
+
+| 파일 |
+| --- |
+| `scripts/holdcls_train.py` |
+| `scripts/holdcls_apply.py` |
