@@ -1,7 +1,7 @@
 # backend — 돌잡이 메인 서버
 
 Java 21 · Spring Boot 4.1.1 · PostgreSQL 16 · Redis 8 · Gradle 9.8 (wrapper)
-담당 윤주하. 브랜치 `backend/<type>/S15P31A203-N-desc` → `dev` → `master`(배포).
+담당 윤주하. 브랜치 `feature/S15P31A203-N-desc` → `develop` → `release/<버전>` → `master`(배포).
 
 ## 1. 실행하기
 

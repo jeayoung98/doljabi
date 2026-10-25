@@ -1,22 +1,22 @@
 # 앱 APK 자동 빌드
 
-Jenkins 작업 `android-apk` 하나가 `dev`·`master` 머지를 둘 다 받아요 (S15P31A203-194, -195). 파이프라인은 `android/Jenkinsfile`이에요.
+Jenkins 작업 `android-apk` 하나가 `develop`·`master` 머지를 둘 다 받아요 (S15P31A203-194, -195). 파이프라인은 `android/Jenkinsfile`이에요.
 - `master` 머지: 배포용 APK(`prodRelease`, release 키)를 만들어 `/apk/latest.apk` 에 올리고 MM 에 "✅ [안드로이드 APK] PROD 빌드 성공" 카드로 알려요 (APK 파일 링크·versionCode).
-- `dev` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 "✅ [안드로이드 APK] DEV 빌드 성공" 카드로 알려요.
-- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)를 써요. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패해요.
+- `develop` 머지: dev 앱(`devDebug`, `com.doljabi.app.dev`, 공용 debug 키, 서버 주소는 메인 서버)을 만들어 `/apk/dev/latest.apk` 에 올리고 MM 에 "✅ [안드로이드 APK] DEV 빌드 성공" 카드로 알려요.
+- 이번 머지로 `android/` 가 안 바뀌었으면 아무것도 안 해요(알림도 없음). 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 develop)를 써요. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패해요.
 
-서버를 받기 전에 노트북 Jenkins로 master 쪽을 확인했고(10/21), 10/22 공용 `dev` 브랜치 구조(S15P31A203-198)에 맞춰 dev 쪽과 "바뀐 파트만"을 넣었어요 (S15P31A203-195).
+서버를 받기 전에 노트북 Jenkins로 master 쪽을 확인했고(10/21), 10/22 공용 `dev` 브랜치 구조(S15P31A203-198)에 맞춰 dev 쪽과 "바뀐 파트만"을 넣었어요 (S15P31A203-195). 10/25 깃플로우로 바꾸며 `dev` 가 `develop` 이 됐어요 (S15P31A203-203).
 
 ## 흐름
 
 ```text
-dev·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk (Nginx, POST만) → Jenkins android-apk
+develop·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk (Nginx, POST만) → Jenkins android-apk
 → 이번 머지(첫 부모와 비교)로 android/ 가 바뀌었나? 아니면 끝
 → master: ./gradlew testProdDebugUnitTest → assembleProdRelease (release 키, versionCode = Jenkins 빌드 번호)
           → apksigner 로 서명 확인 (서명이 없거나 debug 키면 실패)
           → /srv/apk (= 서버 /var/www/doljabi/apk) 에 doljabi-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
           → MM 카드 "✅ [안드로이드 APK] PROD 빌드 성공" (APK 파일·최신 APK 링크·versionCode)
-→ dev:    ./gradlew testDevDebugUnitTest → assembleDevDebug (공용 debug 키, DEV_API_BASE_URL = 메인 서버)
+→ develop: ./gradlew testDevDebugUnitTest → assembleDevDebug (공용 debug 키, DEV_API_BASE_URL = 메인 서버)
           → apksigner 로 공용 debug 키(SHA-1 A1:E1:…:ED:EB)인지 확인
           → /srv/apk/dev 에 doljabi-dev-<빌드 번호>.apk 와 latest.apk   (최근 10개 유지)
           → MM 카드 "✅ [안드로이드 APK] DEV 빌드 성공" (APK 파일·최신 APK 링크)
@@ -29,7 +29,7 @@ dev·master 머지 → GitLab 웹훅 → https://<도메인>/project/android-apk
 | Jenkins 작업 | `android-apk`. 웹훅 주소가 되므로 이 이름 그대로 써요 |
 | 빌드 | master `prodRelease` (`com.doljabi.app`), dev `devDebug` (`com.doljabi.app.dev`). 패키지가 달라 한 폰에 같이 깔려요. 빌드 변형은 `android/README.md` |
 | 서명 | master: Credentials `android-keystore`(파일)·`android-keystore-password`·`android-key-alias`·`android-key-password` 를 `KEYSTORE_*` 환경변수로. dev: Credential `android-debug-keystore`(파일, 공용 debug 키)를 `DEBUG_KEYSTORE_PATH` 로 (`infra/SECRETS.md` §2·§3) |
-| 버전 | versionCode = Jenkins 빌드 번호 (dev·master 가 같은 번호를 이어 써서 띄엄띄엄 커져요), versionName `1.0` |
+| 버전 | versionCode = Jenkins 빌드 번호 (develop·master 가 같은 번호를 이어 써서 띄엄띄엄 커져요), versionName `1.0` |
 | APK 폴더 | 서버 `/var/www/doljabi/apk` ↔ Jenkins `/srv/apk` (`infra/jenkins/.env` 의 `APK_DIR`). dev 앱은 그 안 `dev/` (없으면 Jenkins 가 만듦) |
 | 내려받기 | master `https://<도메인>/apk/latest.apk`, dev `https://<도메인>/apk/dev/latest.apk` (Nginx `/apk/`, `infra/nginx/README.md`) |
 | dev 앱 서버 주소 | `android/Jenkinsfile` 의 `DEV_API_BASE_URL` (`https://k15a203.p.ssafy.io/`) |
@@ -49,15 +49,15 @@ prod 빌드의 서버 주소(`BuildConfig.API_BASE_URL`)는 메인 서버 `https
    sudo chown 1000:1000 /var/www/doljabi/apk
    ```
 3. `infra/jenkins/.env` 에 `APK_DIR=/var/www/doljabi/apk`, `APK_PUBLIC_URL=https://<도메인>/apk` 를 넣고, `infra/jenkins` 에서 `docker compose up -d` 로 다시 띄워요.
-4. Jenkins 에서 Pipeline 작업 `android-apk` 를 만들어요. 작업 하나가 dev·master 를 둘 다 받아요.
+4. Jenkins 에서 Pipeline 작업 `android-apk` 를 만들어요. 작업 하나가 develop·master 를 둘 다 받아요.
    - General: 매개변수를 **만들지 않아요.** `gitlabSourceBranch` 매개변수를 만들면 그 기본값이 웹훅이 넘긴 브랜치를 덮어써서 늘 기본값 브랜치만 빌드돼요 (10/23 겪음). 브랜치 이름은 GitLab 플러그인이 웹훅을 받을 때 넣어 줘요
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜요(Approved Merge Requests·Comments 도 끔). 고급 → Allowed branches "Filter branches by name" Include 에 `dev, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches" 로 둬도 돼요. GitLab 웹훅과 Jenkinsfile 이 이미 dev·master 만 걸러요). Secret token 을 Generate 하고 Save
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events 만 켜요(Approved Merge Requests·Comments 도 끔). 고급 → Allowed branches "Filter branches by name" Include 에 `develop, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches" 로 둬도 돼요. GitLab 웹훅과 Jenkinsfile 이 이미 develop·master 만 걸러요). Secret token 을 Generate 하고 Save
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
    - Branch Specifier: `origin/${gitlabSourceBranch}`, Script Path: `android/Jenkinsfile`, **Lightweight checkout 끔** (브랜치 이름에 변수를 쓰려면 꺼야 해요)
 5. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
    - URL: `https://<도메인>/project/android-apk`
    - Secret token: 4번에서 만든 값 (레포·문서·메신저에 적지 않음)
-   - Trigger: Push events. 브랜치는 Regular expression `^(dev|master)$` (이 방식이 없으면 All branches, Jenkins 쪽 필터가 걸러요). SSL verification 켬
+   - Trigger: Push events. 브랜치는 Regular expression `^(develop|master)$` (이 방식이 없으면 All branches, Jenkins 쪽 필터가 걸러요). SSL verification 켬
    - 저장 후 Test → Push events 로 Jenkins 빌드가 시작되는지 봐요.
 
 ## 실패했을 때

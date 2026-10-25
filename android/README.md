@@ -4,7 +4,7 @@
 
 - 담당: 박지원, 정유진, 윤주하 (루트 `CLAUDE.md` §1)
 - 쓸 라이브러리: CameraX, LiteRT(TFLite), MediaPipe, Media3, Retrofit, Room, WorkManager (필요할 때 추가)
-- 브랜치: 작업 브랜치 → `dev` (모든 파트 개발 통합, 머지하면 dev 앱 빌드) → `master` (머지하면 배포용 APK 빌드). 10/22 공용 `dev` 로 바뀜, 루트 `CLAUDE.md` §2
+- 브랜치: `feature/<키>-<설명>` → `develop` (모든 파트 개발 통합, 머지하면 dev 앱 빌드) → `release/<버전>` → `master` (머지하면 배포용 APK 빌드). 10/25 교과서 깃플로우, 루트 `CLAUDE.md` §2
 
 ## 기본값 (S15P31A203-108, 10/20)
 
@@ -212,12 +212,12 @@ KEY_PASSWORD=
 ## APK 자동 빌드 (S15P31A203-194)
 
 `master` 에 머지되면 Jenkins 가 배포용 APK 를 만들어요. `android/` 가 바뀌었을 때만 만들어요. 파이프라인은 `Jenkinsfile` (인프라 소유)이에요.
-`dev` 에 머지되면 dev 앱(`devDebug`, `com.doljabi.app.dev`)을 만들어요. 서버의 Jenkins 작업은 S15P31A203-195 에서 만들어요.
+`develop` 에 머지되면 dev 앱(`devDebug`, `com.doljabi.app.dev`)을 만들어요. 서버의 Jenkins 작업은 S15P31A203-195 에서 만들어요.
 
 ```text
 master 머지 → Jenkins: 테스트 → prodRelease APK (release 키 서명, versionCode = Jenkins 빌드 번호)
 → 서버 /apk/ 폴더에 올림 → https://<도메인>/apk/latest.apk → MM 알림
-dev 머지    → Jenkins: 테스트 → devDebug APK (공용 debug 키, 서버 주소는 메인 서버) → https://<도메인>/apk/dev/latest.apk
+develop 머지 → Jenkins: 테스트 → devDebug APK (공용 debug 키, 서버 주소는 메인 서버) → https://<도메인>/apk/dev/latest.apk
 ```
 
 - 평소 개발에는 필요 없어요. Android Studio 가 없는 사람(테스터, 다른 파트, 발표용 폰)에게 줄 APK 를 만드는 거예요.

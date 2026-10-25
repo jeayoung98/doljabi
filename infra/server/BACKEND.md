@@ -27,7 +27,7 @@
      - `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed` — 샘플 암장 데이터(`db/seed/R__sample_gyms.sql`)도 넣습니다. BE 요청대로 한 번 넣으면 빼지 않습니다.
      - seed는 버전 없는 반복 마이그레이션(`R__`)이고 INSERT마다 `ON CONFLICT DO NOTHING`이라, 나중에 `V2` 같은 스키마 마이그레이션이 생겨도 Flyway 검사에 걸리지 않고 다시 실행돼도 안전합니다 (BE -189, 10/20). 처음에는 `V1000__sample_gyms.sql`이라 `V2`가 생기면 BE가 안 뜨는 문제가 있었습니다(-188에서 발견).
      - `DOLJABI_STORAGE_STUB=true` — S3 승인 전까지 가짜 저장소로 업로드 흐름을 시험합니다. 승인되면 이 줄을 지우고 S3 값을 채웁니다.
-2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, S15P31A203-198). 10/23 `dev → master`(MR !54, S15P31A203-199)로 master에도 들어왔습니다.
+2. `backend/` 코드와 `backend/Dockerfile` — `feature/…` → `develop` → `release/<버전>` → `master` 순서로 들어옵니다 (10/25 깃플로우, S15P31A203-203). 10/23 `dev → master`(MR !54, S15P31A203-199)로 master에도 들어왔습니다.
 
 ## 실행
 
@@ -64,15 +64,15 @@ docker compose \
 
 ## 자동 배포 (Jenkins, S15P31A203-187)
 
-Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (S15P31A203-195).
+Jenkins 작업 `backend-deploy` 하나가 `develop`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (S15P31A203-195).
 - `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 카드 "✅ [백엔드] PROD 배포 성공" / "❌ [백엔드] PROD 배포 실패"
-- `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ [백엔드] DEV 테스트 실패" 카드로 알립니다.
+- `develop` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ [백엔드] DEV 테스트 실패" 카드로 알립니다.
 - 코드를 받다가 실패하면 브랜치를 몰라서 "❌ [백엔드] 빌드 실패 (브랜치 확인 전)"으로 알립니다. Jenkins 기본 코드 받기를 끄고(`skipDefaultCheckout`) 첫 단계 Checkout에서 받기 때문에, 여기서 실패해도 알림이 갑니다 (10/23 MR !69).
-- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 dev)를 씁니다. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패합니다.
+- 이번 머지로 `backend/`가 안 바뀌었으면 아무것도 하지 않습니다. 다시 돌리려면 GitLab 웹훅 Test(기본 브랜치 develop)를 씁니다. Build Now·다시 실행(Replay)은 웹훅이 주는 브랜치 이름이 없어서 코드 받기에서 실패합니다.
 
 ```text
 이번 머지(첫 부모와 비교)로 backend/ 가 바뀌었나? 아니면 끝
-→ dev:    ./gradlew test
+→ develop: ./gradlew test
 → master: 배포 폴더 확인 → ./gradlew test → docker build (doljabi-backend:latest)
           → docker compose up -d --no-deps --no-build --wait backend   (PostgreSQL·Redis는 건드리지 않고, healthy 될 때까지 기다림)
           → MM 카드 알림. 실패하면 마지막 로그 30줄을 붙임 (mm-webhook-url Credential이 없으면 알림만 건너뜀)
@@ -91,15 +91,15 @@ Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받�
 
 1. 4단계 Nginx·HTTPS와 Jenkins(`infra/jenkins/README.md`)가 떠 있고, [DB.md](DB.md) 절차로 PostgreSQL·Redis가 `healthy`인지 확인합니다. 파이프라인은 `--no-deps`라 DB를 띄우지 않습니다.
 2. Jenkins Credentials에 `gitlab-token`, `mm-webhook-url`을 등록합니다 (`infra/SECRETS.md` §2).
-3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다. 작업 하나가 dev·master를 둘 다 받습니다.
+3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다. 작업 하나가 develop·master를 둘 다 받습니다.
    - General: 매개변수를 **만들지 않습니다.** `gitlabSourceBranch` 매개변수를 만들면 그 기본값이 웹훅이 넘긴 브랜치를 덮어써서 늘 기본값 브랜치만 빌드됩니다 (10/23 겪음). 브랜치 이름은 GitLab 플러그인이 웹훅을 받을 때 넣어 줍니다
-   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켭니다(Approved Merge Requests·Comments도 끔). 고급 → Allowed branches "Filter branches by name" Include에 `dev, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches"로 둬도 됩니다. GitLab 웹훅과 Jenkinsfile이 이미 dev·master만 거릅니다). Secret token을 Generate하고 Save
+   - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켭니다(Approved Merge Requests·Comments도 끔). 고급 → Allowed branches "Filter branches by name" Include에 `develop, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches"로 둬도 됩니다. GitLab 웹훅과 Jenkinsfile이 이미 develop·master만 거릅니다). Secret token을 Generate하고 Save
    - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
    - Branch Specifier: `origin/${gitlabSourceBranch}`, Script Path: `backend/Jenkinsfile`, **Lightweight checkout 끔** (브랜치 이름에 변수를 쓰려면 꺼야 합니다)
 4. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
    - URL: `https://<도메인>/project/backend-deploy`
    - Secret token: 3번에서 만든 값 (레포·문서·메신저에 적지 않음)
-   - Trigger: Push events. 브랜치는 Regular expression `^(dev|master)$` (이 방식이 없으면 All branches, Jenkins 쪽 필터가 거릅니다). SSL verification 켬
+   - Trigger: Push events. 브랜치는 Regular expression `^(develop|master)$` (이 방식이 없으면 All branches, Jenkins 쪽 필터가 거릅니다). SSL verification 켬
    - 저장 후 Test → Push events 로 Jenkins 빌드가 시작되는지 봅니다.
 
 ### 실패했을 때
