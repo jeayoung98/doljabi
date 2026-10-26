@@ -35,3 +35,14 @@
 | 파일 |
 | --- |
 | `scripts/holdcls_finetune.py` |
+
+## 홀드 유형 준지도 의사 라벨·깊이 채널 실험
+
+- 지라: S15P31A203-220
+- 의사 라벨(준지도)과 Depth Anything V2 깊이 채널 효과 검증
+- 노션: [홀드 유형 — 외부 데이터·준지도·깊이 채널 시도](https://app.notion.com/p/409239a7dca7815697ecc1ceeca63ad6)
+
+| 파일 |
+| --- |
+| `scripts/holdcls_semi.py` |
+| `scripts/holdcls_depth.py` |
