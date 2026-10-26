@@ -12,3 +12,16 @@
 | `tools/image-notes.html` |
 | `labels/cvat_labels_v2.json` |
 | `labels/schema.json` |
+
+## 홀드 유형 라벨 가이드 v3(7클래스)·방향 가이드 v2
+
+- 지라: S15P31A203-210
+- 라벨 기준 문서와 예시 그림
+
+| 파일 |
+| --- |
+| `labels/guide_holdtype_v3.md` |
+| `labels/guide_direction_v2.md` |
+| `labels/guide_images/jug_rule1_thick_lip.png` |
+| `labels/guide_images/jug_rule2_shadow_from_middle.png` |
+| `labels/guide_images/jug_rule3_chalk_on_top.png` |
