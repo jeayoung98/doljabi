@@ -46,3 +46,14 @@
 | --- |
 | `scripts/holdcls_semi.py` |
 | `scripts/holdcls_depth.py` |
+
+## 볼륨 검출 Mask R-CNN 학습과 규칙 초벌 분류
+
+- 지라: S15P31A203-225
+- 홀드·볼륨 Mask R-CNN 학습, 규칙 기반 유형 초벌(rule_preclass)
+- 노션: [볼륨 검출 Mask R-CNN과 규칙 초벌](https://app.notion.com/p/409239a7dca781459fcfc2ddec6cc045)
+
+| 파일 |
+| --- |
+| `scripts/holdvol_maskrcnn.py` |
+| `scripts/rule_preclass.py` |
