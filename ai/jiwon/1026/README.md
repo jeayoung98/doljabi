@@ -25,3 +25,13 @@
 | `labels/guide_images/jug_rule1_thick_lip.png` |
 | `labels/guide_images/jug_rule2_shadow_from_middle.png` |
 | `labels/guide_images/jug_rule3_chalk_on_top.png` |
+
+## 홀드 유형 초기 분류 모델 학습 (7클래스, 평가 벽 G05)
+
+- 지라: S15P31A203-217
+- 우리 라벨로 파인튜닝, 벽 단위 평가
+- 노션: [홀드 유형 분류 초기 모델 (7클래스, 평가 벽 G05)](https://app.notion.com/p/409239a7dca781628e8bfbfbd15c3d1a)
+
+| 파일 |
+| --- |
+| `scripts/holdcls_finetune.py` |
