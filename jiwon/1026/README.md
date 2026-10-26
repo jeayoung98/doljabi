@@ -68,3 +68,13 @@
 | --- |
 | `tools/hold_type_expert_quiz.html` |
 | `data/type_quiz_v3_answers.txt` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/holdvol_summary.jpg` | 볼륨 Mask R-CNN 결과 모음 |
+| `figures/holdvol_G04_053.jpg` | 볼륨 검출 한 장 |
+| `figures/rule_preclass_G04_053.jpg` | 볼륨·코딱지(chip) 규칙 사전 분류 |
+| `figures/depth_contours.jpg` | 단안 깊이 추정 등고선 (유형 분류 보조 특징 실험) |
+| `figures/grid_dots_053.jpg` | 벽 볼트 구멍(T-nut) 자리 검출 (벽 평면·크기 기준점) |
