@@ -57,3 +57,14 @@
 | --- |
 | `scripts/holdvol_maskrcnn.py` |
 | `scripts/rule_preclass.py` |
+
+## 홀드 유형 전문가 검증 퀴즈 (200문제)
+
+- 지라: S15P31A203-227
+- 클라이머에게 보낼 유형 퀴즈 HTML과 정답 표
+- 노션: [홀드 유형 전문가 검증 퀴즈 (200문제)](https://app.notion.com/p/409239a7dca7814b9256cefb2eea602b)
+
+| 파일 |
+| --- |
+| `tools/hold_type_expert_quiz.html` |
+| `data/type_quiz_v3_answers.txt` |
