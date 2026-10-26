@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홀드 유형 라벨링</title>
+<style>
+:root { --bg: #f3f2ef; --panel: #fbfbf9; --ink: #1d2422; --muted: #5f6964; --line: #d9dad4; --accent: #1f6b52; --accent-ink: #fff; --accent-soft: #dcebe4; --mark: #e0482f;
+  --sans: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; --mono: Consolas, ui-monospace, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #151918; --panel: #1d2220; --ink: #e8ece9; --muted: #9aa49f; --line: #333b38; --accent: #5fbf98; --accent-ink: #0e1513; --accent-soft: #23362f; --mark: #ff7a5c; color-scheme: dark; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 17px; font-weight: 600; margin: 0 6px 0 0; }
+.who { display: flex; gap: 6px; align-items: center; }
+input[type=text] { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 110px; }
+button.b, label.b { font: inherit; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; white-space: nowrap; }
+button.b:hover, label.b:hover { border-color: var(--accent); }
+button.b.on { background: var(--accent-soft); border-color: var(--accent); }
+button.main, label.main { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.tab { font: 12px var(--mono); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.tab.on { background: var(--accent-soft); border-color: var(--accent); }
+.tab i { font-style: normal; color: var(--muted); margin-left: 4px; }
+.status { font: 12px var(--mono); color: var(--muted); }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60vh auto; } .crop { max-width: 200px; } }
+.stage { position: relative; min-height: 0; overflow: hidden; background: #0d0f0e; }
+#wall { width: 100%; height: 100%; display: block; cursor: default; user-select: none; touch-action: none; }
+#wall.adding, #wall.drawing { cursor: crosshair; }
+.hdl { fill: #fff; stroke: #e0482f; cursor: move; } .hdl.on { fill: #e0482f; stroke: #fff; }
+.mid { fill: #fff; fill-opacity: .6; stroke: #e0482f; cursor: copy; }
+#wall.panning { cursor: grabbing; }
+.drop { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #c9d1cd; padding: 24px; pointer-events: none; }
+.drop b { display: block; font-size: 18px; margin-bottom: 6px; color: #fff; }
+.stage.dragover { outline: 3px dashed var(--accent); outline-offset: -8px; }
+.busy { position: absolute; left: 12px; top: 12px; background: rgba(0,0,0,.7); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; display: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; background: rgba(0,0,0,.6); color: #dfe6e2; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+aside { border-left: 1px solid var(--line); padding: 12px 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.crop { flex: none; width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: #0d0f0e; border: 1px solid var(--line); }
+.cap { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.sug { font-size: 13px; } .sug b { color: var(--accent); }
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.opt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px; text-align: left; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; position: relative; }
+.opt:hover { border-color: var(--accent); }
+.pad.off .opt { opacity: .45; }
+.opt.on { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt.sg::after { content: "AI"; position: absolute; right: 5px; top: 3px; font: 600 9px var(--mono); color: var(--muted); }
+.opt kbd { font: 500 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+.opt .t { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.tally { display: flex; flex-wrap: wrap; gap: 5px; font: 12px var(--mono); } .tally span { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; background: var(--panel); display: inline-flex; align-items: center; gap: 4px; }
+details { font-size: 12.5px; color: var(--muted); } details summary { cursor: pointer; color: var(--ink); }
+details table { border-collapse: collapse; width: 100%; } details td { border-top: 1px solid var(--line); padding: 3px 4px; vertical-align: top; }
+.msg { font-size: 12px; color: var(--muted); margin: 0; }
+.sec { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>홀드 유형 라벨링</h1>
+  <div class="who"><label for="who">라벨러</label><input type="text" id="who" placeholder="이름"></div>
+  <label class="main" for="file">사진 올리기</label><input type="file" id="file" accept="image/*" multiple hidden>
+  <div class="tabs" id="tabs"></div>
+  <span class="status" id="status"></span>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <svg id="wall" role="img" aria-label="벽 사진과 홀드 외곽선">
+      <image id="wimg"/>
+      <g id="polys"></g>
+      <g id="handles"></g>
+      <g id="draft"><polyline id="draftLine" fill="none" stroke="#ffd43b" stroke-width="2" vector-effect="non-scaling-stroke"/><g id="draftPts"></g></g>
+      <rect id="boxSel" fill="#e0482f" fill-opacity=".12" stroke="#e0482f" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" display="none"/>
+    </svg>
+    <div class="drop" id="drop"><div><b>벽 사진을 끌어다 놓거나 "사진 올리기"</b>여러 장 한 번에 올려도 됩니다. 외곽선은 자동으로 잡히고, 같은 이름 사진은 저장된 라벨을 이어서 불러옵니다.</div></div>
+    <div class="busy" id="busy"></div>
+    <div class="hint" id="hint">클릭: 홀드 선택 → 오른쪽 버튼(또는 1–9)으로 유형 · 휠: 확대 · 드래그: 이동</div>
+  </div>
+  <aside>
+    <svg class="crop" id="crop" viewBox="0 0 100 100" role="img" aria-label="선택한 홀드 확대">
+      <image id="cimg"/>
+      <polygon id="cpolyU" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85" vector-effect="non-scaling-stroke"/>
+      <polygon id="cpoly" fill="none" stroke="#18c47e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="cap"><span id="num">벽에서 홀드를 클릭하세요</span><span id="det"></span></div>
+    <div class="sug" id="sug"></div>
+    <div class="pad" id="pad"></div>
+    <div class="nav">
+      <button class="b" id="prev" title="←">← 이전</button><button class="b" id="next" title="→">다음 →</button>
+      <button class="b" id="nextu" title="Space">안 한 것 ⇥</button>
+      <button class="b" id="accept" title="Enter">AI 제안 확정</button>
+    </div>
+    <label class="msg"><input type="checkbox" id="auto"> 유형 고르면 다음 안 한 홀드로 자동 이동</label>
+    <div class="nav">
+      <button class="b" id="add" title="A">＋ 홀드 추가 (클릭 1번)</button>
+      <button class="b" id="draw" title="R">✎ 새 홀드 그리기</button>
+      <button class="b" id="redraw" title="Shift+R">↺ 외곽선 다시 그리기</button>
+      <button class="b" id="edit" title="E">◇ 점 수정</button>
+      <button class="b" id="box" title="B (또는 Shift+드래그)">▭ 영역 선택</button>
+      <button class="b" id="del" title="Del">🗑 지우기</button>
+      <button class="b" id="hide" title="H">외곽선 숨김</button>
+      <button class="b" id="fit" title="F">전체 보기</button>
+      <button class="b" id="undo" title="Ctrl+Z">되돌리기</button>
+    </div>
+    <div class="sec">
+      <div class="cap"><span id="prog">0 / 0 확인</span><span id="saved"></span></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="tally" id="tally"></div>
+      <div class="nav">
+        <button class="main" id="export">COCO 내보내기 (전체)</button>
+        <button class="b" id="redetect">이 사진 다시 검출</button>
+      </div>
+      <p class="msg">바꿀 때마다 서버에 자동 저장: <code>data/labels/web_labeler/&lt;사진이름&gt;.json</code> (확인 안 한 홀드는 AI 제안이 <code>type_confirmed: false</code> 로 들어감, 홀드 아님은 빠짐)</p>
+    </div>
+    <details>
+      <summary>판단 기준 · 단축키</summary>
+      <table>
+        <tr><td>jug</td><td>손 전체가 깊이 들어감. 입구 두께 · 가장자리 중앙부터 그림자 · 위쪽 초크 중 하나</td></tr>
+        <tr><td>crimp</td><td>작고 얇은 엣지. 손가락 끝만 얕게</td></tr>
+        <tr><td>sloper</td><td>걸리는 데 거의 없는 둥근 형태</td></tr>
+        <tr><td>pinch</td><td>엄지와 네 손가락으로 양옆을 집는 기다란 모양 (길쭉하다고 다 pinch 아님)</td></tr>
+        <tr><td>pocket</td><td>구멍에 손가락 1–3개 (구멍 안쪽이 보여야 함)</td></tr>
+        <tr><td>volume</td><td>벽에 붙은 큰 다면체. 위에 붙은 작은 홀드는 따로</td></tr>
+        <tr><td>코딱지</td><td>아주 작아서 크기 말고는 특징 없음 (주로 발용)</td></tr>
+        <tr><td>홀드 아님</td><td>벽·테이프·그림자·↓ 표식판·여러 홀드가 묶인 외곽선 (저장 때 빠짐)</td></tr>
+      </table>
+      <p>1–9 유형 · Enter AI 제안 확정 · Space 다음 안 한 홀드 · ←/→ 이전·다음 · Del 선택한 홀드 지우기 · Esc 선택 해제</p>
+      <p><b>여러 개 지우기</b> · Shift+드래그(또는 B 영역 선택 모드에서 드래그): 네모 안에 가운데가 들어간 홀드를 모두 선택 → Del 로 한꺼번에 지우기, 1–9 로 한꺼번에 유형 ·
+        Shift+클릭: 하나씩 넣고 빼기 · Ctrl+Z 로 지운 것 되살리기</p>
+      <p> · A 추가 모드(빠진 홀드 클릭 → 외곽선 자동)</p>
+      <p><b>외곽선 고치기</b> · E 점 수정: 선택한 홀드의 점을 끌어 옮김, 변 가운데 작은 점을 끌면 점 추가, 점을 우클릭(또는 클릭 후 Del)하면 삭제 ·
+        R 새 홀드 그리기: 테두리를 따라 클릭하고 Enter(또는 첫 점 클릭)로 끝 → 바로 다음 홀드를 그릴 수 있음(홀드 위 홀드처럼 겹쳐 그려도 각각 남음), Backspace 마지막 점 취소, Esc 그만 ·
+        Shift+R 외곽선 다시 그리기: 선택한 홀드의 외곽선만 새로 그림 ·
+        고친 뒤 AI 제안은 새 외곽선으로 다시 계산</p>
+      <p>H 외곽선 숨김 · F 전체 보기 · Ctrl+Z 되돌리기</p>
+    </details>
+  </aside>
+</main>
+<script>
+const TYPES = [  // k: 단축키 / v: 저장 값(schema hold_type) / c: 외곽선 색
+  {v: "jug", n: "jug", c: "#2f9e44"}, {v: "crimp", n: "crimp", c: "#e8590c"}, {v: "sloper", n: "sloper", c: "#1c7ed6"},
+  {v: "pinch", n: "pinch", c: "#ae3ec9"}, {v: "pocket", n: "pocket", c: "#f08c00"}, {v: "volume", n: "volume", c: "#868e96"},
+  {v: "chip", n: "코딱지", c: "#e64980"}, {v: "unknown", n: "모르겠음", c: "#fab005"}, {v: "nothold", n: "홀드 아님", c: "#495057"}];
+const T = Object.fromEntries(TYPES.map(t => [t.v, t]));
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const S = { imgs: [], cur: -1, sel: -1, hover: -1, hide: false, mode: null, undo: [], draft: [], activeV: -1, multi: new Set() };   // multi: 여러 개 선택(홀드 id)   // mode: null | add | draw | edit
+const img = () => S.imgs[S.cur];
+
+$("who").value = localStorage.getItem("labeler") || "";
+$("auto").checked = localStorage.getItem("autoNext") === "1"; $("auto").onchange = () => localStorage.setItem("autoNext", $("auto").checked ? "1" : "0");
+$("who").oninput = () => { localStorage.setItem("labeler", $("who").value.trim()); dirty(); };
+
+// ---------- 버튼 패드
+TYPES.forEach((t, i) => {
+  const b = document.createElement("button"); b.className = "opt"; b.dataset.v = t.v;
+  b.innerHTML = `<kbd>${i + 1}</kbd><span class="t"><span class="dot" style="background:${t.c}"></span>${t.n}</span>`;
+  b.onclick = () => setType(t.v); $("pad").appendChild(b);
+});
+
+// ---------- 업로드
+$("file").onchange = e => { upload([...e.target.files]); e.target.value = ""; };
+const stage = $("stage");
+stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("dragover"); });
+stage.addEventListener("dragleave", () => stage.classList.remove("dragover"));
+stage.addEventListener("drop", e => { e.preventDefault(); stage.classList.remove("dragover"); upload([...e.dataTransfer.files].filter(f => f.type.startsWith("image/"))); });
+document.addEventListener("paste", e => { const f = [...e.clipboardData.files].filter(f => f.type.startsWith("image/")); if (f.length) upload(f); });
+
+async function upload(files) {
+  for (const f of files) {
+    busy(`검출 중: ${f.name}`);
+    try {
+      const r = await fetch(`/api/detect?name=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      addImage(d);
+    } catch (e) { alert(`${f.name}: ${e.message}`); }
+  }
+  busy("");
+}
+
+function addImage(d) {
+  const im = { name: d.name, w: d.width, h: d.height, url: `/uploads/${encodeURIComponent(d.name)}?t=${Date.now()}`, holds: [], restored: d.restored };
+  d.holds.forEach(h => im.holds.push(prepHold(h)));
+  order(im);
+  const k = S.imgs.findIndex(x => x.name === d.name);
+  if (k >= 0) S.imgs[k] = im; else S.imgs.push(im);
+  show(k >= 0 ? k : S.imgs.length - 1);
+  if (!d.restored) dirty();
+}
+function prepHold(h) { h.type = h.type ?? null; h.id = h.id ?? Math.random().toString(36).slice(2, 9); return h; }
+
+function order(im) {  // 위에서 아래로 띠(홀드 높이 중앙값 x1.5)별, 띠 안에서는 왼쪽부터
+  const hs = im.holds.map(h => h.bbox[3]).sort((a, b) => a - b), band = (hs[hs.length >> 1] || 50) * 1.5;
+  im.holds.sort((a, b) => {
+    const ra = Math.floor((a.bbox[1] + a.bbox[3] / 2) / band), rb = Math.floor((b.bbox[1] + b.bbox[3] / 2) / band);
+    return ra - rb || (a.bbox[0] + a.bbox[2] / 2) - (b.bbox[0] + b.bbox[2] / 2);
+  });
+}
+
+// ---------- 화면
+let vb = { x: 0, y: 0, w: 1, h: 1 };
+function show(k) {
+  setMode(null); S.cur = k; S.sel = -1; S.undo = []; const im = img();
+  $("drop").style.display = "none";
+  const wi = $("wimg"); wi.setAttribute("href", im.url); wi.setAttribute("width", im.w); wi.setAttribute("height", im.h);
+  $("cimg").setAttribute("href", im.url); $("cimg").setAttribute("width", im.w); $("cimg").setAttribute("height", im.h);
+  fit(); drawPolys(); tabs(); select(-1);
+}
+function tabs() {
+  $("tabs").innerHTML = "";
+  S.imgs.forEach((im, k) => {
+    const b = document.createElement("button"); b.className = "tab" + (k === S.cur ? " on" : "");
+    const n = im.holds.filter(h => h.type).length;
+    b.innerHTML = `${im.name}<i>${n}/${im.holds.length}</i>`; b.onclick = () => show(k); $("tabs").appendChild(b);
+  });
+}
+function fit() {
+  const im = img(); if (!im) return;
+  const r = $("wall").getBoundingClientRect();
+  if (!r.width || !r.height) { vb = { x: 0, y: 0, w: im.w, h: im.h }; return applyVB(); }   // 창이 숨겨져 크기가 0일 때
+  const s = Math.max(im.w / r.width, im.h / r.height);
+  vb = { w: r.width * s, h: r.height * s }; vb.x = (im.w - vb.w) / 2; vb.y = (im.h - vb.h) / 2; applyVB();
+}
+function applyVB() { $("wall").setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); if (S.mode === "edit") drawHandles(); if (S.mode === "draw") drawDraft(); }
+window.addEventListener("resize", () => {   // 화면 크기가 바뀌면 가운데·배율 유지
+  const r = $("wall").getBoundingClientRect(); if (!img() || !r.width || !r.height) return;
+  const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2; vb.h = vb.w * r.height / r.width; vb.x = cx - vb.w / 2; vb.y = cy - vb.h / 2; applyVB();
+});
+
+const pts = h => h.poly.map(p => p.join(",")).join(" ");
+function colorOf(h) { return T[h.type || h.suggest]?.c || "#ffffff"; }
+function drawPolys() {
+  const g = $("polys"); g.innerHTML = ""; const im = img(); if (!im) return;
+  g.style.display = S.hide ? "none" : "";
+  im.holds.forEach((h, i) => {
+    const p = document.createElementNS(NS, "polygon"); p.setAttribute("points", pts(h)); p.dataset.i = i;
+    g.appendChild(p);
+  });
+  restyle(); progress();
+}
+function restyle() {
+  const g = $("polys"), im = img(); if (!im) return;
+  [...g.children].forEach(p => { const i = +p.dataset.i, h = im.holds[i]; styleP(p, h, i === S.sel, i === S.hover, S.multi.has(h.id)); });
+  [...g.children].filter(p => S.multi.has(im.holds[+p.dataset.i].id)).forEach(p => g.appendChild(p));
+  const sel = g.querySelector(`[data-i="${S.sel}"]`); if (sel) g.appendChild(sel);   // 선택한 것이 맨 위
+}
+function styleP(p, h, on, hov, multi) {
+  const c = colorOf(h), nh = h.type === "nothold";
+  if (multi) {
+    p.setAttribute("fill", "#e0482f"); p.setAttribute("fill-opacity", 0.3); p.setAttribute("stroke", "#ff6b4f"); p.setAttribute("stroke-width", 3);
+    p.setAttribute("stroke-dasharray", ""); p.setAttribute("stroke-opacity", 1); p.setAttribute("vector-effect", "non-scaling-stroke"); return;
+  }
+  p.setAttribute("fill", on ? "#ffffff" : c); p.setAttribute("fill-opacity", on ? 0.25 : hov ? 0.3 : nh ? 0.05 : h.type ? 0.22 : 0.06);
+  p.setAttribute("stroke", on || hov ? "#ffffff" : c); p.setAttribute("stroke-width", on ? 4 : hov ? 2.5 : h.type ? 2 : 1.6);
+  p.setAttribute("stroke-dasharray", h.type && !nh ? "" : "5 4"); p.setAttribute("stroke-opacity", nh ? 0.5 : 1);
+  p.setAttribute("vector-effect", "non-scaling-stroke"); p.style.cursor = "pointer";
+}
+
+function select(i, pan = false) {   // pan: 키보드로 옮겨 갈 때만 화면을 그 홀드로
+  const im = img(); S.sel = i; S.multi.clear();
+  const opts = [...$("pad").children]; $("pad").classList.toggle("off", !im || i < 0);
+  if (!im || i < 0 || i >= im.holds.length) {
+    S.sel = -1; $("num").textContent = im && im.holds.length && im.holds.every(h => h.type) ? "모든 홀드 확인 끝" : "벽에서 홀드를 클릭하세요"; $("det").textContent = ""; $("sug").innerHTML = "";
+    $("cpoly").setAttribute("points", ""); $("cpolyU").setAttribute("points", ""); opts.forEach(o => o.classList.remove("on", "sg")); restyle(); if (S.mode === "edit") setMode(null); return;
+  }
+  const h = im.holds[i], [x, y, w, hh] = h.bbox, s = Math.max(w, hh) * 1.6 + 16;
+  $("crop").setAttribute("viewBox", `${x + w / 2 - s / 2} ${y + hh / 2 - s / 2} ${s} ${s}`);
+  $("cpoly").setAttribute("points", pts(h)); $("cpolyU").setAttribute("points", pts(h)); $("cpoly").setAttribute("stroke", colorOf(h));
+  $("num").textContent = `#${i + 1} / ${im.holds.length}`;
+  $("det").textContent = `${{ sam: "클릭 추가", manual: "직접 그림" }[h.det] || h.det}${h.edited && h.det !== "manual" ? " (점 수정)" : ""} ${h.score ?? ""}${h.rel_area != null ? ` · 크기 ×${h.rel_area}` : ""}`;
+  const by = { maskrcnn: "Mask R-CNN 볼륨", rule: "크기 규칙", model: "분류기" }[h.suggest_by] || "";
+  $("sug").innerHTML = h.suggest ? `AI 제안 <b>${T[h.suggest]?.n || h.suggest}</b> <span class="msg">(${by}${h.probs?.length ? " · " + h.probs.map(([t, p]) => `${T[t]?.n || t} ${Math.round(p * 100)}%`).join(", ") : ""})</span>` : "";
+  opts.forEach(o => { o.classList.toggle("on", o.dataset.v === h.type); o.classList.toggle("sg", o.dataset.v === h.suggest); });
+  restyle(); if (pan) keepVisible(h);
+  if (S.mode === "edit") { S.activeV = -1; drawHandles(); }
+}
+function showMulti(ids) {                                                              // 여러 개 선택 화면
+  const im = img(); select(-1); ids.forEach(id => S.multi.add(id)); if (!S.multi.size) return;
+  const hs = im.holds.filter(h => S.multi.has(h.id)), x0 = Math.min(...hs.map(h => h.bbox[0])), y0 = Math.min(...hs.map(h => h.bbox[1]));
+  const x1 = Math.max(...hs.map(h => h.bbox[0] + h.bbox[2])), y1 = Math.max(...hs.map(h => h.bbox[1] + h.bbox[3])), s = Math.max(x1 - x0, y1 - y0) * 1.15 + 16;
+  $("crop").setAttribute("viewBox", `${(x0 + x1) / 2 - s / 2} ${(y0 + y1) / 2 - s / 2} ${s} ${s}`);
+  $("num").textContent = `${hs.length}개 선택됨 — Del 지우기 · 1–9 한꺼번에 유형`; $("det").textContent = ""; $("sug").innerHTML = "";
+  $("pad").classList.remove("off"); restyle();
+}
+function keepVisible(h) {
+  const [x, y, w, hh] = h.bbox, m = Math.min(vb.w, vb.h) * 0.08;
+  if (x - m < vb.x || y - m < vb.y || x + w + m > vb.x + vb.w || y + hh + m > vb.y + vb.h) { vb.x = x + w / 2 - vb.w / 2; vb.y = y + hh / 2 - vb.h / 2; applyVB(); }
+}
+
+// ---------- 라벨
+function setType(v) {
+  const im = img();
+  if (im && S.multi.size) {
+    const hs = im.holds.filter(h => S.multi.has(h.id)), ids = hs.map(h => h.id);
+    S.undo.push({ op: "types", items: hs.map(h => ({ id: h.id, prev: h.type })) }); hs.forEach(h => h.type = v); dirty(); return showMulti(ids);
+  }
+  if (!im || S.sel < 0) return flash();
+  const h = im.holds[S.sel];
+  S.undo.push({ op: "type", i: S.sel, id: h.id, prev: h.type }); h.type = v; dirty();
+  if ($("auto").checked) nextUnlabeled(true); else select(S.sel);
+}
+function delSelected() {                                                               // 하나 또는 여러 개 지우기 (되돌리기 가능)
+  const im = img(); if (!im) return;
+  const ids = S.multi.size ? S.multi : S.sel >= 0 ? new Set([im.holds[S.sel].id]) : null; if (!ids) return flash();
+  const items = im.holds.map((h, i) => ({ h, i })).filter(x => ids.has(x.h.id));
+  S.undo.push({ op: "del", items }); im.holds = im.holds.filter(h => !ids.has(h.id));
+  if (S.mode === "edit") setMode(null);
+  drawPolys(); select(-1); dirty(); $("num").textContent = `${items.length}개 지움 (Ctrl+Z 되살리기)`;
+}
+function flash() { $("num").textContent = "먼저 벽에서 홀드를 클릭하세요"; $("num").style.color = "var(--mark)"; setTimeout(() => $("num").style.color = "", 1200); }
+function nextUnlabeled() {
+  const im = img(), n = im.holds.length;
+  for (let d = 1; d <= n; d++) { const j = (S.sel + d) % n; if (!im.holds[j].type) return select(j, true); }
+  select(-1);
+}
+function step(d) { const im = img(); if (!im || !im.holds.length) return; select(((S.sel < 0 ? -1 : S.sel) + d + im.holds.length) % im.holds.length, true); }
+function undo() {
+  const u = S.undo.pop(), im = img(); if (!u || !im) return;
+  const i = im.holds.findIndex(h => h.id === u.id);
+  if (u.op === "type" && i >= 0) { im.holds[i].type = u.prev; select(i); }
+  if (u.op === "add" && i >= 0) { im.holds.splice(i, 1); drawPolys(); select(Math.min(i, im.holds.length - 1)); }
+  if (u.op === "poly" && i >= 0) { Object.assign(im.holds[i], u.prev); drawPolys(); select(i); }
+  if (u.op === "types") { const m = new Map(u.items.map(x => [x.id, x.prev])); im.holds.forEach(h => { if (m.has(h.id)) h.type = m.get(h.id); }); showMulti(u.items.map(x => x.id)); }
+  if (u.op === "del") { u.items.forEach(({ h, i }) => im.holds.splice(i, 0, h)); drawPolys(); if (u.items.length === 1) select(im.holds.indexOf(u.items[0].h)); else showMulti(u.items.map(x => x.h.id)); }
+  dirty();
+}
+
+// ---------- 확대·이동·클릭
+const wall = $("wall");
+function toImg(e) { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(wall.getScreenCTM().inverse()); return { x: q.x, y: q.y }; }
+const pxScale = () => 1 / wall.getScreenCTM().a;   // 화면 1px = 사진 몇 px
+wall.addEventListener("wheel", e => {
+  if (!img()) return; e.preventDefault();
+  const p = toImg(e), f = Math.exp(e.deltaY * 0.0015), im = img();
+  const nw = Math.min(Math.max(vb.w * f, 60), Math.max(im.w, im.h) * 2); const k = nw / vb.w;
+  vb.x = p.x - (p.x - vb.x) * k; vb.y = p.y - (p.y - vb.y) * k; vb.w *= k; vb.h *= k; applyVB();
+}, { passive: false });
+let drag = null;
+wall.addEventListener("pointerdown", e => {
+  if (!img() || e.button !== 0) return;
+  const t = e.target;
+  if (S.mode === "edit" && t.dataset && t.dataset.v != null) {                       // 점 끌기 (변 가운데 점이면 거기에 새 점을 넣고 끌기)
+    const h = img().holds[S.sel]; snapPrev(h);
+    let k = +t.dataset.v; if (t.classList.contains("mid")) { k = k + 1; h.poly.splice(k, 0, [+t.getAttribute("cx"), +t.getAttribute("cy")]); }
+    else if (e.altKey) return delVertex(k);
+    drag = { vertex: k, moved: false }; S.activeV = k; wall.setPointerCapture(e.pointerId); drawHandles(); return;
+  }
+  if (S.mode === "box" || (e.shiftKey && !S.mode)) {                                  // 네모로 여러 개 선택
+    drag = { box: toImg(e), add: e.shiftKey, sx: e.clientX, sy: e.clientY, moved: false }; wall.setPointerCapture(e.pointerId); return;
+  }
+  drag = { sx: e.clientX, sy: e.clientY, x: vb.x, y: vb.y, moved: false }; wall.setPointerCapture(e.pointerId);
+});
+function boxRect(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
+function boxUp(d, e) {
+  const im = img(), r = $("boxSel"); r.setAttribute("display", "none");
+  const cur = new Set(S.multi); if (S.sel >= 0) cur.add(im.holds[S.sel].id);
+  if (!d.moved) {                                                                       // 클릭 -> 그 홀드 넣고 빼기
+    const i = hitTest(toImg(e)); if (i < 0) return;
+    const id = im.holds[i].id; cur.has(id) ? cur.delete(id) : cur.add(id);
+    return cur.size === 1 ? select(im.holds.findIndex(h => cur.has(h.id))) : cur.size ? showMulti([...cur]) : select(-1);
+  }
+  const b = boxRect(d.box, toImg(e));
+  const hit = im.holds.filter(h => { const cx = h.bbox[0] + h.bbox[2] / 2, cy = h.bbox[1] + h.bbox[3] / 2; return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h; }).map(h => h.id);
+  const ids = d.add ? [...cur, ...hit] : hit;
+  if (ids.length === 1) select(im.holds.findIndex(h => h.id === ids[0])); else if (ids.length) showMulti(ids); else select(-1);
+}
+wall.addEventListener("pointermove", e => {
+  if (!drag) {
+    if (S.mode === "draw") { S.mouse = toImg(e); drawDraft(); return; }
+    if (img() && S.mode !== "add") { const i = hitTest(toImg(e)); if (i !== S.hover) { S.hover = i; restyle(); } }
+    return;
+  }
+  if (drag.box) {
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return; drag.moved = true;
+    const b = boxRect(drag.box, toImg(e)), r = $("boxSel");
+    r.setAttribute("x", b.x); r.setAttribute("y", b.y); r.setAttribute("width", b.w); r.setAttribute("height", b.h); r.setAttribute("display", ""); return;
+  }
+  if (drag.vertex != null) {
+    const p = toImg(e), h = img().holds[S.sel]; h.poly[drag.vertex] = [+p.x.toFixed(1), +p.y.toFixed(1)]; drag.moved = true;
+    $("polys").querySelector(`[data-i="${S.sel}"]`)?.setAttribute("points", pts(h)); drawHandles(); return;
+  }
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; wall.classList.add("panning");
+  const k = drag.k ??= pxScale(); vb.x = drag.x - dx * k; vb.y = drag.y - dy * k; applyVB();
+});
+wall.addEventListener("pointerup", e => {
+  if (!drag) return; const d = drag; drag = null; wall.classList.remove("panning");
+  if (d.box) return boxUp(d, e);
+  if (d.vertex != null) { if (d.moved || S.pending?.prev.poly.length !== img().holds[S.sel].poly.length) commitPoly(img().holds[S.sel]); else S.pending = null; return; }
+  if (d.moved) return;
+  const p = toImg(e);
+  if (S.mode === "add") return addAt(p);
+  if (S.mode === "draw") return draftClick(p);
+  const hit = hitTest(p); if (hit >= 0) select(hit);
+});
+wall.addEventListener("contextmenu", e => {                                             // 점 우클릭 -> 삭제
+  if (S.mode === "edit" && e.target.classList?.contains("hdl")) { e.preventDefault(); snapPrev(img().holds[S.sel]); delVertex(+e.target.dataset.v); }
+});
+function hitTest(p) {  // 점을 포함하는 외곽선 중 가장 작은 것 (볼륨 위 홀드 우선). 없으면 화면 10px 안의 가장 가까운 홀드
+  if (S.hide) return -1;
+  let best = -1, ba = Infinity; const hs = img().holds;
+  hs.forEach((h, i) => { if (inside(p, h.poly) && h.area < ba) { best = i; ba = h.area; } });
+  if (best >= 0) return best;
+  let bd = 10 * pxScale();
+  hs.forEach((h, i) => { const [x, y, w, hh] = h.bbox, d = Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(y - p.y, 0, p.y - y - hh)); if (d < bd) { best = i; bd = d; } });
+  return best;
+}
+wall.addEventListener("pointerleave", () => { if (S.hover >= 0) { S.hover = -1; restyle(); } });
+function inside(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p.y) !== (yj > p.y) && p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi) c = !c; } return c; }
+const medArea = im => { const a = im.holds.filter(h => h.det === "hold").map(h => h.area).sort((a, b) => a - b); return a[a.length >> 1] || null; };
+
+async function addAt(p) {
+  const im = img(); busy("외곽선 만드는 중…");
+  try {
+    const r = await fetch("/api/segment", { method: "POST", body: JSON.stringify({ name: im.name, x: p.x, y: p.y, med: medArea(im) }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error); if (!d.hold) throw new Error("외곽선을 못 찾았습니다");
+    const h = prepHold(d.hold); im.holds.push(h); S.undo.push({ op: "add", id: h.id }); dirty(); drawPolys(); select(im.holds.length - 1);
+  } catch (e) { alert(e.message); }
+  busy("");
+}
+
+// ---------- 모드 (add: 클릭 1번 SAM / draw: 점 찍어 그리기 / edit: 점 수정)
+const HINT = {
+  null: "클릭: 홀드 선택 → 오른쪽 버튼(또는 1–9)으로 유형 · 휠: 확대 · 드래그: 이동",
+  add: "추가 모드: 빠진 홀드 가운데를 클릭하면 외곽선 자동 (Esc 끝)",
+  draw: "테두리를 따라 클릭 · Enter/첫 점 클릭 끝 · Backspace 마지막 점 취소 · Esc 그만",
+  box: "영역 선택: 드래그한 네모 안의 홀드 선택 → Del 지우기 · 1–9 유형 · 클릭으로 넣고 빼기 (B/Esc 끝, 평소엔 Shift+드래그)",
+  edit: "점 수정: 점 끌기 · 변 가운데 점 끌면 추가 · 우클릭/Del 삭제 · 다른 홀드 클릭하면 그 홀드 · E/Esc 끝" };
+function setMode(m) {
+  if (S.mode === m) m = null;
+  if (m === "edit" && (!img() || S.sel < 0)) return flash();
+  $("handles").innerHTML = "";
+  S.mode = m; S.draft = []; S.activeV = -1; S.drawFor = null;
+  ["add", "draw", "edit", "box"].forEach(k => $(k).classList.toggle("on", m === k));
+  wall.classList.toggle("adding", m === "add"); wall.classList.toggle("drawing", m === "draw" || m === "box");
+  $("hint").textContent = m === "draw" ? "새 홀드 그리기 (끝내면 바로 다음 홀드, 겹쳐 그려도 됨): " + HINT.draw : HINT[m];
+  if (m === "edit") drawHandles();
+  drawDraft();
+}
+function startRedraw() {                                                               // 선택한 홀드의 외곽선만 새로 그리기
+  const im = img(); if (!im || S.sel < 0) return flash();
+  const id = im.holds[S.sel].id; S.mode = null; setMode("draw"); S.drawFor = id;
+  $("hint").textContent = `#${S.sel + 1} 외곽선 다시 그리기: ` + HINT.draw;
+}
+function handleR() { return 5 * pxScale(); }   // 화면에서 반지름 5px
+function drawHandles() {
+  const g = $("handles"); g.innerHTML = ""; const h = img()?.holds[S.sel]; if (!h || S.mode !== "edit") return;
+  const r = handleR(), n = h.poly.length;
+  h.poly.forEach(([x, y], k) => {                                                       // 변 가운데 (끌면 점 추가)
+    const [x2, y2] = h.poly[(k + 1) % n], c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", (x + x2) / 2); c.setAttribute("cy", (y + y2) / 2); c.setAttribute("r", r * 0.6); c.setAttribute("class", "mid"); c.dataset.v = k;
+    c.setAttribute("stroke-width", r * 0.2); g.appendChild(c);
+  });
+  h.poly.forEach(([x, y], k) => {
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r); c.setAttribute("class", "hdl" + (k === S.activeV ? " on" : "")); c.dataset.v = k;
+    c.setAttribute("stroke-width", r * 0.4); g.appendChild(c);
+  });
+}
+function delVertex(k) {
+  const h = img().holds[S.sel]; if (h.poly.length <= 3) { S.pending = null; return alert("점이 3개 남아 더 지울 수 없습니다"); }
+  h.poly.splice(k, 1); S.activeV = -1; commitPoly(h);
+}
+function snapPrev(h) { S.pending = { op: "poly", id: h.id, prev: JSON.parse(JSON.stringify({ poly: h.poly, bbox: h.bbox, area: h.area, suggest: h.suggest, suggest_by: h.suggest_by, probs: h.probs, rel_area: h.rel_area, edited: h.edited || false })) }; }
+function geom(h) {
+  const xs = h.poly.map(p => p[0]), ys = h.poly.map(p => p[1]), r1 = v => Math.round(v * 10) / 10;
+  const x0 = Math.min(...xs), y0 = Math.min(...ys); h.bbox = [r1(x0), r1(y0), r1(Math.max(...xs) - x0), r1(Math.max(...ys) - y0)];
+  let a = 0; h.poly.forEach(([x, y], k) => { const [x2, y2] = h.poly[(k + 1) % h.poly.length]; a += x * y2 - x2 * y; }); h.area = r1(Math.abs(a) / 2);
+}
+function commitPoly(h) {                                                                // 외곽선 바뀜 -> 크기·제안 다시, 되돌리기 기록, 저장
+  if (S.pending) { S.undo.push(S.pending); S.pending = null; }
+  geom(h); h.edited = true; drawPolys(); select(img().holds.indexOf(h)); dirty(); resuggest(h);
+}
+async function resuggest(h) {
+  const im = img();
+  try {
+    const r = await fetch("/api/classify", { method: "POST", body: JSON.stringify({ name: im.name, bbox: h.bbox, area: h.area, det: h.det, med: medArea(im) }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error);
+    Object.assign(h, d); if (img() === im) { restyle(); if (im.holds[S.sel] === h) select(S.sel); } dirty();
+  } catch (e) { console.warn("resuggest", e); }
+}
+function draftClick(p) {
+  const d = S.draft;
+  if (d.length >= 3 && Math.hypot(p.x - d[0][0], p.y - d[0][1]) < 8 * pxScale()) return finishDraft();   // 첫 점 클릭 -> 끝
+  d.push([+p.x.toFixed(1), +p.y.toFixed(1)]); drawDraft();
+}
+function drawDraft() {
+  const d = S.mode === "draw" ? S.draft : [], g = $("draftPts"); g.innerHTML = "";
+  const line = d.concat(d.length && S.mouse ? [[S.mouse.x, S.mouse.y]] : []);
+  $("draftLine").setAttribute("points", line.map(p => p.join(",")).join(" "));
+  const r = handleR();
+  d.forEach(([x, y], k) => {
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", k ? r * 0.7 : r * 1.2);
+    c.setAttribute("fill", k ? "#ffd43b" : "#fff"); c.setAttribute("stroke", "#ffd43b"); c.setAttribute("stroke-width", r * 0.4); g.appendChild(c);
+  });
+}
+function finishDraft() {
+  const im = img(), d = S.draft; if (d.length < 3) return alert("점을 3개 이상 찍어 주세요");
+  let h = S.drawFor ? im.holds.find(x => x.id === S.drawFor) : null;
+  if (h) { snapPrev(h); h.poly = d.slice(); setMode(null); return commitPoly(h); }
+  h = prepHold({ poly: d.slice(), det: "manual", score: null }); geom(h); im.holds.push(h); S.undo.push({ op: "add", id: h.id }); S.pending = null;
+  S.draft = []; commitPoly(h); drawDraft();                                             // 그리기 모드 유지 -> 다음 홀드 바로
+}
+
+// ---------- 버튼·키
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1); $("nextu").onclick = () => img() && nextUnlabeled();
+$("accept").onclick = acceptSug; $("undo").onclick = undo; $("fit").onclick = fit;
+$("add").onclick = () => setMode("add"); $("draw").onclick = () => setMode("draw"); $("edit").onclick = () => setMode("edit");
+$("redraw").onclick = startRedraw; $("box").onclick = () => setMode("box"); $("del").onclick = delSelected;
+$("hide").onclick = () => { S.hide = !S.hide; $("hide").classList.toggle("on", S.hide); drawPolys(); };
+$("redetect").onclick = async () => {
+  const im = img(); if (!im || !confirm(`${im.name} 의 라벨을 버리고 다시 검출할까요?`)) return;
+  busy("다시 검출 중…"); const r = await fetch(`/api/redetect?name=${encodeURIComponent(im.name)}`, { method: "POST" }); const d = await r.json(); busy("");
+  if (!r.ok) return alert(d.error); im.url = `/uploads/${encodeURIComponent(d.name)}?t=${Date.now()}`; addImage(d);
+};
+function acceptSug() { const h = img()?.holds[S.sel]; if (h && h.suggest) setType(h.suggest); }
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k0 = e.key;
+  if (S.mode === "draw") {                                                              // 그리는 중에는 그리기 키만
+    if (k0 === "Enter") { e.preventDefault(); finishDraft(); }
+    else if (k0 === "Backspace" || k0 === "Delete") { e.preventDefault(); S.draft.pop(); drawDraft(); }
+    else if (k0 === "Escape" || k0 === "r" || k0 === "R") setMode(null);
+    return;
+  }
+  if (S.mode === "edit" && (k0 === "Delete" || k0 === "Backspace")) { e.preventDefault(); if (S.activeV >= 0) { snapPrev(img().holds[S.sel]); delVertex(S.activeV); } return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= TYPES.length) return setType(TYPES[n - 1].v);
+  const k = e.key;
+  if (k === "ArrowRight") { e.preventDefault(); step(1); }
+  else if (k === "ArrowLeft") { e.preventDefault(); step(-1); }
+  else if (k === " ") { e.preventDefault(); img() && nextUnlabeled(); }
+  else if (k === "Enter") { e.preventDefault(); acceptSug(); }
+  else if (k === "Delete" || k === "Backspace") { e.preventDefault(); delSelected(); }
+  else if (k === "b" || k === "B") setMode("box");
+  else if (k === "a" || k === "A") setMode("add");
+  else if ((k === "r" || k === "R") && e.shiftKey) startRedraw();
+  else if (k === "r" || k === "R") setMode("draw");
+  else if (k === "e" || k === "E") setMode("edit");
+  else if (k === "Escape") { if (S.mode) setMode(null); else select(-1); }   // select(-1) 은 여러 개 선택도 풂
+  else if (k === "h" || k === "H") $("hide").click();
+  else if (k === "f" || k === "F") fit();
+});
+
+// ---------- 진행·저장
+function progress() {
+  const im = img(); if (!im) return;
+  const n = im.holds.length, done = im.holds.filter(h => h.type).length;
+  $("prog").textContent = `${done} / ${n} 확인`; $("bar").style.width = n ? `${done / n * 100}%` : "0";
+  const c = {}; im.holds.forEach(h => { if (h.type) c[h.type] = (c[h.type] || 0) + 1; });
+  $("tally").innerHTML = TYPES.filter(t => c[t.v]).map(t => `<span><i class="dot" style="background:${t.c}"></i>${t.n} ${c[t.v]}</span>`).join("");
+  const tab = $("tabs").children[S.cur]; if (tab) tab.querySelector("i").textContent = `${done}/${n}`;
+}
+function coco(ims, startId = 1) {
+  const out = { images: [], annotations: [], categories: [{ id: 1, name: "hold" }, { id: 2, name: "volume" }, { id: 3, name: "tape" }, { id: 4, name: "other" }] };
+  let aid = startId; const who = $("who").value.trim();
+  ims.forEach((im, k) => {
+    out.images.push({ id: k + 1, file_name: im.name, width: im.w, height: im.h });
+    im.holds.forEach(h => {
+      if (h.type === "nothold") return;
+      const t = h.type || h.suggest || "unknown";
+      out.annotations.push({ id: aid++, image_id: k + 1, category_id: 1, bbox: h.bbox, area: h.area, segmentation: [h.poly.flat()], iscrowd: 0,
+        attributes: { hold_type: t, type_confirmed: !!h.type, type_guide: "v3", labeler: h.type ? who : "", source: h.det, score: h.score,
+          auto_type: h.suggest, auto_type_by: h.suggest_by, auto_type_probs: h.probs, rule_rel_area: h.rel_area, edited: !!h.edited, occluded: "false", standable: "unknown" } });
+    });
+  });
+  return out;
+}
+let saveTimer = null;
+function dirty() { const im = img(); if (!im) return; $("saved").textContent = "저장 대기…"; clearTimeout(saveTimer); saveTimer = setTimeout(() => save(im), 800); progress(); }
+async function save(im) {
+  try {
+    const r = await fetch("/api/save", { method: "POST", body: JSON.stringify(coco([im])) }); const d = await r.json();
+    if (!r.ok) throw new Error(d.error); $("saved").textContent = `저장됨 ${new Date().toLocaleTimeString()}`;
+  } catch (e) { $("saved").textContent = "저장 실패: " + e.message; }
+}
+$("export").onclick = () => {
+  if (!S.imgs.length) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(coco(S.imgs))], { type: "application/json" }));
+  a.download = `hold_types_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+function busy(t) { $("busy").textContent = t; $("busy").style.display = t ? "block" : "none"; $("status").textContent = t; }
+window.addEventListener("beforeunload", e => { if ($("saved").textContent.startsWith("저장 대기")) { e.preventDefault(); } });
+</script>
+</body>
+</html>
