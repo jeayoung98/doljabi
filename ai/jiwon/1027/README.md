@@ -49,3 +49,13 @@
 | `scripts/make_1026_notebook.py` |
 | `scripts/make_1026_depth_notebook.py` |
 | `results/holdcls_spz_1026.log` |
+
+## 10/27까지 홀드 작업 정리
+
+- 지라: S15P31A203-209
+- 홀드 검출·유형·방향 작업 정리 문서
+
+| 파일 |
+| --- |
+| `1027_작업정리.md` |
+| `작업폴더_README.md` |
