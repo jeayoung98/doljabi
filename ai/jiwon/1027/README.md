@@ -35,3 +35,17 @@
 | `tools/hold_notes.html` |
 | `tools/hold_reviewer.html` |
 | `tools/홀드라벨_검토.html` |
+
+## 늘린 데이터로 유형 재학습 (벽 하나씩 빼기)
+
+- 지라: S15P31A203-223
+- 1026 암장 데이터 묶음·깊이 노트북 생성, 벽 단위 교차 평가 재학습
+- 노션: [늘린 데이터로 유형 재학습 (벽 하나씩 빼기)](https://app.notion.com/p/409239a7dca781c395f5dc1a1e95fb3b)
+
+| 파일 |
+| --- |
+| `scripts/build_1026_bundle.py` |
+| `scripts/build_1026_depth.py` |
+| `scripts/make_1026_notebook.py` |
+| `scripts/make_1026_depth_notebook.py` |
+| `results/holdcls_spz_1026.log` |
