@@ -12,3 +12,13 @@
 | `scripts/propagate_eval.py` |
 | `scripts/propagate_review.py` |
 | `tools/propagate_review.html` |
+
+## 혼합 정답지 사진별 분리와 공개 데이터 병합
+
+- 지라: S15P31A203-215
+- 여러 사진이 섞인 라벨 내보내기를 사진별로 나누고 공개 데이터와 합침
+
+| 파일 |
+| --- |
+| `scripts/split_mixed_labels.py` |
+| `scripts/public_merge.py` |
