@@ -22,3 +22,16 @@
 | --- |
 | `scripts/split_mixed_labels.py` |
 | `scripts/public_merge.py` |
+
+## 홀드 라벨러 서버·노트·검토 화면
+
+- 지라: S15P31A203-212
+- 라벨러 로컬 서버, 홀드 노트, 팀원 검토 화면
+- 노션: [홀드 힘 방향 라벨링 (외곽선 8방향 pull/push)](https://app.notion.com/p/409239a7dca7819db68bf013f631d761)
+
+| 파일 |
+| --- |
+| `scripts/hold_labeler.py` |
+| `tools/hold_notes.html` |
+| `tools/hold_reviewer.html` |
+| `tools/홀드라벨_검토.html` |
