@@ -59,3 +59,22 @@
 | --- |
 | `1027_작업정리.md` |
 | `작업폴더_README.md` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/exp1_01_EDA_표.png` | 실험 1 EDA: 벽·유형별 홀드 수 표 |
+| `figures/exp1_02_EDA.png` | 실험 1 EDA: 유형 분포 |
+| `figures/exp1_04_증강량.png` | 다른 각도 사진으로 늘어난 양 (홀드 하나당 몇 장) |
+| `figures/exp1_05_전파_신뢰도.png` | 옮긴 라벨의 신뢰도 (템플릿 매칭 NCC) |
+| `figures/exp1_06_유형별_크기.png` | 유형별 홀드 크기 (사진 대비, 로그) |
+| `figures/exp1_07_유형별_예시.png` | 유형별 잘라낸 홀드 예시 8개씩 |
+| `figures/exp1_08_다른각도_예시.png` | 같은 홀드를 다른 각도에서 본 증강 예시 |
+| `figures/exp1_09_전파_겹침.png` | 다른 각도 사진으로 옮긴 라벨 겹쳐 보기 |
+| `figures/exp1_10_결과_표.png` | 실험 1 결과 표 |
+| `figures/exp1_12_결과.png` | 실험 1 결과 그래프 |
+| `figures/propagate_check.jpg` | 정답 자동 전파 확인 |
+| `figures/propagate_check_hardest.jpg` | 전파가 가장 어려웠던 경우 |
+| `figures/propagate_split.jpg` | 여러 사진이 섞인 라벨 분리 |
+| `figures/force_demo_hold5.png` | 힘 방향 표시 시범 (홀드 5개) |
