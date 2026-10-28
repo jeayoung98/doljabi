@@ -18,3 +18,20 @@
 | `results/force8_white.json` |
 | `results/force8_보라홀드문제_기본.json` |
 | `results/force8_하얀색문제_기본.json` |
+
+## 외곽선 힘방향 단계 계수 방식 (보라홀드문제)
+
+- 지라: S15P31A203-230
+- 중력·유형·외곽선 층을 쌓아 단계별 계수를 매기는 방식
+
+| 파일 |
+| --- |
+| `scripts/force_dir/cfg_purple.py` |
+| `scripts/force_dir/cfg_purple_layers.py` |
+| `scripts/force_dir/layers_figures.py` |
+| `scripts/force_dir/layers_from_suggest.py` |
+| `scripts/force_dir/layers_report.py` |
+| `scripts/force_dir/outline_layers.py` |
+| `scripts/force_dir/outline_layers_template.html` |
+| `results/보라홀드문제_외곽선힘방향_단계계수_결과.json` |
+| `results/보라홀드문제_외곽선힘방향_단계계수_결과.md` |
