@@ -45,3 +45,19 @@
 | 파일 |
 | --- |
 | `labels/guide_force_direction_v1.md` |
+
+## 홀드 검출 총정리 Q&A와 그림
+
+- 지라: S15P31A203-209
+- 홀드 검출 모델·학습·검증 Q&A 페이지 원고와 그림 생성 코드
+- 노션: [홀드 검출 총정리 — 모델·학습·검증 Q&A](https://app.notion.com/p/40e239a7dca78112a060e5a2fc9b31f0)
+
+| 파일 |
+| --- |
+| `scripts/notion_qa_figs.py` |
+| `results/notion_qa/page.md` |
+| `results/notion_qa/fig1_data.png` |
+| `results/notion_qa/fig2_lr_loss.png` |
+| `results/notion_qa/fig3_results.png` |
+| `results/notion_qa/fig4_recall.png` |
+| `results/notion_qa/fig5_curve.png` |
