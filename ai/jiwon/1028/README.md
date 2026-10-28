@@ -35,3 +35,13 @@
 | `scripts/force_dir/outline_layers_template.html` |
 | `results/보라홀드문제_외곽선힘방향_단계계수_결과.json` |
 | `results/보라홀드문제_외곽선힘방향_단계계수_결과.md` |
+
+## 홀드 힘 방향 라벨 기준 v1 (작업 가이드)
+
+- 지라: S15P31A203-228
+- 힘 방향 라벨 작업 기준
+- 노션: [홀드 힘 방향 라벨 기준 v1 (작업 가이드)](https://app.notion.com/p/40e239a7dca78143ae2cc29d51a4da22)
+
+| 파일 |
+| --- |
+| `labels/guide_force_direction_v1.md` |
