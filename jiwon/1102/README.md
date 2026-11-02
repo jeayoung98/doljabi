@@ -38,3 +38,19 @@
 | `scripts/mesh3d/run_server.sh` |
 | `scripts/mesh3d/run_rest.sh` |
 | `scripts/mesh3d/run_video3.sh` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/bkred_wall_rotate.gif` | 검정·빨강 벽 첫 3D 회전 |
+| `figures/bkred_holds_final.png` | 영상 3D 에서 색으로 분리한 홀드 |
+| `figures/bkred_segment_overview.png` | 사진 분할 기반 홀드 분리 |
+| `figures/bkred_gif_check.png` | 사진 40장 3D 복원을 여러 각도에서 확인 |
+| `figures/colmap40_ortho.png` | 사진 40장 COLMAP 정면 정사영 |
+| `figures/video_ortho.png` | 영상 COLMAP 정면 정사영 |
+| `figures/reg_check.png` | 사진 모델 ↔ LiDAR 정합 확인 |
+| `figures/video_reg_check.png` | 영상 모델 ↔ LiDAR 정합 확인 |
+| `figures/polycam_front_height.png` | LiDAR(Polycam) 벽 정면 높이 |
+| `figures/polycam_local_relief.png` | LiDAR 국소 돌출 (홀드 후보) |
+| `figures/polycam_views.png` | LiDAR 모델 여러 시점 |
