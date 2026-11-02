@@ -17,3 +17,24 @@
 | `results/외부데이터_확인/makiai_wall_views.jpg` |
 | `results/외부데이터_확인/model_viewer.html` |
 | `results/외부데이터_확인/setrsoft_holds_sheet.jpg` |
+
+## 11/2 방문 암장 샘플 벽 3D 모델 추출 실험
+
+- 지라: S15P31A203-302
+- 홀드 자르기·분할·들어올리기, 벽 메시 뷰어, 서버 실행 스크립트
+
+| 파일 |
+| --- |
+| `scripts/mesh3d/hold_crops.py` |
+| `scripts/mesh3d/hold_segment.py` |
+| `scripts/mesh3d/hold_select.py` |
+| `scripts/mesh3d/hold_shape.py` |
+| `scripts/mesh3d/hold_lift.py` |
+| `scripts/mesh3d/embed_viewer.py` |
+| `scripts/mesh3d/make_viewer.py` |
+| `scripts/mesh3d/make_mesh_viewer.py` |
+| `scripts/mesh3d/wall3d.html` |
+| `scripts/mesh3d/wall3d_mesh.html` |
+| `scripts/mesh3d/run_server.sh` |
+| `scripts/mesh3d/run_rest.sh` |
+| `scripts/mesh3d/run_video3.sh` |
