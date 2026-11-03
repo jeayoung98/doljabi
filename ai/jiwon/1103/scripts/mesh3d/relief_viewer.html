@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벽 3D 돌출 보기</title>
+<style>
+  :root { --bg:#e9e8e4; --panel:#fbfbf9; --ink:#1e1e1c; --sub:#696862; --line:#d6d4ce; --acc:#c0532a; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, "Malgun Gothic", sans-serif; }
+  #wrap { display:flex; height:100%; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { display:block; }
+  #side { width:270px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:16px; margin:0; }
+  .sub { color:var(--sub); font-size:12.5px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0; display:grid; gap:6px; }
+  legend { font-size:12px; color:var(--sub); padding:0 4px; }
+  label { display:flex; align-items:center; gap:6px; }
+  select, input[type=range] { flex:1; }
+  .views { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .views button { font:inherit; font-size:12.5px; padding:4px 0; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  .views button:hover { background:#f1f0ec; }
+  #readout { font-variant-numeric:tabular-nums; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-height:44px; }
+  #readout b { font-size:18px; color:var(--acc); }
+  .bar { height:10px; border-radius:5px; background:linear-gradient(90deg,#3b4cc0,#8db0fe,#f3f0e8,#f4987a,#b40426); }
+  .ticks { display:flex; justify-content:space-between; font-size:11.5px; color:var(--sub); font-variant-numeric:tabular-nums; }
+  #hint { position:absolute; left:12px; bottom:10px; color:var(--sub); font-size:12px; background:#ffffffcc; padding:4px 8px; border-radius:6px; }
+  #marker { position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border:2px solid var(--acc); border-radius:50%; pointer-events:none; display:none; }
+  @media (max-width:700px) { #wrap { flex-direction:column; } #side { width:auto; height:48%; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><div id="marker"></div><div id="hint">드래그 회전(모든 방향) · 휠 확대 · 우클릭 드래그 이동 · 클릭하면 그 지점 돌출 표시</div></div>
+  <div id="side">
+    <div><h1 id="ttl"></h1><div class="sub" id="info"></div></div>
+    <fieldset><legend>보기</legend>
+      <div class="views">
+        <button data-v="front">정면</button><button data-v="left">왼쪽</button><button data-v="right">오른쪽</button>
+        <button data-v="top">위에서</button><button data-v="bottom">아래에서</button><button data-v="iso">비스듬히</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>격자 (벽 정면 기준 가로·세로)</legend>
+      <label><input type="checkbox" id="grid" checked> 격자 표시</label>
+      <label>간격 <select id="gstep"><option value="5">5 cm</option><option value="10" selected>10 cm</option><option value="20">20 cm</option><option value="50">50 cm</option></select></label>
+    </fieldset>
+    <fieldset><legend>돌출 (주변 벽면에서 튀어나온 거리)</legend>
+      <label><input type="checkbox" id="cont" checked> 등고선</label>
+      <label>간격 <select id="cstep"><option value="1">1 cm</option><option value="2" selected>2 cm</option><option value="5">5 cm</option></select></label>
+      <label><input type="checkbox" id="heat"> 돌출을 색으로</label>
+      <div id="legend" hidden><div class="bar"></div><div class="ticks"><span>0</span><span id="tmid"></span><span id="tmax"></span></div></div>
+    </fieldset>
+    <fieldset><legend>클릭한 지점</legend>
+      <div id="readout" class="sub">벽을 클릭하면 돌출(cm)과 위치가 나와요.</div>
+    </fieldset>
+    <div class="sub">단위 cm · 크기는 폴리캠 LiDAR 로 보정 (오차 약 ±10%). 굵은 등고선 = 10cm 마다.<br>사진에 안 찍힌 빈 곳은 주변 값으로 메운 표면이에요.</div>
+  </div>
+</div>
+<script>window.RELIEF = /*DATA*/null;</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const D = window.RELIEF;
+const dec = (s, T) => { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return new T(b.buffer); };
+const pos = dec(D.pos, Float32Array), idx = dec(D.idx, Uint32Array), prot = dec(D.prot, Float32Array);
+const [lo, hi] = D.bounds;
+document.getElementById("ttl").textContent = D.title;
+document.getElementById("info").textContent = `${((hi[0]-lo[0])/100).toFixed(1)} × ${((hi[1]-lo[1])/100).toFixed(1)} m · 삼각형 ${D.m.toLocaleString()}개`;
+const pmax = Math.max(10, Math.ceil(D.prot_p95 / 5) * 5);
+document.getElementById("tmid").textContent = pmax / 2 + " cm"; document.getElementById("tmax").textContent = pmax + " cm";
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+geo.setAttribute("prot", new THREE.BufferAttribute(prot, 1));
+geo.setIndex(new THREE.BufferAttribute(idx, 1));
+geo.computeVertexNormals(); geo.computeBoundingSphere();
+
+const U = { uGrid: { value: 10 }, uShowGrid: { value: 1 }, uCont: { value: 2 }, uShowCont: { value: 1 }, uHeat: { value: 0 }, uMax: { value: pmax },
+            uLight: { value: new THREE.Vector3(-0.45, 0.6, 0.66).normalize() } };
+const mat = new THREE.ShaderMaterial({
+  uniforms: U, side: THREE.DoubleSide, extensions: { derivatives: true },
+  vertexShader: `
+    attribute float prot; varying vec3 vP; varying vec3 vN; varying float vH;
+    void main(){ vP = position; vN = normalize(normal); vH = prot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform float uGrid, uShowGrid, uCont, uShowCont, uHeat, uMax; uniform vec3 uLight;
+    varying vec3 vP; varying vec3 vN; varying float vH;
+    float aaLine(float x, float w){ float f = abs(fract(x - 0.5) - 0.5) / max(fwidth(x), 1e-4); return 1.0 - clamp(f / w, 0.0, 1.0); }
+    vec3 heat(float t){ t = clamp(t,0.,1.);
+      vec3 a=vec3(.231,.298,.753), b=vec3(.553,.690,.996), c=vec3(.953,.941,.910), d=vec3(.957,.596,.478), e=vec3(.706,.016,.149);
+      return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.75?mix(c,d,(t-.5)/.25):mix(d,e,(t-.75)/.25); }
+    void main(){
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      float lam = 0.30 + 0.55 * max(dot(n, uLight), 0.0) + 0.15 * (0.5 + 0.5 * n.y);
+      vec3 base = vec3(0.80, 0.80, 0.78);
+      if (uHeat > 0.5) base = mix(base, heat(vH / uMax), 0.85);
+      vec3 col = base * lam;
+      if (uShowGrid > 0.5) { float g = max(aaLine(vP.x / uGrid, 1.0), aaLine(vP.y / uGrid, 1.0)); col = mix(col, vec3(0.16,0.18,0.22), 0.55 * g); }
+      if (uShowCont > 0.5 && vH > 0.3) {
+        float c = aaLine(vH / uCont, 1.0), big = aaLine(vH / 10.0, 1.6);
+        col = mix(col, vec3(0.75,0.30,0.12), max(0.7 * c, 0.95 * big)); }
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+const mesh = new THREE.Mesh(geo, mat);
+
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e8e4); scene.add(mesh);
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 20000);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.minPolarAngle = 0; ctl.maxPolarAngle = Math.PI;     // 위·아래 끝까지
+const ctr = new THREE.Vector3((lo[0]+hi[0])/2, (lo[1]+hi[1])/2, (lo[2]+hi[2])/2), R = geo.boundingSphere.radius * 2.3;
+const VIEWS = { front:[0,0,1], left:[-1,0,.25], right:[1,0,.25], top:[0,1,.35], bottom:[0,-1,.35], iso:[.65,.35,.75] };
+const go = k => { const d = new THREE.Vector3(...VIEWS[k]).normalize(); ctl.target.copy(ctr); cam.position.copy(ctr).addScaledVector(d, R); cam.up.set(0,1,0); };
+go("front");
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => go(b.dataset.v));
+const bind = (id, fn) => document.getElementById(id).addEventListener("change", e => fn(e.target));
+bind("grid", t => U.uShowGrid.value = t.checked ? 1 : 0);
+bind("gstep", t => U.uGrid.value = +t.value);
+bind("cont", t => U.uShowCont.value = t.checked ? 1 : 0);
+bind("cstep", t => U.uCont.value = +t.value);
+bind("heat", t => { U.uHeat.value = t.checked ? 1 : 0; document.getElementById("legend").hidden = !t.checked; });
+
+// 클릭한 지점의 돌출 읽기
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null, picked = null;
+renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam); const hit = ray.intersectObject(mesh)[0];
+  const out = document.getElementById("readout");
+  if (!hit) { out.textContent = "벽이 아닌 곳이에요."; picked = null; return; }
+  const f = hit.face, b = hit.barycoord || new THREE.Vector3(1/3,1/3,1/3);
+  const h = prot[f.a] * b.x + prot[f.b] * b.y + prot[f.c] * b.z;
+  picked = hit.point.clone();
+  out.innerHTML = `돌출 <b>${Math.max(0, h).toFixed(1)} cm</b><br><span class="sub">가로 ${hit.point.x.toFixed(0)} · 세로 ${hit.point.y.toFixed(0)} cm (벽 가운데 기준)</span>`;
+});
+const marker = document.getElementById("marker"), v = new THREE.Vector3();
+const resize = () => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+new ResizeObserver(resize).observe(view); resize();
+renderer.setAnimationLoop(() => {
+  ctl.update(); renderer.render(scene, cam);
+  if (picked) { v.copy(picked).project(cam); marker.style.display = v.z < 1 ? "block" : "none";
+    marker.style.left = (v.x * .5 + .5) * view.clientWidth + "px"; marker.style.top = (-v.y * .5 + .5) * view.clientHeight + "px"; }
+});
+</script>
+</body>
+</html>
