@@ -25,3 +25,19 @@
 | `scripts/mesh3d/make_poisson_gif.py` |
 | `scripts/mesh3d/blender_setup.py` |
 | `scripts/mesh3d/blender_setup_parts.py` |
+
+## 등반 영상 동작 분할·대표 동작 라벨링 도구
+
+- 지라: S15P31A203-310
+- 키프레임 라벨러 HTML, 구글 시트 연동(Apps Script), 로컬 서버·감시 스크립트, 실행 배치 파일
+- 노션: [다음 자세 추천 진행 방향 (흐름도)](https://app.notion.com/p/40e239a7dca7812492e4ed4760f73f8c)
+
+| 파일 |
+| --- |
+| `tools/doljabi_kf_labeler.html` |
+| `scripts/kf_sheet_Code.gs` |
+| `scripts/seq_labeler_server.py` |
+| `scripts/seq_watch.py` |
+| `tools/검수툴 열기.bat` |
+| `tools/대표동작 검수툴 열기(v2).bat` |
+| `tools/자동추출.bat` |
