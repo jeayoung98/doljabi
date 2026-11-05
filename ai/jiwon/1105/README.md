@@ -47,3 +47,17 @@
 | `results/run_log2.txt` |
 | `results/run_log_part1.txt` |
 | `results/run_log_combined.txt` |
+
+## 다음 동작 도착점의 홀드 위치 확인
+
+- 지라: S15P31A203-342
+- FreeClimbs YOLO 홀드 검출로 실제 도착점이 홀드 위인지, 홀드 3개 규칙 적중률 확인
+
+| 파일 |
+| --- |
+| `scripts/nm_holdcheck.py` |
+| `results/holdcheck.json` |
+| `results/holdcheck.csv` |
+| `results/run_log_hold.txt` |
+| `results/holdcheck_1_rh_홀드위.jpg` |
+| `results/holdcheck_3_lh_놓침.jpg` |
