@@ -15,3 +15,14 @@
 | `results/run_log_fetch.txt` |
 | `results/run_log_holdmap.txt` |
 | `results/run_log_holdmap2.txt` |
+
+## 홀드 후보 순위 모델
+
+- 지라: S15P31A203-342
+- 손발마다 갈 만한 홀드에 순위를 매기는 트리 모델 (손발을 알려주면 후보3 30%→50%)
+
+| 파일 |
+| --- |
+| `scripts/nm_holdrank.py` |
+| `results/holdrank.json` |
+| `results/run_log_holdrank.txt` |
