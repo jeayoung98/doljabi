@@ -72,3 +72,12 @@
 | `results/run_log_ctx_hist.txt` |
 | `results/fullpose_ctx_all.json` |
 | `results/run_log_ctx_all.txt` |
+
+## 동작 시퀀스 라벨러 최신판
+
+- 지라: S15P31A203-310
+- 동작 구간·접촉·끝점 라벨러 (검수툴 열기.bat 로 실행)
+
+| 파일 |
+| --- |
+| `tools/doljabi_seq_labeler.html` |
