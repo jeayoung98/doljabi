@@ -42,3 +42,15 @@
 | `results/run_log_fullpose3.txt` |
 | `results/run_log_fullpose4.txt` |
 | `results/run_log_holdcolor.txt` |
+
+## 팀원 스켈레톤(133점) 적용과 손발 방향 특징
+
+- 지라: S15P31A203-342
+- YOLO 대신 팀원 스켈레톤으로 관절·참고 위치, 손발 방향 추가 비교
+
+| 파일 |
+| --- |
+| `results/fullpose_skel.json` |
+| `results/fullpose_skel_dir.json` |
+| `results/run_log_fullpose_skel.txt` |
+| `results/run_log_fullpose_skel_dir.txt` |
