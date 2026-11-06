@@ -3,7 +3,7 @@
 import sys, itertools, collections, numpy as np, torch, torch.nn as nn
 sys.path.insert(0, '.')
 import train_seg as S, limb_model as L
-P = r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose'
+P = 'data/yolo_pose'
 vids = [v for v in S.load_all('data/labels_all.csv', P, pose='rtmw', rtmw_dir='data/rtmw_full') if v['auto']]
 for v in vids: v['segs'] = L.segments(v)
 C = [np.array(c, float) for c in itertools.product([0, 1], repeat=4) if any(c)]

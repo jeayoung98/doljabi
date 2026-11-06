@@ -10,7 +10,7 @@ import numpy as np, pandas as pd, cv2
 import next_move_holds as NH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-P = r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out'
+P = os.environ.get('DOLJ_OUT', os.path.join(HERE, 'data'))   # yolo_pose/, drive_cache/(영상) 가 있는 폴더
 ROT = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
 
 

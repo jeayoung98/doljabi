@@ -26,8 +26,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(HERE, 'out', 'next_move_color'))
     a = ap.parse_args()
     rows = N.load(os.path.join(HERE, 'data', 'labels_all.csv'), os.path.join(HERE, 'data', 'rtmw_full'),
-                  r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose')
-    nf = pd.read_csv(r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose/index.csv').set_index('video_id').frames
+                  os.path.join(HERE, 'data', 'yolo_pose'))
+    nf = pd.read_csv(os.path.join(HERE, 'data', 'yolo_pose', 'index.csv')).set_index('video_id').frames
     H, COL = {}, {}
     for v in {r['vid'] for r in rows}:
         H[v] = NH.load_holds(v, nf[v]); p = os.path.join(NH.SRV, v, 'hold_colors.json')

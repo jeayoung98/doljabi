@@ -16,7 +16,7 @@ from climbexp.contacts import label_contacts            # noqa: E402
 from climbexp.camera import applied_homographies        # noqa: E402
 from climbexp.geometry import warp_points               # noqa: E402
 
-POSE = r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose'
+POSE = os.path.join(HERE, 'data', 'yolo_pose')
 # climbexp LIMB_IDS 자리에 YOLO 점을 넣음: LH [15,19,17] RH [16,20,18] LF [29,31] RF [30,32]
 POINTS = {15: ('l_wrist', None, 0), 17: ('l_wrist', 'l_elbow', .2), 19: ('l_wrist', 'l_elbow', .35),
           16: ('r_wrist', None, 0), 18: ('r_wrist', 'r_elbow', .2), 20: ('r_wrist', 'r_elbow', .35),

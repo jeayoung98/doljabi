@@ -154,7 +154,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--labels', default=os.path.join(HERE, 'data', 'labels_all.csv'))
     ap.add_argument('--rtmw-dir', default=os.path.join(HERE, 'data', 'rtmw_full'))
-    ap.add_argument('--pose-dir', default=r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose')
+    ap.add_argument('--pose-dir', default=os.path.join(HERE, 'data', 'yolo_pose'))
     ap.add_argument('--cond', choices=['label', 'video'], default='label')
     ap.add_argument('--no-flip', action='store_true', help='좌우 뒤집기 증강 끄기')
     ap.add_argument('--out', default=os.path.join(HERE, 'out', 'next_move'))

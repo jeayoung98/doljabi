@@ -188,7 +188,7 @@ def cv(vids, seeds=(0,), n_train=None, hidden=0, folds=5, train_key='segs'):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--labels', default=os.path.join(HERE, 'data', 'labels_juha.csv'))
-    ap.add_argument('--pose-dir', default=r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose')
+    ap.add_argument('--pose-dir', default=os.path.join(HERE, 'data', 'yolo_pose'))
     ap.add_argument('--pose', choices=['yolo', 'rtmw'], default='yolo')
     ap.add_argument('--rtmw-ends', choices=['body', 'hand', 'foot', 'both'], default='body', help='RTMW 손발 끝: 손목·발목 / 손가락·발가락 중심')
     ap.add_argument('--rtmw-dir', default=os.path.join(HERE, 'data', 'rtmw_full'), help='RTMW 영상 전체 추출본 (seg/server/seg_rtmw.py)')

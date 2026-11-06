@@ -254,9 +254,9 @@ def cv(vids, dev, seeds=(0,), n_train=None, folds=5):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--labels', default=os.path.join(HERE, 'data', 'labels_juha.csv'))
-    ap.add_argument('--pose-dir', default=r'C:/Users/SSAFY/Downloads/돌잡이_검수툴/돌잡이_검수툴/out/yolo_pose')
+    ap.add_argument('--pose-dir', default=os.path.join(HERE, 'data', 'yolo_pose'))
     ap.add_argument('--pose', choices=['yolo', 'rtmw'], default='yolo')
-    ap.add_argument('--rtmw-dir', default=r'C:/Users/SSAFY/Downloads/pose_rtmw_v1/pose_rtmw_v1')
+    ap.add_argument('--rtmw-dir', default=os.path.join(HERE, 'data', 'rtmw_full'))
     ap.add_argument('--only-rtmw', action='store_true', help='RTMW가 있는 영상만 (포즈 비교를 같은 영상으로)')
     ap.add_argument('--use-auto', action='store_true', help='툴 자동 분할을 입력으로 같이 줌')
     ap.add_argument('--seeds', type=int, default=3)
