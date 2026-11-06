@@ -26,3 +26,19 @@
 | `scripts/nm_holdrank.py` |
 | `results/holdrank.json` |
 | `results/run_log_holdrank.txt` |
+
+## 전체 자세 후보 생성기 (홀드·벽·허공 접촉 + 확률)
+
+- 지라: S15P31A203-342
+- 조합 × 접촉 × 위치 후보와 확률, 벽·허공 자리 보장, 주변 홀드·문제 홀드 색 비교, 단계별 진단
+
+| 파일 |
+| --- |
+| `scripts/nm_fullpose.py` |
+| `scripts/nm_holdcolor.py` |
+| `results/fullpose.json` |
+| `results/run_log_fullpose.txt` |
+| `results/run_log_fullpose2.txt` |
+| `results/run_log_fullpose3.txt` |
+| `results/run_log_fullpose4.txt` |
+| `results/run_log_holdcolor.txt` |
