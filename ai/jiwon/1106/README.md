@@ -54,3 +54,21 @@
 | `results/fullpose_skel_dir.json` |
 | `results/run_log_fullpose_skel.txt` |
 | `results/run_log_fullpose_skel_dir.txt` |
+
+## A 장면 밖 맥락 특징 실험 (움직임·무게중심·접촉 이력)
+
+- 지라: S15P31A203-342
+- 직전 움직임 속도·시간, 무게중심과 지지점, 접촉 이력을 넣어 비교 (효과 없음)
+
+| 파일 |
+| --- |
+| `results/fullpose_ctx_base.json` |
+| `results/run_log_ctx_base.txt` |
+| `results/fullpose_ctx_mot.json` |
+| `results/run_log_ctx_mot.txt` |
+| `results/fullpose_ctx_com.json` |
+| `results/run_log_ctx_com.txt` |
+| `results/fullpose_ctx_hist.json` |
+| `results/run_log_ctx_hist.txt` |
+| `results/fullpose_ctx_all.json` |
+| `results/run_log_ctx_all.txt` |
