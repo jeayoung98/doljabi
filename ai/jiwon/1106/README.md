@@ -1,0 +1,17 @@
+# 11/06 홀드 순위·전체 자세 후보 생성기·맥락 실험
+
+> 이 폴더 스크립트는 `../1105/scripts`의 `nm_dataset`·`nm_experiments`·`nm_experiments2`를 import 합니다. 실행하려면 두 `scripts` 폴더를 한곳에 두세요.
+
+## 검토 영상 일괄 받기와 여러 장면 홀드 지도
+
+- 지라: S15P31A203-342
+- 드라이브에서 검토 영상 95개 받기, YOLO + Mask R-CNN 홀드를 ORB 호모그래피로 여러 장면 합침
+- 노션: [11.05 [다음자세 추천 실험 갈래들] (개인 노션, 하위 00~14)](https://app.notion.com/p/11-05-40f618022e3a80d0997be2eed528c938)
+
+| 파일 |
+| --- |
+| `scripts/nm_fetch_videos.py` |
+| `scripts/nm_holdmap.py` |
+| `results/run_log_fetch.txt` |
+| `results/run_log_holdmap.txt` |
+| `results/run_log_holdmap2.txt` |
