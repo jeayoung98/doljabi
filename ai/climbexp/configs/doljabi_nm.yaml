@@ -1,0 +1,75 @@
+paths:
+  project_root: ..  # Relative to this YAML, all other paths relative to this root.
+  output_dir: data/doljabi
+video:
+  stride: 1
+pose:
+  variant: heavy
+  model_path: null  # Defaults to models/pose_landmarker_<variant>.task
+  device: cpu  # MediaPipe Windows는 GPU delegate 미지원이므로 CPU 유지
+  num_poses: 1
+  detection_confidence: 0.5
+  presence_confidence: 0.5
+  tracking_confidence: 0.5
+  bbox_visibility: 0.3
+  bbox_padding_px: 20
+  track_min_iou: 0.05
+  track_max_gap_frames: 30
+  max_input_side: 1920  # 4K 프레임은 긴 변 1920으로 줄여 포즈 모델에 넣음(모델 내부는 ~256px). 1080p 이하는 그대로
+holds:
+  manual_path: null
+  weights: models/yolov8n-freeclimbs-detect-2.pt
+  device: '0'  # RTX 4050 (첫 번째 CUDA GPU)
+  half: true  # CUDA FP16 추론
+  empty_wall_image: null  # Must match rotated video dimensions and camera framing.
+  sample_frames: 30
+  confidence: 0.25
+  nms_iou: 0.7
+  merge_iou: 0.5
+  person_overlap_fraction: 0.1
+  min_support: 0.0
+  image_size: 2560  # 추천 모델의 학습/평가 입력 크기
+  classes: null
+  segmenter:  # YOLO 박스를 프롬프트로 SAM 외곽선을 따서 polygon_px를 채움
+    enabled: true
+    weights: models/mobile_sam.pt  # SAM2 사용 시 models/sam2.1_b.pt
+    device: '0'
+    half: false
+    chunk_size: 16  # 한 번에 넣는 박스 수. 메모리 부족 시 줄이기
+    max_occlusion: 0.0  # 사람 박스가 홀드 박스를 이 비율 이하로 가리는 프레임에서만 마스크 추출
+    min_area_fraction: 0.15  # 마스크 면적/박스 면적이 이보다 작으면 실패로 보고 박스 유지
+    epsilon_px: 1.5  # 외곽선 단순화 허용 오차
+camera:  # 처리하는 모든 프레임을 0번 프레임(기준)에 ORB/RANSAC 호모그래피로 정합
+  register_max_side: 1280  # 특징점은 긴 변 1280px 사본에서 찾음. 4K 원본 대비 약 3.5배 빠르고 홀드 위치 오차 p90 0.3px
+  shift_quantile: 0.9  # 판정은 프레임별 이동량의 이 분위수로 함(최댓값은 튀는 프레임 하나에 뒤집힘)
+  max_shift_px: 5.0  # 분위수 이동량이 이 이하면 static: 좌표를 그대로 둠
+  max_register_shift_fraction: 0.05  # 긴 변 대비 이 이하면 registered(좌표를 0번 프레임으로 정합), 넘으면 excluded(팬·줌)
+  orb_features: 2000
+  match_ratio: 0.75
+  min_matches: 12
+  min_inliers: 8
+  ransac_threshold_px: 3.0  # 원본 해상도 px
+  min_valid_fraction: 0.5
+qa:
+  fallback_fps: 30  # Encoder hint only when nominal FPS is absent; PTS remain authoritative.
+  visibility_threshold: 0.3
+  codec: libx264
+  pixel_format: yuv420p  # 일반 플레이어 호환. 홀수 크기는 짝수로 내림
+  crf: 23
+  preset: veryfast  # x264 인코딩 속도 우선
+  max_side: 1280  # QA 오버레이 긴 변 최대 px (확인용이라 원본 크기 불필요). null이면 원본 크기
+  line_width: 2
+  point_radius: 4
+  font_scale: 0.5
+  skeleton_bgr: [80, 220, 80]
+  holds_bgr: [0, 220, 255]
+  limbs_bgr: [255, 80, 255]
+  jitter_quantiles: [0.5, 0.9, 0.95, 0.99]
+  preview_frames: 3
+smoothing:
+  window: 5
+runtime:
+  seed: 0
+models:
+  download_url: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_{variant}/float16/1/pose_landmarker_{variant}.task
+  download_timeout_s: 120
