@@ -1,0 +1,35 @@
+{
+  "version": "2.0",
+  "updated": "2026-10-25",
+  "changelog": "2.0: 당김 방향 8 -> 4방향(guide_direction_v2.md). 대각선은 가장 가까운 주방향 하나로 변환(45° 동률은 D/U).",
+  "note": "김효정 schema.py 의 HoldType / PullDirection 과 이름을 동일하게 유지한다. 바꾸면 양쪽 동시 수정.",
+  "detection_classes": ["hold", "volume", "tape", "other"],
+  "hold_type": ["crimp", "jug", "pinch", "pocket", "sloper", "volume", "chip", "unknown"],
+  "hold_type_labels_ko": {"chip": "코딱지 (아주 작아서 크기 말고는 특징이 없는 홀드, 10/26 추가)"},
+  "hold_type_rules": {"guide": "labels/guide_holdtype_v3.md", "order": "Mask R-CNN volume -> 규칙 chip 을 먼저 제안, 사람이 모든 홀드를 확인·수정(최종 정답 = 사람 답)",
+                      "volume": "auto_volume (scripts/holdvol_maskrcnn.py, 모델 볼륨이 hold 면적의 50% 이상 덮음). 규칙은 10/26 제거", "chip": "rule_rel_area <= 0.3", "pinch": "규칙 없음(10/26 제거, 정밀도 0.11)", "script": "scripts/rule_preclass.py"},
+  "pull_direction": {
+    "encoding": "multi-label (usableDirections 배열). 비어 있으면 unknown",
+    "definition": "홀드 모양이 허용하는 당김 방향 전부(특정 동작에서 쓴 방향 아님). 화면 기준 좌우. dir_unknown 은 방향이 하나도 없을 때만 유효.",
+    "active": "values_4",
+    "values_8": ["D", "DL", "L", "UL", "U", "UR", "R", "DR"],
+    "values_4": ["D", "L", "U", "R"],
+    "sector": "당기는 방향이 정아래/정위 ±45° 이면 D/U, 그 밖이면 L/R. 정확히 45° 는 D/U.",
+    "map_8_to_4": {"D": "D", "DL": "D", "DR": "D", "L": "L", "R": "R", "U": "U", "UL": "U", "UR": "U"},
+    "fallback_rule": "v1.0 의 '대각선은 인접 두 방향 비트로 치환'(DL -> D+L)은 폐기. D+DL+DR 이 D+L+R(저그)로 뜻이 바뀌기 때문. map_8_to_4 를 쓴다."
+  },
+  "auto_attributes": {
+    "note": "사람 라벨 아님. scripts/auto_direction.py 가 hold 외곽선에서 계산. 학습 정답으로 쓰지 말 것",
+    "auto_dir8": {"values": ["D", "DL", "DR", "LR", "none"], "rule": "긴 축에 수직이면서 아래를 향하는 방향. |phi|<22.5 D, <=67.5 DL/DR, 그 이상 LR(좌우 미정). elong<1.5 none",
+                  "limits": "입술 쪽(위/아래, 좌/우)을 모름 -> U 계열 없음. 원근 보정 없음 -> 비스듬히 찍은 벽(G08 등)에서 LR 과다"},
+    "auto_elong": {"type": "float", "note": "긴 축/짧은 축"},
+    "auto_phi": {"type": "float", "note": "당김 방향 각도, 0=정아래, +=오른쪽(도)"},
+    "validation": "053 사람 라벨 110개: 8방향 적중 0.79 (전부 D 기준선 0.70). auto 가 DL/DR 이고 사람이 대각선 하나만 쓴 홀드 12/13 일치"
+  },
+  "attributes": {
+    "occluded": {"type": "bool", "default": false, "note": "보이는 부분만 박스, 가려짐 표시"},
+    "standable": {"type": "enum", "values": ["yes", "no", "unknown"], "default": "unknown", "note": "이번 실험에서 모델로 풀지 않음. 사용자 탭 전용"},
+    "verification": {"type": "enum", "values": ["auto", "human"], "default": "auto"}
+  },
+  "eval_split": {"rule": "벽(문제 G번호) 단위 분할. 평가 벽은 학습에 절대 포함하지 않는다", "eval_walls": ["G03", "G05", "G07"], "wall_ids_note": "G 번호는 클팍 강남 10/20 영상 기준 벽 묶음(data/raw/empty_walls_map.csv). 정재영 문제 번호와 무관"}
+}

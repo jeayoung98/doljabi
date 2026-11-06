@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벽 3D 표면</title>
+<style>
+  :root { --bg:#f4f4f2; --panel:#fff; --ink:#1d1d1f; --sub:#6b6b70; --line:#dedee2; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, "Malgun Gothic", sans-serif; }
+  #wrap { display:flex; height:100%; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { display:block; }
+  #side { width:260px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow:auto; box-sizing:border-box; }
+  h1 { font-size:17px; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:12.5px; margin-bottom:12px; }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:8px 0 12px; }
+  .seg button { flex:1; border:0; background:none; padding:6px 4px; cursor:pointer; font:inherit; color:var(--sub); }
+  .seg button.on { background:var(--ink); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:4px 3px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.h { cursor:pointer; } tr.h:hover { background:#f2f2f4; } tr.sel { background:#ffe9e9; }
+  .tag { display:inline-block; min-width:26px; padding:0 5px; border-radius:6px; color:#fff; font-weight:600; text-align:center; }
+  .lab { position:absolute; transform:translate(-50%,-50%); pointer-events:none; font:600 12px system-ui; color:#fff; padding:1px 5px; border-radius:6px; white-space:nowrap; }
+  #hint { position:absolute; left:12px; bottom:10px; color:var(--sub); font-size:12px; background:#ffffffcc; padding:4px 8px; border-radius:6px; }
+  @media (max-width:700px) { #wrap { flex-direction:column; } #side { width:auto; height:45%; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><div id="hint">드래그 회전 · 휠 확대 · 우클릭 드래그 이동</div></div>
+  <div id="side">
+    <h1>1102 암장 · 빨강/검정 벽</h1>
+    <div class="sub" id="info"></div>
+    <div class="seg" id="mode">
+      <button data-m="photo" class="on">사진 색</button>
+      <button data-m="hold">홀드 강조</button>
+      <button data-m="depth">튀어나온 높이</button>
+    </div>
+    <div class="row"><label><input id="labels" type="checkbox" checked> 홀드 번호 표시</label></div>
+    <div class="row"><label><input id="light" type="checkbox" checked> 그림자(입체감)</label></div>
+    <div class="row"><button id="front">정면으로</button><button id="side3">비스듬히</button></div>
+    <table><thead><tr><th>홀드</th><th>가로</th><th>세로</th><th>돌출</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="sub" style="margin-top:8px">단위 cm · 폴리캠 LiDAR 로 크기 보정 (오차 약 ±10%)<br>사진에 안 찍힌 빈 곳은 주변 색·높이로 채웠어요.</div>
+  </div>
+</div>
+<script>window.WALL = /*DATA*/null;</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const D = window.WALL, W = D.W, H = D.H;
+document.getElementById("info").textContent = `${(W*D.cell/100).toFixed(1)} × ${(H*D.cell/100).toFixed(1)} m · 빈 곳 ${D.filled_pct}% 채움 · 홀드 ${D.holds.length}개`;
+
+const loadImg = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = src; });
+const [dImg, cImg] = await Promise.all([loadImg(D.depth), loadImg(D.color)]);
+const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+const cx = cv.getContext("2d", { willReadFrequently: true });
+cx.drawImage(dImg, 0, 0); const dpx = cx.getImageData(0, 0, W, H).data;
+cx.clearRect(0, 0, W, H); cx.drawImage(cImg, 0, 0); const cpx = cx.getImageData(0, 0, W, H);
+
+// 표면: 칸마다 꼭짓점 하나, 네 칸이 모두 벽 영역이면 삼각형 두 개
+const N = W * H, pos = new Float32Array(N * 3), uv = new Float32Array(N * 2), inside = new Uint8Array(N), hl = new Uint8Array(N), zs = new Float32Array(N);
+for (let j = 0, p = 0; j < H; j++) for (let i = 0; i < W; i++, p++) {
+  const q = p * 4, z = ((dpx[q] << 8) | dpx[q + 1]) / 100 + D.zmin;
+  inside[p] = dpx[q + 3] > 127; hl[p] = dpx[q + 2]; zs[p] = z;
+  pos.set([D.x0 + (i + .5) * D.cell, D.y1 - (j + .5) * D.cell, z], p * 3);
+  uv.set([(i + .5) / W, 1 - (j + .5) / H], p * 2);
+}
+const tri = [];
+for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+  const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+  if (inside[a] && inside[b] && inside[c] && inside[d]) tri.push(a, c, b, b, c, d);
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+geo.setIndex(new THREE.BufferAttribute(new Uint32Array(tri), 1));
+geo.computeVertexNormals();
+
+function texFrom(px) { const t = new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d").putImageData(px, 0, 0); return c; })()); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const photoTex = texFrom(cpx);
+const holdPx = new ImageData(new Uint8ClampedArray(cpx.data), W, H), depthPx = new ImageData(W, H);
+let zlo = Infinity, zhi = -Infinity; for (let p = 0; p < N; p++) if (inside[p]) { zlo = Math.min(zlo, zs[p]); zhi = Math.max(zhi, zs[p]); }
+zlo = Math.max(zlo, -5); zhi = Math.min(zhi, 25);
+for (let p = 0; p < N; p++) {
+  const q = p * 4, h = hl[p];
+  if (h) { const red = D.holds[h - 1].color === "red"; holdPx.data.set(red ? [215, 40, 40] : [25, 25, 25], q); }
+  else for (let k = 0; k < 3; k++) holdPx.data[q + k] = 170 + cpx.data[q + k] * 0.3;
+  const t = Math.min(1, Math.max(0, (zs[p] - zlo) / (zhi - zlo)));
+  depthPx.data.set([255 * t, 255 * (0.25 + 0.5 * Math.sin(Math.PI * t)), 255 * (1 - t), 255], q);
+}
+const tex = { photo: photoTex, hold: texFrom(holdPx), depth: texFrom(depthPx) };
+
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f4f2);
+const cam = new THREE.PerspectiveCamera(45, 1, 1, 5000);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+const lit = new THREE.MeshStandardMaterial({ map: photoTex, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+const flat = new THREE.MeshBasicMaterial({ map: photoTex, side: THREE.DoubleSide });
+const mesh = new THREE.Mesh(geo, lit); scene.add(mesh);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-150, 250, 300); scene.add(sun);
+
+const ctr = new THREE.Vector3(D.x0 + W * D.cell / 2, D.y1 - H * D.cell / 2, 0), span = Math.max(W, H) * D.cell;
+const goFront = () => { ctl.target.copy(ctr); cam.position.set(ctr.x, ctr.y, span * 1.1); };
+const goSide = () => { ctl.target.copy(ctr); cam.position.set(ctr.x + span * 0.7, ctr.y - span * 0.2, span * 0.8); };
+goFront();
+
+const labels = D.holds.map(h => { const d = document.createElement("div"); d.className = "lab"; d.textContent = h.id; d.style.background = h.color === "red" ? "#c62828" : "#222"; view.appendChild(d); return d; });
+const tb = document.getElementById("tb");
+D.holds.forEach(h => {
+  const tr = document.createElement("tr"); tr.className = "h"; const f = v => v == null ? "–" : Math.round(v);
+  tr.innerHTML = `<td><span class="tag" style="background:${h.color === "red" ? "#c62828" : "#222"}">${h.id}</span></td><td>${f(h.width_cm)}</td><td>${f(h.height_cm)}</td><td>${h.protrusion_cm ?? "–"}</td>`;
+  tr.onclick = () => { document.querySelectorAll("tr.sel").forEach(x => x.classList.remove("sel")); tr.classList.add("sel");
+    const c = new THREE.Vector3(...h.center); ctl.target.copy(c); cam.position.set(c.x + 35, c.y + 10, c.z + 70); };
+  tb.appendChild(tr);
+});
+let mode = "photo";
+const apply = () => { const m = document.getElementById("light").checked ? lit : flat; m.map = tex[mode]; m.needsUpdate = true; mesh.material = m; };
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); mode = b.dataset.m; apply(); });
+document.getElementById("light").onchange = apply;
+document.getElementById("front").onclick = goFront; document.getElementById("side3").onclick = goSide;
+
+const resize = () => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+new ResizeObserver(resize).observe(view); resize();
+const v = new THREE.Vector3(), lb = document.getElementById("labels");
+renderer.setAnimationLoop(() => {
+  ctl.update(); renderer.render(scene, cam);
+  const w = view.clientWidth, h = view.clientHeight;
+  D.holds.forEach((hd, k) => { v.set(...hd.center).project(cam); const on = lb.checked && v.z < 1;
+    labels[k].style.display = on ? "" : "none"; if (on) { labels[k].style.left = (v.x * .5 + .5) * w + "px"; labels[k].style.top = (-v.y * .5 + .5) * h + "px"; } });
+});
+</script>
+</body>
+</html>
