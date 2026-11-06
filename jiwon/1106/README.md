@@ -81,3 +81,12 @@
 | 파일 |
 | --- |
 | `tools/doljabi_seq_labeler.html` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/compare_1_texture.jpg` | LiDAR vs 사진+영상 3D: 색 입힌 모습 |
+| `figures/compare_2_shape_only.jpg` | LiDAR vs 사진+영상 3D: 모양만 |
+| `figures/compare_3_hold_parts.jpg` | LiDAR vs 사진+영상 3D: 홀드 부품 |
+| `viewers/compare_lidar_vs_photo.html` | 위 비교 정리 페이지 |
