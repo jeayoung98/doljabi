@@ -32,6 +32,7 @@ import torch
 
 from climbexp.config import ROOT, load_config
 from nextmove_baselines import N_FOLDS, folds_by_group, knn
+from nextmove_dataset import LIMBS
 from nextmove_holdmodel import fit, pack, scores_of, training_set
 
 
@@ -47,6 +48,75 @@ def limb_features(d: dict, samples) -> tuple[np.ndarray, np.ndarray]:
                           (pos[:, -1, :4] - pos[:, -2, :4]), d["contact"][samples][..., None], status], -1)
     return np.concatenate([np.broadcast_to(np.eye(4), (len(rel), 4, 4)), own,
                            np.broadcast_to(body[:, None], (len(rel), 4, body.shape[1]))], -1).astype(np.float32), body
+
+
+MIRROR = [1, 0, 3, 2]  # LH<->RH, LF<->RF
+ROUTE_LAB, REACH = 20.0, 0.6  # Lab distance for "same route colour", statures for "within reach"
+
+
+def limb_hold_features(d: dict, samples, holds: dict, lab: dict) -> np.ndarray:
+    """(n, 4, 4) per limb from the holds around its end (fixed rules, nothing learned, so no fold leakage):
+    distance to the nearest hold above (its own hold excluded), distance to the nearest hold above with the route
+    colour (Lab within ROUTE_LAB of a hold a hand is on), how many such holds lie within REACH, and the height gain
+    to the nearest one. Distances in statures, capped at 1."""
+    now = int(d["n_past"])
+    out = np.zeros((len(samples), 4, 4), np.float32)
+    for r, i in enumerate(samples):
+        v = str(d["video"][i])
+        ids = list(holds[v])
+        H = np.array([holds[v][h][:2] for h in ids]) * [1, -1]  # y up
+        col = lab.get(v, {})
+        held = [str(h) for h in d["hold_now"][i][:2] if str(h) in col]
+        route = np.array([bool(held) and h in col and min(np.linalg.norm(np.subtract(col[h], col[g])) for g in held) < ROUTE_LAB
+                          for h in ids])
+        for l in range(4):
+            e = d["pos"][i, now, l] * [1, -1]
+            if not np.isfinite(e).all():
+                continue
+            rel = H - e
+            dist = np.linalg.norm(rel, axis=1)
+            up = (rel[:, 1] > 0) & (np.array(ids) != str(d["hold_now"][i][l]))
+            ru = up & route
+            k = int(np.argmin(np.where(ru, dist, np.inf))) if ru.any() else -1
+            out[r, l] = [min(dist[up].min(), 1.0) if up.any() else 1.0, min(dist[k], 1.0) if k >= 0 else 1.0,
+                         float((ru & (dist < REACH)).sum()), rel[k, 1] if k >= 0 else 0.0]
+    return out
+
+
+def history_features(d: dict, samples, bundles: Path) -> np.ndarray:
+    """(n, 4, 3) per limb from the contact moves before t (experiments/contacts/moves.csv, regrips dropped):
+    log(1 + s since it last landed), log(1 + s since it last left a hold) (10 s if never), whether it made the last
+    move. Climbers alternate limbs, so who moved last and who has waited longest are candidate cues."""
+    moves = {}
+    for v in {str(d["video"][i]) for i in samples}:
+        try:
+            m = pd.read_csv(bundles / v / "experiments/contacts/moves.csv")
+            moves[v] = m[~m.same_hold.astype(bool)]
+        except (FileNotFoundError, pd.errors.EmptyDataError):
+            moves[v] = pd.DataFrame(columns=["limb", "release_ms", "contact_ms"])
+    out = np.zeros((len(samples), 4, 3), np.float32)
+    for r, i in enumerate(samples):
+        m, t = moves[str(d["video"][i])], float(d["t_ms"][i])
+        landed = m[m.contact_ms <= t]
+        last = landed.sort_values("contact_ms").limb.iloc[-1] if len(landed) else None
+        for l, name in enumerate(LIMBS):
+            land = landed.contact_ms[landed.limb == name]
+            left = m.release_ms[(m.limb == name) & (m.release_ms <= t)]
+            out[r, l] = [np.log1p(min((t - land.max()) / 1000, 10) if len(land) else 10),
+                         np.log1p(min((t - left.max()) / 1000, 10) if len(left) else 10), float(last == name)]
+    return out
+
+
+def mirror_limb_rows(x: np.ndarray) -> np.ndarray:
+    """The limb_features rows (+ mirror-invariant columns after the first 50) of the left-right mirrored scene:
+    rows and one-hots swap LH<->RH and LF<->RF, x offsets change sign, the body block swaps its points."""
+    m = x[:, MIRROR].copy()
+    m[..., :4] = m[..., MIRROR]
+    m[..., [4, 6, 8, 10]] *= -1  # own offsets from the CM (3 steps) and velocity, x
+    body = m[..., 16:46].reshape(*m.shape[:2], 3, 5, 2)[..., [*MIRROR, 4], :] * [-1, 1]
+    m[..., 16:46] = body.reshape(*m.shape[:2], 30)
+    m[..., 46:50] = m[..., 46:50][..., MIRROR]
+    return m
 
 
 def body_features(bd: dict, samples) -> np.ndarray:
@@ -100,6 +170,9 @@ def main() -> None:
                     help="append past-motion columns to both parts: wall-frame velocities, or those plus the anchored CM velocity")
     ap.add_argument("--body", action="store_true",
                     help="append whole-body columns to both parts and a gaze cosine to every hold candidate")
+    ap.add_argument("--limb-holds", action="store_true", help="limb scorer also sees the holds around each limb")
+    ap.add_argument("--history", action="store_true", help="limb scorer also sees which limb moved last and when")
+    ap.add_argument("--mirror", action="store_true", help="train the limb scorer on left-right mirrored copies too")
     ap.add_argument("--save-top", type=int, default=0,
                     help="write the first seed's out-of-fold top-k (limb, hold) pairs per sample to factor_top.csv")
     a = ap.parse_args()
@@ -129,6 +202,13 @@ def main() -> None:
     blocks = list(zip(x, m))
     x_true, m_true = x[limb, np.arange(len(limb))], m[limb, np.arange(len(limb))]
     xl, X_state = limb_features(d, samples)
+    if a.limb_holds:
+        all_lab = json.loads((root / "hold_lab.json").read_text(encoding="utf-8")) if (root / "hold_lab.json").exists() else {}
+        xl = np.concatenate([xl, limb_hold_features(d, samples, holds, all_lab)], -1)
+    if a.history:
+        xl = np.concatenate([xl, history_features(d, samples, root.parent)], -1)
+    assert not (a.mirror and extra is not None), "--mirror does not mirror the motion/body columns"
+    xlm = torch.from_numpy(mirror_limb_rows(xl)).to(device) if a.mirror else None
     xl = torch.from_numpy(xl if extra is None else np.concatenate([xl, extra], -1)).to(device)
     ml = torch.ones(xl.shape[:2], dtype=torch.bool, device=device)
 
@@ -145,8 +225,15 @@ def main() -> None:
             tr, te = np.where(fold != f)[0], np.where(fold == f)[0]
             for r, keep in regimes.items():  # limb parts trained and tested inside the regime
                 rtr, rte = tr[keep[tr]], te[keep[te]]
-                z = standardise(xl, ml, rtr)
-                model = fit(z[rtr], ml[rtr], t_limb[rtr], False, a.epochs, seed)
+                if xlm is None:
+                    z = standardise(xl, ml, rtr)
+                    model = fit(z[rtr], ml[rtr], t_limb[rtr], False, a.epochs, seed)
+                else:  # mirrored copies of the training rows, labels swapped LH<->RH, LF<->RF
+                    both, n = np.r_[rtr, rtr + len(xl)], len(xl)
+                    za = standardise(torch.cat([xl, xlm]), torch.cat([ml, ml]), both)
+                    t_m = torch.tensor(MIRROR, device=device)[t_limb[rtr]]
+                    model = fit(za[both], torch.cat([ml, ml])[both], torch.cat([t_limb[rtr], t_m]), False, a.epochs, seed)
+                    z = za[:n]
                 with torch.no_grad():
                     logp_limb[r][rte] = scores_of(model, z[rte], ml[rte]).log_softmax(1).cpu().numpy()
                 majority[r][rte] = np.bincount(limb[rtr], minlength=4).argmax()
@@ -197,7 +284,10 @@ def main() -> None:
             pd.DataFrame(top, columns=["sample", "rank", "limb", "hold", "logp"]).to_csv(root / "factor_top.csv", index=False)
         print({k: round(v * 100, 1) if "nll" not in k and k != "seed" and not k.startswith("n_") else round(v, 3) for k, v in row.items()}, flush=True)
     t = pd.DataFrame(rows)
-    t.to_csv(root / f"factor_summary{'_colour' if a.colour else ''}{'_keepown' if a.keep_own else ''}{'' if a.motion == 'none' else '_motion-' + a.motion}{'_body' if a.body else ''}.csv", index=False)
+    tag = (("_colour" if a.colour else "") + ("_keepown" if a.keep_own else "") + ("" if a.motion == "none" else "_motion-" + a.motion)
+           + ("_body" if a.body else "") + ("_limbholds" if a.limb_holds else "") + ("_history" if a.history else "")
+           + ("_mirror" if a.mirror else ""))
+    t.to_csv(root / f"factor_summary{tag}.csv", index=False)
     print(t.drop(columns="seed").agg(["mean", "std"]).T.round(3).to_string())
 
 

@@ -58,7 +58,9 @@ def interval_pose(sk: pd.DataFrame, f0: int, f1: int, stature: float) -> np.ndar
     return out
 
 
-def video_pairs(bundle: Path, stature: float, span: tuple[float, float]) -> list[dict]:
+def video_pairs(bundle: Path, stature: float, span: tuple[float, float], with_gap: bool = False) -> list[dict]:
+    """with_gap adds "gap": the joints (same frame as cur) at every frame strictly between the two intervals, NaN
+    where not seen (visibility < 0.5), and "gap_ms"."""
     limbs = pd.read_parquet(bundle / "limbs.parquet")
     iv = find_static_intervals(limbs, stature, speed_threshold=SPEED, min_duration_ms=MIN_MS)
     mid = (iv.start_ms + iv.end_ms) / 2
@@ -67,6 +69,10 @@ def video_pairs(bundle: Path, stature: float, span: tuple[float, float]) -> list
         return []
     sk = pd.read_parquet(bundle / "skeleton.parquet", columns=["frame_idx", "landmark_id", "x_px", "y_px", "visibility"])
     poses = [interval_pose(sk, r.start_frame, r.end_frame, stature) for r in iv.itertuples()]
+    if with_gap:
+        seen = sk[(sk.visibility >= 0.5) & sk.landmark_id.isin(JOINTS)]
+        frames = np.full((int(max(sk.frame_idx.max(), iv.start_frame.max())) + 1, len(JOINTS), 2), np.nan)
+        frames[seen.frame_idx.to_numpy(int), [J[k] for k in seen.landmark_id]] = np.c_[seen.x_px, -seen.y_px] / stature
     out = []
     for a, b in zip(range(len(iv) - 1), range(1, len(iv))):
         if (iv.start_ms[b] - iv.end_ms[a]) / 1000 > GAP_S:
@@ -77,6 +83,10 @@ def video_pairs(bundle: Path, stature: float, span: tuple[float, float]) -> list
             continue
         out.append(dict(video=bundle.name, end_ms=float(iv.end_ms[a]), cur=cur - pelvis, nxt=nxt - pelvis,
                         pelvis=pelvis, stature=stature))
+        if with_gap:
+            f0, f1 = int(iv.end_frame[a]), int(iv.start_frame[b])
+            out[-1] |= {"gap": frames[f0 + 1:f1] - pelvis,
+                        "gap_ms": float(iv.start_ms[b] - iv.end_ms[a])}
     return out
 
 

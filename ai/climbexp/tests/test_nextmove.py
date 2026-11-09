@@ -175,3 +175,58 @@ def test_knn_and_rank():
     train = np.array([[0.0], [1.0], [5.0]])
     assert sorted(knn(train, np.array([[0.9]]), 2)[0]) == [0, 1]
     assert rank_of(np.zeros(2), {"a": [3, 0], "b": [1, 0], "c": [2, 0]}, "c") == 2
+
+
+def test_mirror_limb_rows():
+    from nextmove_factor import limb_features, mirror_limb_rows
+    rng = np.random.default_rng(0)
+    pos = rng.normal(size=(2, 3, 5, 2))
+    d = {"n_past": 2, "pos": pos, "contact": rng.random((2, 4)), "hold_now": np.array([["a", "none", "b", "unknown"]] * 2)}
+    flip = pos[:, :, [1, 0, 3, 2, 4]] * [-1, 1]  # the same scene seen in a mirror, limbs renamed
+    md = d | {"pos": flip, "contact": d["contact"][:, [1, 0, 3, 2]], "hold_now": d["hold_now"][:, [1, 0, 3, 2]]}
+    x = limb_features(d, [0, 1])[0]
+    assert np.allclose(mirror_limb_rows(x), limb_features(md, [0, 1])[0])
+    assert np.allclose(mirror_limb_rows(mirror_limb_rows(x)), x)
+
+
+def test_nexttraj_swap():
+    from nexttraj import SWAP, mirror
+    from nextpose import JOINTS
+    pair = {11: 12, 13: 14, 15: 16, 23: 24, 25: 26, 27: 28, 31: 32}
+    pair |= {b: a for a, b in pair.items()} | {0: 0}
+    assert [JOINTS[i] for i in SWAP] == [pair[j] for j in JOINTS]
+    P = np.random.default_rng(0).normal(size=(3, len(JOINTS), 2))
+    assert np.allclose(mirror(mirror(P)), P)
+
+
+def test_nexttraj_active_window():
+    from nexttraj import active_window, resample
+    from nextpose import END, JOINTS
+    J = len(JOINTS)
+    cur, nxt = np.zeros((J, 2)), np.zeros((J, 2))
+    e = END[0]
+    nxt[e] = [0, 0.5]
+    G = np.zeros((20, J, 2))
+    G[8:, e, 1] = np.linspace(0, 0.5, 6).tolist() + [0.5] * 6  # waits 8 frames, moves over 6, rests 6
+    s, t = active_window(G, cur, nxt, e)
+    assert 8 <= s <= 9 and 12 <= t <= 13
+    assert np.allclose(resample(np.arange(9.0)[:, None, None], np.array([0.1, 0.5, 0.9]))[:, 0, 0], [0, 4, 8])
+
+
+def test_same_colour():
+    import cv2
+    from route_plan import same_colour
+    lab = lambda bgr: cv2.cvtColor(np.uint8([[bgr]]), cv2.COLOR_BGR2LAB)[0, 0].astype(float)
+    assert same_colour(lab([180, 60, 230]), lab([90, 30, 115]))  # pink, lit and in shade
+    assert not same_colour(lab([40, 40, 220]), lab([40, 200, 40]))  # red vs green
+    assert not same_colour(lab([20, 20, 20]), lab([235, 235, 235]))  # black vs white
+    assert same_colour(lab([30, 30, 30]), lab([60, 60, 60]))  # black, chalked
+    assert not same_colour(lab([40, 40, 220]), lab([128, 128, 128]))  # red vs grey
+
+
+def test_layered_dp():
+    from route_plan import layered
+    # chain a-b-c-top on one hand: the 3-move plan exists, a 1-move jump only via a dear edge
+    edges = {("a", "x"): [(1.0, ("b", "x")), (10.0, ("T", "x"))], ("b", "x"): [(1.0, ("c", "x"))], ("c", "x"): [(1.0, ("T", "x"))]}
+    best = layered(("a", "x"), "T", lambda s: edges.get(s, []), 5)
+    assert set(best) == {1, 3} and [s[0] for s in best[3]] == ["a", "b", "c", "T"] and len(best[1]) == 2
