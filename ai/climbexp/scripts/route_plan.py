@@ -25,7 +25,8 @@ Planners:
               cannot fill n by going back and forth. dp-model: cost -log p as model; dp-dist: cost = hand travel.
               @obs: n = observed holds + 1 (each new hold needs a move, the top one more; a lower bound since contacts
               are often unknown), the fair comparison of plan quality; @pred: n = height from the start holds to the
-              top / the training moves' median height gain, what a user would get
+              top / the training moves' median height gain; @norm: the n with the lowest cost per move
+              (cost / n ** LEN_ALPHA, length normalisation as in beam search), needing nothing but the model
 The start is the first two-hand stance held for TOP_MIN_FRAMES frames; the observed holds are those a hand stays on
 for TOP_MIN_FRAMES frames (--segments: both only inside the labelled 'move' and 'top' segments). Hand contacts are unknown much of the time, so observed holds are an incomplete answer:
 recall (observed holds the plan uses) is the main score, precision (planned holds observed) a lower bound; the
@@ -48,10 +49,10 @@ import torch
 from climbexp.config import ROOT, load_config
 from nextmove_baselines import N_FOLDS, folds_by_group
 from nextmove_factor import ROUTE_LAB
-from nextmove_goal import TOP_MIN_FRAMES, features, hand_samples, read_labels, stance_features
+from nextmove_goal import TOP_MIN_FRAMES, features, hand_samples, read_labels, same_colour, stance_features
 from nextmove_holdmodel import fit, pack, scores_of
 
-MAX_STEPS, N_MAX, DOWN_TOL = 40, 20, 0.05
+MAX_STEPS, N_MAX, DOWN_TOL, LEN_ALPHA = 40, 20, 0.05, 1.0
 
 
 def video_stances(bundle: Path, hv: dict, segments: np.ndarray | None = None) -> tuple[tuple | None, set]:
@@ -72,24 +73,6 @@ def video_stances(bundle: Path, hv: dict, segments: np.ndarray | None = None) ->
             start = tuple(g.iloc[0].split("|")); break
     n = c[c.h.isin(list(hv))].groupby("h").frame_idx.nunique()
     return start, set(n[n >= TOP_MIN_FRAMES].index)
-
-
-CHROMA_MIN, HUE_MAX, L_MAX = 12.0, 20.0, 25.0
-
-
-def cielab(c) -> np.ndarray:
-    """OpenCV 8-bit Lab -> CIELab."""
-    return np.array([c[0] * 100 / 255, c[1] - 128, c[2] - 128], float)
-
-
-def same_colour(c1, c2) -> bool:
-    """Hue rule (module doc) on two 8-bit Lab colours."""
-    a, b = cielab(c1), cielab(c2)
-    ca, cb = np.hypot(*a[1:]), np.hypot(*b[1:])
-    if ca >= CHROMA_MIN and cb >= CHROMA_MIN:
-        d = np.degrees(np.arctan2(a[2], a[1]) - np.arctan2(b[2], b[1]))
-        return abs((d + 180) % 360 - 180) <= HUE_MAX
-    return ca < CHROMA_MIN and cb < CHROMA_MIN and abs(a[0] - b[0]) <= L_MAX
 
 
 def route_holds(hv: dict, col: dict, start: tuple, top: str, rule: str = "hue") -> list:
@@ -123,8 +106,8 @@ def dijkstra(start: tuple, top: str, moves) -> list | None:
 
 
 def layered(start: tuple, top: str, moves, n_max: int) -> dict:
-    """n -> the cheapest state path with exactly n moves that reaches top at its last move (states holding top end
-    a path), for every n <= n_max that has one."""
+    """n -> (cost, the cheapest state path with exactly n moves that reaches top at its last move), states holding
+    top ending a path, for every n <= n_max that has one."""
     layer, hist, best = {start: (0.0, None)}, [{start: (0.0, None)}], {}
     for n in range(1, n_max + 1):
         nxt = {}
@@ -141,9 +124,10 @@ def layered(start: tuple, top: str, moves, n_max: int) -> dict:
         ends = [s for s in nxt if top in s]
         if ends:
             path = [min(ends, key=lambda s: nxt[s][0])]
+            cost = nxt[path[0]][0]
             for k in range(n, 0, -1):
                 path.append(hist[k][path[-1]][1])
-            best[n] = path[::-1]
+            best[n] = (cost, path[::-1])
     return best
 
 
@@ -157,6 +141,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--reach-q", type=float, default=0.95)
     ap.add_argument("--colour-rule", choices=["hue", "lab8"], default="hue")
+    ap.add_argument("--feat-colour", choices=["cielab", "lab8"], default="cielab", help="the step model's colour columns")
     a = ap.parse_args()
     out_dir = Path(load_config(a.config)["paths"]["output_dir"])
     labels = read_labels(a.labels)
@@ -167,7 +152,7 @@ def main() -> None:
     for r, i in enumerate(samples):
         rows, ids_all = [], []
         for h in (0, 1):
-            ids, f = features(d, i, h, holds, lab, None, None)
+            ids, f = features(d, i, h, holds, lab, None, None, a.feat_colour)
             rows.append(f); ids_all += [(h, k) for k in ids]
         feats.append(np.concatenate(rows)); targets.append(ids_all.index((hand[r], str(d["move_to"][i]))))
     x, m = pack(feats, "cpu")
@@ -214,7 +199,7 @@ def main() -> None:
             def logp(s):  # (hand, hold) -> log p over the state's route moves, and log p(hold | hand)
                 if s not in cache:
                     ids = [[k for k in route if k != s[h]] for h in (0, 1)]
-                    fs = [stance_features(hv, col, s[h], s[1 - h], h, ids[h]) for h in (0, 1)]
+                    fs = [stance_features(hv, col, s[h], s[1 - h], h, ids[h], None, a.feat_colour) for h in (0, 1)]
                     z = (torch.from_numpy(np.concatenate(fs)) - mu) / sd
                     with torch.no_grad():
                         sc = scores_of(model, z[None], torch.ones(1, len(z), dtype=torch.bool))[0]
@@ -266,8 +251,11 @@ def main() -> None:
                                                       if up(s, h, k)], N_MAX)
             dp_dist = layered(start, top, lambda s: [(dist(k, s[h]), new(s, h, k)) for h in (0, 1) for k in route
                                                      if k != s[h] and up(s, h, k)], N_MAX)
-            paths |= {"dp-model@obs": dp_model.get(n_obs), "dp-model@pred": dp_model.get(n_pred), "dp-dist@obs": dp_dist.get(n_obs)}
-            row = {"video": v, "fold": f, "n_route": len(route), "n_seen": len(target), "n_obs": n_obs, "n_pred": n_pred,
+            n_norm = min(dp_model, key=lambda n: dp_model[n][0] / n ** LEN_ALPHA) if dp_model else None
+            pick = lambda dp, n: dp[n][1] if n in dp else None
+            paths |= {"dp-model@obs": pick(dp_model, n_obs), "dp-model@pred": pick(dp_model, n_pred), "dp-dist@obs": pick(dp_dist, n_obs),
+                      "dp-model@norm": pick(dp_model, n_norm)}
+            row = {"video": v, "fold": f, "n_route": len(route), "n_seen": len(target), "n_obs": n_obs, "n_pred": n_pred, "n_norm": n_norm,
                    "filter_recall": len(target & set(route)) / len(target)}
             for name, p in paths.items():
                 used = {k for st in p for k in st} - set(start) - {top} if p else set()
@@ -277,16 +265,17 @@ def main() -> None:
             rows.append(row)
         print(f"fold {f} done", flush=True)
     t = pd.DataFrame(rows)
-    t.to_csv(out_dir / f"_nextmove/route_plan_q{a.reach_q:g}_{a.colour_rule}{'_seg' if a.segments else ''}.csv", index=False)
+    t.to_csv(out_dir / f"_nextmove/route_plan_q{a.reach_q:g}_{a.colour_rule}{'_seg' if a.segments else ''}_{a.feat_colour}_s{a.seed}.csv", index=False)
     print(f"reach (quantile {a.reach_q:g} of training moves, statures): from the moving hand {reach[0]:.2f}, from the other hand {reach[1]:.2f}")
     print(f"{len(t)} videos; route holds median {t.n_route.median():.0f}, observed holds (start excluded) median {t.n_seen.median():.0f}; "
           f"colour filter keeps {t.filter_recall.mean():.0%} of the observed holds")
     print(pd.DataFrame({n: {"reached top": t[f"{n}_ok"].mean(), "recall": t[f"{n}_recall"].mean(),
                             "precision": t[f"{n}_precision"].mean(), "moves (median)": t[f"{n}_moves"].median()}
                         for n in ("model", "model+low", "fewest", "model-greedy", "greedy", "dp-model@obs", "dp-dist@obs",
-                                  "dp-model@pred")}).T.round(3).to_string())
-    print(f"moves: observed lower bound median {t.n_obs.median():.0f}, predicted from height median {t.n_pred.median():.0f}, "
-          f"Spearman {t[['n_obs', 'n_pred']].corr('spearman').iloc[0, 1]:.2f}")
+                                  "dp-model@pred", "dp-model@norm")}).T.round(3).to_string())
+    sp = t[["n_obs", "n_pred", "n_norm"]].corr("spearman").n_obs
+    print(f"moves: observed lower bound median {t.n_obs.median():.0f}; from height median {t.n_pred.median():.0f} (Spearman with "
+          f"observed {sp.n_pred:.2f}); per-move cost median {t.n_norm.median():.0f} (Spearman {sp.n_norm:.2f})")
 
 
 if __name__ == "__main__":

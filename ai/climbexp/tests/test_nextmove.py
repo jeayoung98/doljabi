@@ -229,4 +229,5 @@ def test_layered_dp():
     # chain a-b-c-top on one hand: the 3-move plan exists, a 1-move jump only via a dear edge
     edges = {("a", "x"): [(1.0, ("b", "x")), (10.0, ("T", "x"))], ("b", "x"): [(1.0, ("c", "x"))], ("c", "x"): [(1.0, ("T", "x"))]}
     best = layered(("a", "x"), "T", lambda s: edges.get(s, []), 5)
-    assert set(best) == {1, 3} and [s[0] for s in best[3]] == ["a", "b", "c", "T"] and len(best[1]) == 2
+    assert set(best) == {1, 3} and [s[0] for s in best[3][1]] == ["a", "b", "c", "T"] and best[3][0] == 3.0
+    assert len(best[1][1]) == 2 and best[1][0] == 10.0

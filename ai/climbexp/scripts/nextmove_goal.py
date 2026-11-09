@@ -61,15 +61,40 @@ def top_holds(root: Path, videos, holds: dict, labels: pd.DataFrame | None) -> d
     return out
 
 
-def stance_features(hv: dict, col: dict, own: str, other: str, h: int, ids: list, top: str | None = None) -> np.ndarray:
-    """(len(ids), F) rows for moving hand h from hold own (the other hand on other) to each candidate in ids."""
+CHROMA_MIN, HUE_MAX, L_MAX = 12.0, 20.0, 25.0
+
+
+def cielab(c) -> np.ndarray:
+    """OpenCV 8-bit Lab -> CIELab."""
+    return np.array([c[0] * 100 / 255, c[1] - 128, c[2] - 128], float)
+
+
+def same_colour(c1, c2) -> bool:
+    """Hue rule (module doc) on two 8-bit Lab colours."""
+    a, b = cielab(c1), cielab(c2)
+    ca, cb = np.hypot(*a[1:]), np.hypot(*b[1:])
+    if ca >= CHROMA_MIN and cb >= CHROMA_MIN:
+        d = np.degrees(np.arctan2(a[2], a[1]) - np.arctan2(b[2], b[1]))
+        return abs((d + 180) % 360 - 180) <= HUE_MAX
+    return ca < CHROMA_MIN and cb < CHROMA_MIN and abs(a[0] - b[0]) <= L_MAX
+
+
+def stance_features(hv: dict, col: dict, own: str, other: str, h: int, ids: list, top: str | None = None,
+                    colour: str = "cielab") -> np.ndarray:
+    """(len(ids), F) rows for moving hand h from hold own (the other hand on other) to each candidate in ids.
+    colour 'cielab': CIELab distance /100 to the two held holds plus same_colour flags; 'lab8': the first version,
+    the distance in hold_lab.json's 8-bit Lab /100 (lightness weighs 2.55 times)."""
     xy = lambda k: np.array([hv[k][0], -hv[k][1]])
     C = np.array([xy(k) for k in ids])
     A, B = xy(own), xy(other)
-    cd = lambda ref: np.array([np.linalg.norm(np.subtract(col[k], col[ref])) / 100 if k in col and ref in col else 1.0 for k in ids])
+    if colour == "lab8":
+        cd = lambda ref: np.array([np.linalg.norm(np.subtract(col[k], col[ref])) / 100 if k in col and ref in col else 1.0 for k in ids])
+    else:
+        cd = lambda ref: np.array([[np.linalg.norm(cielab(col[k]) - cielab(col[ref])) / 100, float(same_colour(col[k], col[ref]))]
+                                   if k in col and ref in col else [1.0, 0.0] for k in ids])
     f = [np.tile(np.eye(2)[h], (len(ids), 1)), C - A, C - B, np.linalg.norm(C - A, axis=1, keepdims=True),
          np.linalg.norm(C - B, axis=1, keepdims=True), np.tile(B - A, (len(ids), 1)), np.array([hv[k][2:5] for k in ids]),
-         cd(own)[:, None], cd(other)[:, None], np.array([[k in col] for k in ids], float), np.array([[k == other] for k in ids], float)]
+         cd(own).reshape(len(ids), -1), cd(other).reshape(len(ids), -1), np.array([[k in col] for k in ids], float), np.array([[k == other] for k in ids], float)]
     if top is not None:
         G = xy(top)
         dg = np.linalg.norm(G - C, axis=1, keepdims=True)
@@ -77,11 +102,12 @@ def stance_features(hv: dict, col: dict, own: str, other: str, h: int, ids: list
     return np.concatenate(f, 1).astype(np.float32)
 
 
-def features(d: dict, i: int, h: int, holds: dict, lab: dict, top: str | None, pose_row: np.ndarray | None) -> tuple[list, np.ndarray]:
+def features(d: dict, i: int, h: int, holds: dict, lab: dict, top: str | None, pose_row: np.ndarray | None,
+             colour: str = "cielab") -> tuple[list, np.ndarray]:
     v = str(d["video"][i])
     own, other = str(d["hold_now"][i][h]), str(d["hold_now"][i][1 - h])
     ids = [k for k in holds[v] if k != own]
-    f = stance_features(holds[v], lab.get(v, {}), own, other, h, ids, top)
+    f = stance_features(holds[v], lab.get(v, {}), own, other, h, ids, top, colour)
     return ids, f if pose_row is None else np.c_[f, np.tile(pose_row, (len(ids), 1))]
 
 
@@ -116,6 +142,7 @@ def main() -> None:
     ap.add_argument("--labels", type=Path, help="segment label CSV with 'top' segments")
     ap.add_argument("--goal", action="store_true")
     ap.add_argument("--pose", action="store_true")
+    ap.add_argument("--feat-colour", choices=["cielab", "lab8"], default="cielab", help="colour columns (stance_features)")
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--seeds", type=int, default=3)
     a = ap.parse_args()
@@ -133,7 +160,7 @@ def main() -> None:
         top = tops[str(d["video"][i])][0]
         rows, ids_all = [], []
         for h in (0, 1):
-            ids, f = features(d, i, h, holds, lab, top if a.goal else None, None if pose is None else pose[r, h])
+            ids, f = features(d, i, h, holds, lab, top if a.goal else None, None if pose is None else pose[r, h], a.feat_colour)
             rows.append(f); ids_all += [(h, k) for k in ids]
         feats.append(np.concatenate(rows))
         targets.append(ids_all.index((hand[r], str(d["move_to"][i]))))
@@ -180,7 +207,7 @@ def main() -> None:
         rows.append(row)
         print({k: round(v * 100, 1) if k not in ("seed", "n") else v for k, v in row.items()}, flush=True)
     out = pd.DataFrame(rows)
-    tag = ("_goal" if a.goal else "") + ("_pose" if a.pose else "")
+    tag = ("_goal" if a.goal else "") + ("_pose" if a.pose else "") + ("_lab8" if a.feat_colour == "lab8" else "")
     out.to_csv(root / f"goal_summary{tag}.csv", index=False)
     print(out.drop(columns=["seed"]).agg(["mean", "std"]).T.round(3).to_string())
 
