@@ -171,8 +171,8 @@ def main() -> None:
             jr = joint_rank(lp, logp_hold, limb, hold)
             row |= {f"limb_acc{name}": np.mean(lp[m].argmax(1) == limb[m]), f"majority{name}": np.mean(majority[name][m] == limb[m]),
                     f"knn10{name}": np.mean(vote[name][m] == limb[m]), f"limb_nll{name}": -lp[m, limb[m]].mean(),
-                    **{f"joint_top{k}{name}": np.mean(jr[m] <= k) for k in (1, 3, 5)},
-                    **{f"hold_top{k}{name}": np.mean(hr[m] <= k) for k in (1, 3)}}
+                    **{f"joint_top{k}{name}": np.mean(jr[m] <= k) for k in (1, 3, 5, 10)},
+                    **{f"hold_top{k}{name}": np.mean(hr[m] <= k) for k in (1, 3, 5, 10)}}
         held = before & np.isin(d["hold_now"][samples], ["none", "unknown"], invert=True).all(1)
         lp = logp_limb["_before"]  # every limb on a known hold, as when a user picks a still pose: no status cue
         row |= {"n_all_held": held.sum(), "limb_acc_all_held": np.mean(lp[held].argmax(1) == limb[held]),

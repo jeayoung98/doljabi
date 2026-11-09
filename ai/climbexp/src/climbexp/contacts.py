@@ -22,7 +22,8 @@ from .schema import LIMB_IDS
 
 NONE, UNKNOWN = "none", "unknown"
 DEFAULTS = {"enter": 0.02, "stay": 0.035, "speed": 0.15, "visibility": 0.5, "min_duration_ms": 300,
-            "merge_gap_ms": 200, "smooth_window": 9, "regrip_frames": 45}
+            "merge_gap_ms": 200, "smooth_window": 9, "regrip_frames": 45,
+            "occlusion": False, "occlusion_margin": 0.05, "head_radius": 0.08, "thigh_radius": 0.075}  # see body_occluded
 
 
 def hold_shapes(holds: list[dict]) -> tuple[list[str], list[np.ndarray], np.ndarray, list[str]]:
@@ -61,6 +62,34 @@ def _runs(values: list) -> list[tuple[int, int, object]]:
     return runs
 
 
+def body_occluded(xs: np.ndarray, ys: np.ndarray, wide: dict, stature_px: float, p: dict) -> np.ndarray:
+    """(frames, points) True where a limb point lies on the climber's own body: the trunk (shoulder-hip quad,
+    widened by occlusion_margin statures), the head (head_radius around the nose) or a thigh (within thigh_radius
+    of a hip-knee segment). Seen from behind, a hand there is covered by the body, and a foot on a thigh is a
+    misplaced point; a pose model that still places them (RTMW does) puts the limb on whatever hold is behind the
+    body. Thresholds were read off 40 hand-checked RTMW contacts (2026-11-09), so they are tuned, not validated."""
+    xy = lambda i: np.c_[wide["x_px"][i].to_numpy(), wide["y_px"][i].to_numpy()]
+    quad = np.stack([xy(i) for i in (11, 12, 24, 23)], 1)
+    nose, thighs = xy(0), [(xy(23), xy(25)), (xy(24), xy(26))]
+    margin, radius, thigh = (p[k] * stature_px for k in ("occlusion_margin", "head_radius", "thigh_radius"))
+    out = np.zeros(xs.shape, bool)
+    for f in range(len(xs)):
+        trunk = quad[f].astype(np.float32) if np.isfinite(quad[f]).all() else None
+        for k in range(xs.shape[1]):
+            pt = np.array([xs[f, k], ys[f, k]])
+            if not np.isfinite(pt).all():
+                continue
+            hit = trunk is not None and cv2.pointPolygonTest(trunk, (float(pt[0]), float(pt[1])), True) >= -margin
+            hit = hit or (np.isfinite(nose[f]).all() and np.linalg.norm(pt - nose[f]) <= radius)
+            for a, b in thighs:
+                if not hit and np.isfinite(a[f]).all() and np.isfinite(b[f]).all():
+                    d = b[f] - a[f]
+                    t = np.clip((pt - a[f]) @ d / max(d @ d, 1e-9), 0, 1)
+                    hit = np.linalg.norm(pt - (a[f] + t * d)) <= thigh
+            out[f, k] = hit
+    return out
+
+
 def label_contacts(skeleton: pd.DataFrame, holds: list[dict], stature_px: float, params: dict | None = None) -> pd.DataFrame:
     """Per-frame, per-limb contact labels with the evidence used for each decision."""
     p = {**DEFAULTS, **(params or {})}
@@ -74,6 +103,8 @@ def label_contacts(skeleton: pd.DataFrame, holds: list[dict], stature_px: float,
         xs = wide["x_px"][landmark_ids].to_numpy(); ys = wide["y_px"][landmark_ids].to_numpy()
         vis = wide["visibility"][landmark_ids].fillna(0).to_numpy()
         seen = vis >= p["visibility"]
+        if p["occlusion"]:  # wrist / heel on the body: the whole hand / foot is hidden (fingers come from the same guess)
+            seen &= ~body_occluded(xs[:, :1], ys[:, :1], wide, stature_px, p)
         # Limb speed from the visibility-weighted mean of all its points (no threshold, so the point
         # does not jump when one landmark crosses the visibility cut), median-smoothed (statures / s).
         w = vis

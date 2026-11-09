@@ -129,7 +129,7 @@ def print_ranks(table: pd.DataFrame, methods: list[str]) -> None:
         print(f" {subset} ({len(part)})")
         for k in methods:
             r = part[k].to_numpy()
-            print(f"  {k:10s} top-1 {np.mean(r == 1):.1%}  top-3 {np.mean(r <= 3):.1%}  top-5 {np.mean(r <= 5):.1%}  median rank {np.median(r):.0f}")
+            print(f"  {k:10s} top-1 {np.mean(r == 1):.1%}  top-3 {np.mean(r <= 3):.1%}  top-5 {np.mean(r <= 5):.1%}  top-10 {np.mean(r <= 10):.1%}  median rank {np.median(r):.0f}")
 
 
 if __name__ == "__main__":
