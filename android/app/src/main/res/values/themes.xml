@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.Doljabi" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- 앱을 켤 때 시스템 스플래시 (SPL-001). 로고는 템플릿 아이콘이라 로그인 화면 작업(S15P31A203-116)에서 바꾼다 -->
+    <!-- 템플릿 아이콘(흰 로봇)이 흰 바탕에 묻히지 않도록 아이콘 뒤에 검정 원을 깐다 -->
+    <style name="Theme.Doljabi.Splash" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/doljabi_primary</item>
+        <item name="postSplashScreenTheme">@style/Theme.Doljabi</item>
+    </style>
+</resources>

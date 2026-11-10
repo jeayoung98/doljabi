@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">Doljabi</string>
+
+    <!-- 공통 (core/designsystem) -->
+    <string name="common_wordmark" translatable="false">DOLJABI</string>
+    <string name="common_back">뒤로</string>
+    <string name="common_my">MY</string>
+    <string name="common_tab_home">홈</string>
+    <string name="common_tab_climb">오르기</string>
+    <string name="common_tab_ranking">랭킹</string>
+    <string name="common_tab_archive">아카이브</string>
+    <string name="common_tab_body">신체 측정</string>
+
+    <!-- LGN-001 구글 로그인 -->
+    <string name="lgn_google_continue">Google로 계속하기</string>
+    <string name="lgn_error">로그인하지 못했어요. 다시 시도해 주세요</string>
+    <!-- LGN-001-(002) 약관 · 동의 시트 -->
+    <string name="lgn_consent_title">시작 전에</string>
+    <string name="lgn_consent_all">전체 동의</string>
+    <string name="lgn_consent_required">필수</string>
+    <string name="lgn_consent_optional">선택</string>
+    <string name="lgn_terms_service">서비스 이용약관</string>
+    <string name="lgn_terms_privacy">개인정보 수집·이용</string>
+    <string name="lgn_terms_video_storage">등반 영상 서버 보관</string>
+    <string name="lgn_terms_location">위치정보 이용</string>
+    <string name="lgn_terms_detail">%1$s 보기</string>
+    <string name="lgn_permission_title">접근 권한</string>
+    <string name="lgn_permission_camera">카메라</string>
+    <string name="lgn_permission_camera_desc">필수 · 홀드 촬영, 다음 자세 추천</string>
+    <string name="lgn_permission_location">위치</string>
+    <string name="lgn_permission_location_desc">선택 · 암장 인식</string>
+    <string name="lgn_consent_agree">동의하고 계속</string>
+    <string name="lgn_consent_error">저장하지 못했어요. 다시 시도해 주세요</string>
+
+    <!-- ONB-001 기본 정보 -->
+    <string name="onb_title">기본 정보</string>
+    <string name="onb_nickname">닉네임</string>
+    <string name="onb_height">키</string>
+    <string name="onb_weight">몸무게</string>
+    <string name="onb_arm_span">팔 길이</string>
+    <string name="onb_input">입력</string>
+    <string name="onb_confirm">확인</string>
+    <string name="onb_nickname_check">중복 확인</string>
+    <string name="onb_nickname_checked">확인됨</string>
+    <string name="onb_nickname_hint">2~12자, 한글·영문·숫자·밑줄</string>
+    <string name="onb_nickname_available">사용 가능한 닉네임이에요</string>
+    <string name="onb_nickname_duplicated">이미 있는 닉네임이에요</string>
+    <string name="onb_nickname_invalid">2~12자의 한글·영문·숫자·밑줄만 쓸 수 있어요</string>
+    <string name="onb_nickname_failed">확인하지 못했어요. 다시 시도해 주세요</string>
+    <string name="onb_arm_span_unknown">잘 모르겠어요</string>
+    <string name="onb_arm_span_unknown_hint">(키와 동일하게 입력됩니다)</string>
+    <string name="onb_unit_cm" translatable="false">cm</string>
+    <string name="onb_unit_kg" translatable="false">kg</string>
+    <string name="onb_value_cm">%1$s cm</string>
+    <string name="onb_value_kg">%1$s kg</string>
+    <string name="onb_submit">오르러 가기</string>
+    <string name="onb_saving">저장 중</string>
+    <string name="onb_error">저장하지 못했어요. 다시 시도해 주세요</string>
+
+    <!-- ONB-001-(001) 추가 정보 권유 시트 -->
+    <string name="onb_extra_title">추가 정보</string>
+    <string name="onb_extra_plus" translatable="false">PLUS</string>
+    <string name="onb_extra_desc">나이 · 성별 · 악력 · T자 사진 · 고관절 유연성</string>
+    <string name="onb_extra_later">나중에</string>
+    <string name="onb_extra_now">지금 입력</string>
+</resources>

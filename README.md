@@ -8,7 +8,7 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 
 | 폴더 | 내용 | 담당 |
 |---|---|---|
-| `android/` | 안드로이드 앱 (Kotlin, Jetpack Compose) | 박지원 |
+| `android/` | 안드로이드 앱 (Kotlin, Jetpack Compose) | 박지원, 정유진, 윤주하 |
 | `backend/` | 메인 서버 (Spring Boot) | 윤주하 |
 | `ai/` | AI 서버 (FastAPI) | AI 파트 |
 | `infra/` | 서버 설정 (docker-compose, Nginx, Jenkins 이미지, 스크립트) | 정유진 |

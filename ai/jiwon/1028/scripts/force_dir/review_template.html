@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>힘 방향 판단 검수</title>
+<style>
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#5f6670; --line:#e1ddd5; --pull:#e53935; --push:#1e88e5; --ok:#2e7d32; --bad:#c62828; --unk:#8d6e63; --chip:#f0ede6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; } }
+:root[data-theme="dark"] { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+.top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+h1 { font-size:18px; margin:0 8px 0 0; }
+.prog { font-weight:bold; }
+input[type=text], select, textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:6px; padding:4px 10px; }
+button.primary { background:var(--ink); color:var(--card); border-color:var(--ink); }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+nav a { text-decoration:none; color:var(--ink); background:var(--chip); border:2px solid transparent; border-radius:14px; padding:1px 9px; font-size:13px; }
+nav a.done { border-color:var(--ok); } nav a.bad { border-color:var(--bad); } nav a.part { border-color:#f9a825; }
+main { max-width:1180px; margin:0 auto; padding:16px; }
+.guide { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; color:var(--sub); font-size:14px; }
+.guide b { color:var(--ink); }
+.hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; scroll-margin-top:110px; }
+.hhead { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; margin-bottom:10px; }
+.hhead h2 { margin:0; font-size:20px; }
+.badge { font-size:12px; padding:1px 8px; border-radius:10px; background:var(--chip); }
+.badge.낮음 { background:#ffcdd2; color:#8e0000; } .badge.중간 { background:#fff3c4; color:#6d5300; } .badge.높음 { background:#d7f0d8; color:#1b5e20; }
+.grid { display:grid; grid-template-columns:minmax(0,520px) minmax(0,1fr); gap:18px; }
+@media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
+.pic { position:relative; width:100%; align-self:start; }
+.pic img { width:100%; display:block; border-radius:8px; }
+.pic svg { position:absolute; inset:0; width:100%; height:100%; }
+.side { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.chart { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+table.v { border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+table.v td, table.v th { padding:2px 6px; text-align:right; border-bottom:1px solid var(--line); }
+table.v th:first-child, table.v td:first-child { text-align:left; }
+.face { border:1px solid var(--line); border-left:6px solid var(--fc); border-radius:8px; padding:10px 12px; }
+.face.hl { box-shadow:0 0 0 2px var(--fc); }
+.ftitle { font-weight:bold; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.fnum { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--fc); color:#fff; font-size:13px; }
+.kv { margin:6px 0 0; font-size:14px; }
+.kv dt { color:var(--sub); font-size:12.5px; margin-top:6px; }
+.kv dd { margin:0; }
+.rev { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.rev button.on[data-v=ok] { background:var(--ok); color:#fff; border-color:var(--ok); }
+.rev button.on[data-v=bad] { background:var(--bad); color:#fff; border-color:var(--bad); }
+.rev button.on[data-v=unk] { background:var(--unk); color:#fff; border-color:var(--unk); }
+.fix { margin-top:8px; padding:8px; background:var(--chip); border-radius:6px; display:none; }
+.fix.show { display:block; }
+.dirs { display:grid; grid-template-columns:repeat(3, 44px); gap:4px; margin:4px 0 8px; }
+.dirs button { padding:4px 0; font-size:12px; }
+.dirs button.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+.dirs span { display:grid; place-items:center; font-size:11px; color:var(--sub); }
+textarea { width:100%; min-height:44px; resize:vertical; }
+.small { font-size:12.5px; color:var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>힘 방향 판단 검수 — <span id="prob"></span></h1>
+    <label>검수자 <input type="text" id="who" size="8" placeholder="이름"></label>
+    <span class="prog" id="prog"></span>
+    <button class="primary" id="save">검수 결과 저장 (JSON)</button>
+    <button id="reset">처음부터</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="guide">
+    <b>보는 법</b> — 사진 위 <b>굵은 색 선</b> = 제가 "손·발이 쓰는 면"으로 판단한 부분, <b>화살표</b> = 그 면이 받아 주는 힘의 방향(손·발이 홀드에 거는 힘, 화면 기준).
+    점선 원 = 사진 둘레로 계산하지 않고 제가 위치·방향을 정한 면(오목면 안쪽 등).<br>
+    <b>pull</b>(빨강) = 걸어서 매달리는 힘, <b>push</b>(파랑) = 눌러서 버티는 힘. 세기 0~3 은 유형 등급으로 넣은 처음 값이에요.<br>
+    <b>검수</b> — 면마다 <b>맞음 / 틀림 / 모르겠음</b>을 눌러 주세요. 틀림이면 화살표가 실제로 가야 할 방향과 면 종류를 고르고, 이유를 적어 주세요.
+    사진에 없는 면(빠진 면)은 홀드 아래 메모에 적어 주세요. 입력은 이 브라우저에 자동 저장되고, 다 끝나면 <b>검수 결과 저장</b>으로 JSON 을 받아 주세요.
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const DIR = ["D","DL","L","UL","U","UR","R","DR"];
+const DIR_KO = {D:"아래", DL:"왼쪽 아래", L:"왼쪽", UL:"왼쪽 위", U:"위", UR:"오른쪽 위", R:"오른쪽", DR:"오른쪽 아래"};
+const FCOL = ["#e53935", "#fb8c00", "#8e24aa", "#00897b", "#3949ab", "#6d4c41", "#d81b60", "#7cb342"];
+const KINDS = {jug_lip:"jug 입술 (손 들어감)", crimp_lip:"crimp 엣지 (손가락 끝)", crimp_lip2:"crimp 보조 엣지", sloper_face:"sloper 면 (마찰)", chip_top:"chip 위 면 (발)", pinch_pair:"pinch 양옆 집기", pocket_hole:"pocket 구멍", volume_face:"volume 큰 면", volume_under:"volume 아래 면", volume_ridge:"volume 능선", none:"이 면은 안 씀"};
+const KEY = "force_review_" + DATA.problem + "_v1";
+const $ = s => document.querySelector(s);
+const dirOf = phi => DIR[Math.round(((phi % 360) + 360) % 360 / 45) % 8];
+const tilt = phi => { const d = ((phi - Math.round(phi / 45) * 45) + 540) % 360 - 180; if (Math.abs(d) < 3) return ""; const toward = DIR[(Math.round(phi / 45) + (d > 0 ? 1 : 7)) % 8]; return ` (${DIR_KO[toward]} 쪽으로 ${Math.abs(Math.round(d))}° 기움)`; };
+let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} progress(); };
+const st = (h, k) => (S[h] ??= {faces:{}, memo:""}, k === undefined ? S[h] : (S[h].faces[k] ??= {verdict:null, dir:null, kind:null, memo:""}));
+
+function polar(h) {
+  const R = 78, c = 92, mx = Math.max(1, ...Object.values(h.pull8), ...Object.values(h.push8));
+  let s = `<svg viewBox="0 0 184 184" width="184" height="184" role="img" aria-label="8방향 pull push">`;
+  [0.5, 1].forEach(f => s += `<circle cx="${c}" cy="${c}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  DIR.forEach((d, i) => { const a = i * Math.PI / 4, x = c - Math.sin(a) * (R + 9), y = c + Math.cos(a) * (R + 9);
+    s += `<line x1="${c}" y1="${c}" x2="${c - Math.sin(a) * R}" y2="${c + Math.cos(a) * R}" stroke="var(--line)"/><text x="${x}" y="${y + 4}" font-size="10" text-anchor="middle" fill="var(--sub)">${d}</text>`; });
+  const bar = (v, ang, col) => { const r = 6 + (R - 6) * v / mx, w = 0.15, p = (a, rr) => `${c - Math.sin(a) * rr},${c + Math.cos(a) * rr}`;
+    return v > 0 ? `<polygon points="${p(ang - w, 6)} ${p(ang - w, r)} ${p(ang + w, r)} ${p(ang + w, 6)}" fill="${col}" opacity=".85"/>` : ""; };
+  DIR.forEach((d, i) => { const a = i * Math.PI / 4; s += bar(h.pull8[d], a - 0.17, "var(--pull)") + bar(h.push8[d], a + 0.17, "var(--push)"); });
+  return s + `<text x="4" y="12" font-size="9" fill="var(--sub)">바깥 원 = ${mx.toFixed(2)}</text></svg>`;
+}
+function picture(h) {
+  let s = `<svg viewBox="0 0 ${h.W} ${h.H}" preserveAspectRatio="none"><defs>`;
+  h.faces.forEach((f, k) => s += `<marker id="m${h.id}_${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${FCOL[k]}"/></marker>`);
+  s += `</defs><polygon points="${h.outline.map(p => p.join(",")).join(" ")}" fill="none" stroke="#ffeb3b" stroke-width="1.5" opacity=".8"/>`;
+  const L = Math.min(h.W, h.H) * 0.24;
+  h.faces.forEach((f, k) => {
+    f.segs.forEach(([a, b]) => s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${FCOL[k]}" stroke-width="7" stroke-linecap="round" opacity=".9"/>`);
+    const [mx, my] = f.mid, r = f.phi * Math.PI / 180, ex = mx - Math.sin(r) * L, ey = my + Math.cos(r) * L;
+    if (f.manual) s += `<circle cx="${mx}" cy="${my}" r="22" fill="none" stroke="${FCOL[k]}" stroke-width="3" stroke-dasharray="6 4"/>`;
+    s += `<line x1="${mx}" y1="${my}" x2="${ex}" y2="${ey}" stroke="#000" stroke-width="6" opacity=".35"/><line x1="${mx}" y1="${my}" x2="${ex}" y2="${ey}" stroke="${FCOL[k]}" stroke-width="4" marker-end="url(#m${h.id}_${k})"/>`;
+    const tx = mx + Math.sin(r) * 26, ty = my - Math.cos(r) * 26;
+    s += `<circle cx="${tx}" cy="${ty}" r="13" fill="${FCOL[k]}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty + 5}" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">${k + 1}</text>`;
+  });
+  return s + "</svg>";
+}
+function faceHTML(h, f, k) {
+  const d = dirOf(f.phi), x = st(h.id, k);
+  const dirBtns = ["UL","U","UR","L","","R","DL","D","DR"].map(n => n ? `<button data-dir="${n}" class="${x.dir === n ? "on" : ""}">${n}</button>` : `<span>힘</span>`).join("");
+  return `<div class="face" style="--fc:${FCOL[k]}" data-h="${h.id}" data-k="${k}">
+    <div class="ftitle"><span class="fnum">${k + 1}</span>${f.kind_ko} → <span>${DIR_KO[d]}(${d}) 방향 힘을 받음${tilt(f.phi)}</span></div>
+    <div class="small">pull ${f.hook} · push ${f.press} · 버티는 폭 ±${f.beta}° · 면이 바라보는 쪽 ${f.psi}° → 받는 힘 ${f.phi}° ${f.manual ? "· <b>방향을 제가 정한 면</b>" : "· 둘레로 계산"}</div>
+    <dl class="kv"><dt>사진에서 본 것</dt><dd>${f.obs}</dd><dt>이렇게 판단한 이유</dt><dd>${f.reason}</dd>${f.alt ? `<dt>다른 가능성</dt><dd>${f.alt}</dd>` : ""}</dl>
+    <div class="rev">${[["ok","맞음"],["bad","틀림"],["unk","모르겠음"]].map(([v, t]) => `<button data-v="${v}" class="${x.verdict === v ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="fix ${x.verdict === "bad" ? "show" : ""}">
+      <div class="small">화살표(손·발이 거는 힘)가 실제로 가야 할 방향</div><div class="dirs">${dirBtns}</div>
+      <label class="small">면 종류 <select data-kind><option value="">그대로 (${KINDS[f.kind]})</option>${Object.entries(KINDS).map(([kk, t]) => `<option value="${kk}" ${x.kind === kk ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    </div>
+    <textarea data-memo placeholder="이유나 덧붙일 말 (틀림·모르겠음이면 꼭 적어 주세요)">${x.memo || ""}</textarea>
+  </div>`;
+}
+function render() {
+  $("#prob").textContent = `${DATA.problem} (${DATA.image}, 홀드 ${DATA.holds.length}개)`;
+  $("#who").value = S._who || "";
+  $("#list").innerHTML = DATA.holds.map(h => `<section class="hold" id="h${h.id}">
+    <div class="hhead"><h2>${h.id}번 · ${h.type}</h2><span class="badge ${h.conf}">판단 확신 ${h.conf}</span><span class="small">유형은 사람 라벨(정답) 그대로${h.note ? ` · 노트 "${h.note}"` : ""}</span></div>
+    <div class="grid"><div class="pic"><img src="${h.img}" alt="${h.id}번 홀드">${picture(h)}</div>
+      <div class="side"><div class="chart">${polar(h)}<table class="v"><tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>
+        <tr><td style="color:var(--pull)">pull</td>${DIR.map(d => `<td>${h.pull8[d].toFixed(2)}</td>`).join("")}</tr>
+        <tr><td style="color:var(--push)">push</td>${DIR.map(d => `<td>${h.push8[d].toFixed(2)}</td>`).join("")}</tr></table></div>
+        ${h.faces.map((f, k) => faceHTML(h, f, k)).join("")}
+        <label class="small">빠진 면 · 홀드 전체 메모<textarea data-hmemo="${h.id}" placeholder="예) 아래쪽에도 언더로 걸리는 턱 있음">${st(h.id).memo || ""}</textarea></label>
+      </div></div></section>`).join("");
+  progress();
+}
+function progress() {
+  let n = 0, done = 0;
+  $("#nav").innerHTML = DATA.holds.map(h => { const fs = h.faces.map((f, k) => st(h.id, k)); n += fs.length; const d = fs.filter(x => x.verdict).length; done += d;
+    const cls = d === fs.length ? (fs.some(x => x.verdict !== "ok") ? "bad" : "done") : d ? "part" : "";
+    return `<a href="#h${h.id}" class="${cls}">${h.id} ${h.type}</a>`; }).join("");
+  $("#prog").textContent = `검수 ${done} / ${n} 면`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const fe = b.closest(".face");
+  if (fe) { const x = st(+fe.dataset.h, +fe.dataset.k);
+    if (b.dataset.v) { x.verdict = x.verdict === b.dataset.v ? null : b.dataset.v; fe.querySelectorAll(".rev button").forEach(q => q.classList.toggle("on", q.dataset.v === x.verdict)); fe.querySelector(".fix").classList.toggle("show", x.verdict === "bad"); }
+    if (b.dataset.dir) { x.dir = x.dir === b.dataset.dir ? null : b.dataset.dir; fe.querySelectorAll(".dirs button").forEach(q => q.classList.toggle("on", q.dataset.dir === x.dir)); }
+    save(); }
+});
+document.addEventListener("input", e => {
+  const t = e.target, fe = t.closest(".face");
+  if (t.id === "who") S._who = t.value;
+  else if (t.dataset.hmemo) st(+t.dataset.hmemo).memo = t.value;
+  else if (fe && t.matches("[data-memo]")) st(+fe.dataset.h, +fe.dataset.k).memo = t.value;
+  else if (fe && t.matches("[data-kind]")) st(+fe.dataset.h, +fe.dataset.k).kind = t.value || null;
+  save();
+});
+document.addEventListener("mouseover", e => { const fe = e.target.closest(".face"); document.querySelectorAll(".face.hl").forEach(q => q !== fe && q.classList.remove("hl")); fe && fe.classList.add("hl"); });
+$("#save").onclick = () => {
+  const out = {problem: DATA.problem, image: DATA.image, source: DATA.source, reviewer: S._who || "", saved_at: new Date().toISOString(),
+    angle: "화면 기준 0=D 90=L 180=U 270=R, phi = 그 면이 받는 힘 방향",
+    holds: DATA.holds.map(h => ({id: h.id, hold_type: h.type, memo: st(h.id).memo || "",
+      faces: h.faces.map((f, k) => { const x = st(h.id, k); return {face: k + 1, judged: {kind: f.kind, psi: f.psi, phi: f.phi, dir: dirOf(f.phi), hook: f.hook, press: f.press, beta: f.beta, manual: f.manual},
+        verdict: x.verdict, fix_dir: x.dir, fix_kind: x.kind, memo: x.memo || ""}; })}))};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type: "application/json"}));
+  a.download = `힘방향_검수_${DATA.problem}_${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#reset").onclick = () => { if (confirm("검수한 내용을 모두 지울까요?")) { S = {}; save(); render(); } };
+render();
+</script>
+</body>
+</html>

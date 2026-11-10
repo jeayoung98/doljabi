@@ -1,0 +1,117 @@
+# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다 (S15P31A203-72)
+# 근처 암장 찾기 API 가 위치(위도·경도)를 쿼리로 받아서, 기본 형식(combined)이면 위치가 기록에 남는다 (개인정보처리방침 "위치 저장 안 함")
+log_format doljabi_noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_user_agent"';
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+
+    server_tokens off;
+    access_log /var/log/nginx/access.log doljabi_noquery;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://__DOMAIN__$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __DOMAIN__;
+
+    server_tokens off;
+    access_log /var/log/nginx/access.log doljabi_noquery;
+    root /var/www/doljabi;
+
+    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:DOLJABI_TLS:10m;
+    ssl_session_tickets off;
+
+    client_max_body_size 20m;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # proxy_pass 뒤에 슬래시를 붙이지 않아 /api/... 경로를 Spring에 그대로 전달한다.
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+
+    # /var/www/doljabi/apk/latest.apk 를 고정 다운로드 주소로 제공한다.
+    location ^~ /apk/ {
+        try_files $uri =404;
+        autoindex off;
+        types {
+            application/vnd.android.package-archive apk;
+        }
+        default_type application/octet-stream;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Disposition "attachment" always;
+    }
+
+    # GitLab 웹훅 → Jenkins (S15P31A203-187). Jenkins 작업 하나의 웹훅 주소만 정확히 일치할 때 POST 로 넘긴다.
+    # Jenkins 관리 화면과 다른 경로는 열지 않는다 (아래 location / 가 404). 비밀 토큰은 Jenkins 작업 설정이 검사한다.
+    # 작업을 추가하면 같은 모양의 location = /project/<작업 이름> 을 하나씩 더한다.
+    location = /project/backend-deploy {
+        limit_except POST {
+            deny all;
+        }
+        proxy_pass http://127.0.0.1:9090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
+    # 앱 APK 자동 빌드 작업 웹훅 (S15P31A203-194, android/Jenkinsfile)
+    location = /project/android-apk {
+        limit_except POST {
+            deny all;
+        }
+        proxy_pass http://127.0.0.1:9090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+
+    # 숨김 파일은 외부에 제공하지 않는다. ACME 경로는 위의 ^~ location이 우선한다.
+    location ~ /\. {
+        deny all;
+    }
+
+    location / {
+        return 404;
+    }
+}

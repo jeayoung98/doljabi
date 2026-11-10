@@ -1,0 +1,295 @@
+// 돌잡이 앱 APK 자동 빌드 (인프라 소유, CLAUDE.md §1)
+// develop·master 에 머지되면 GitLab 웹훅으로 실행된다. 작업 이름은 android-apk, 트리거·비밀 토큰은 Jenkins 작업 설정에서 한다 (infra/server/APK.md).
+// master: prodRelease APK 를 release 키로 서명해 /apk/latest.apk 에 올린다 (배포용)
+// dev: devDebug APK 를 공용 debug 키로 서명해 /apk/dev/latest.apk 에 올린다 (dev 앱, com.doljabi.app.dev)
+// 이번 머지로 android/ 가 안 바뀌었으면 빌드하지 않는다 (S15P31A203-195). 다시 돌리려면 GitLab 웹훅 Test 를 쓴다
+// (Build Now·Replay 는 웹훅이 넣어 주는 브랜치 이름이 없어서 코드 받기에서 실패한다)
+// 키는 Jenkins Credentials 에서 local.properties 와 같은 이름(KEYSTORE_*, DEBUG_KEYSTORE_PATH)의 환경변수로 넘긴다 (infra/SECRETS.md §2·§3).
+// 끝나면 MM 에 카드로 알린다. 실패하면 마지막 로그 30줄을 붙인다 (sh 단계 출력은 CI_LOG 파일에도 남긴다)
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        // 코드 받기는 아래 Checkout 단계에서 한다. 기본 체크아웃에서 실패하면 post 가 작업 폴더 없이 돌아 MM 알림을 못 보낸다 (10/23 겪음)
+        skipDefaultCheckout()
+    }
+
+    environment {
+        // 서버의 /var/www/doljabi/apk 가 Jenkins 안 이 경로로 연결된다 (infra/jenkins/docker-compose.yml)
+        APK_DIR = '/srv/apk'
+        // 빌드 번호를 앱 versionCode 로 쓴다 (app/build.gradle.kts). develop·master 가 같은 번호를 이어 써서 항상 커진다
+        VERSION_CODE = "${env.BUILD_NUMBER}"
+        // dev 앱이 붙을 서버. 서버는 메인 서버 하나다
+        DEV_API_BASE_URL = 'https://k15a203.p.ssafy.io/'
+        // 공용 debug 키 SHA-1 (공개 정보, 인프라 세팅 가이드 0-4). 다른 debug 키로 서명되면 Google 로그인이 안 돼서 멈춘다
+        DEBUG_CERT_SHA1 = 'a1e123078ca0e1738e6928367454450a2f35edeb'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def scmVars = checkout scm
+                    env.GIT_COMMIT = scmVars.GIT_COMMIT
+                    env.GIT_BRANCH = scmVars.GIT_BRANCH
+                }
+            }
+        }
+
+        stage('Check changes') {
+            steps {
+                script {
+                    env.CI_LOG = "${env.WORKSPACE}/ci.log"
+                    sh ': > "$CI_LOG"'
+                    env.TARGET_BRANCH = targetBranch()
+                    if (!(env.TARGET_BRANCH in ['develop', 'master'])) {
+                        error "develop·master 만 빌드해요: ${env.TARGET_BRANCH}"
+                    }
+                    env.SHOULD_BUILD = changedSinceParent('android/') ? 'true' : 'false'
+                    if (env.TARGET_BRANCH == 'master') {
+                        env.APK_OUT = 'app/build/outputs/apk/prod/release/app-prod-release.apk'
+                        env.PUBLISH_DIR = env.APK_DIR
+                        env.APK_PREFIX = 'doljabi'
+                    } else {
+                        env.APK_OUT = 'app/build/outputs/apk/dev/debug/app-dev-debug.apk'
+                        env.PUBLISH_DIR = "${env.APK_DIR}/dev"
+                        env.APK_PREFIX = 'doljabi-dev'
+                    }
+                    echo "브랜치 ${env.TARGET_BRANCH}, 빌드 ${env.SHOULD_BUILD == 'true' ? '함' : '안 함 (android/ 안 바뀜)'}"
+                }
+            }
+        }
+
+        stage('Check APK dir') {
+            when { environment name: 'SHOULD_BUILD', value: 'true' }
+            steps {
+                // APK 를 올릴 폴더가 없거나 쓸 수 없으면 빌드 전에 멈춘다. dev 폴더는 없으면 만든다
+                sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+test -d "$APK_DIR" || { echo "APK 폴더가 없어요: $APK_DIR (Jenkins 에 서버 APK 폴더 연결 필요)"; exit 1; }
+test -w "$APK_DIR" || { echo "APK 폴더에 쓸 수 없어요: $APK_DIR (서버에서 폴더 소유자를 Jenkins(1000)로)"; exit 1; }
+mkdir -p "$PUBLISH_DIR"
+test -w "$PUBLISH_DIR" || { echo "APK 폴더에 쓸 수 없어요: $PUBLISH_DIR"; exit 1; }
+'''
+            }
+        }
+
+        stage('Test') {
+            when { environment name: 'SHOULD_BUILD', value: 'true' }
+            steps {
+                // AGP 9 는 release 용 단위 테스트를 만들지 않아서 debug 로 돌린다
+                dir('android') {
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+chmod +x gradlew
+if [ "$TARGET_BRANCH" = master ]; then task=testProdDebugUnitTest; else task=testDevDebugUnitTest; fi
+./gradlew "$task" --no-daemon --console=plain
+'''
+                }
+            }
+        }
+
+        stage('Build APK (master)') {
+            when {
+                allOf {
+                    environment name: 'SHOULD_BUILD', value: 'true'
+                    environment name: 'TARGET_BRANCH', value: 'master'
+                }
+            }
+            steps {
+                dir('android') {
+                    withCredentials([
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_PATH'),
+                        string(credentialsId: 'android-keystore-password', variable: 'KEYSTORE_PASSWORD'),
+                        string(credentialsId: 'android-key-alias', variable: 'KEY_ALIAS'),
+                        string(credentialsId: 'android-key-password', variable: 'KEY_PASSWORD')
+                    ]) {
+                        sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+./gradlew assembleProdRelease --no-daemon --console=plain
+'''
+                    }
+                    // 서명이 안 됐거나 debug 키로 서명됐으면 올리지 않는다. 인증서 지문(공개 정보)은 로그에 남긴다
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+test -f "$APK_OUT" || { echo "서명된 APK 가 없어요: $APK_OUT"; ls -la app/build/outputs/apk/prod/release/ || true; exit 1; }
+apksigner=$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+certs=$("$apksigner" verify --print-certs "$APK_OUT")
+echo "$certs" | grep -E "certificate (DN|SHA-1 digest)"
+if echo "$certs" | grep -q "CN=Android Debug"; then
+    echo "debug 키로 서명됐어요. release 키 Credentials 를 확인하세요"
+    exit 1
+fi
+'''
+                }
+            }
+        }
+
+        stage('Build APK (dev)') {
+            when {
+                allOf {
+                    environment name: 'SHOULD_BUILD', value: 'true'
+                    environment name: 'TARGET_BRANCH', value: 'develop'
+                }
+            }
+            steps {
+                dir('android') {
+                    withCredentials([file(credentialsId: 'android-debug-keystore', variable: 'DEBUG_KEYSTORE_PATH')]) {
+                        sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+./gradlew assembleDevDebug --no-daemon --console=plain
+'''
+                    }
+                    // 공용 debug 키가 아니면(이 PC 기본 debug 키 등) 올리지 않는다
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+test -f "$APK_OUT" || { echo "APK 가 없어요: $APK_OUT"; ls -la app/build/outputs/apk/dev/debug/ || true; exit 1; }
+apksigner=$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+certs=$("$apksigner" verify --print-certs "$APK_OUT")
+echo "$certs" | grep -E "certificate (DN|SHA-1 digest)"
+if ! echo "$certs" | grep -qi "SHA-1 digest: $DEBUG_CERT_SHA1"; then
+    echo "공용 debug 키로 서명되지 않았어요. Credential android-debug-keystore 를 확인하세요"
+    exit 1
+fi
+'''
+                }
+            }
+        }
+
+        stage('Publish') {
+            when { environment name: 'SHOULD_BUILD', value: 'true' }
+            steps {
+                // 같은 폴더 안에서 임시 이름으로 복사한 뒤 바꿔서, 내려받는 중인 latest.apk 가 반쯤 바뀌지 않게 한다
+                dir('android') {
+                    sh '''#!/usr/bin/env bash
+set -euo pipefail
+exec > >(tee -a "$CI_LOG") 2>&1
+name="${APK_PREFIX}-${BUILD_NUMBER}.apk"
+cp "$APK_OUT" "$PUBLISH_DIR/$name.tmp" && mv "$PUBLISH_DIR/$name.tmp" "$PUBLISH_DIR/$name"
+cp "$PUBLISH_DIR/$name" "$PUBLISH_DIR/latest.apk.tmp" && mv "$PUBLISH_DIR/latest.apk.tmp" "$PUBLISH_DIR/latest.apk"
+# 빌드별 APK 는 최근 10개만 남긴다 (latest.apk 는 그대로)
+ls -1t "$PUBLISH_DIR"/"$APK_PREFIX"-*.apk | tail -n +11 | xargs -r rm -f --
+ls -la "$PUBLISH_DIR"
+'''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (env.SHOULD_BUILD == 'true') {
+                    String name = "${env.APK_PREFIX}-${env.BUILD_NUMBER}.apk"
+                    notifyCard('#2EB886', "✅ [안드로이드 APK] ${envLabel()} 빌드 성공", [
+                        ['환경', envLabel(), true], ['브랜치', branchLabel(), true],
+                        ['빌드 번호', "#${env.BUILD_NUMBER}", true], ['커밋', env.GIT_COMMIT ?: '?', true],
+                        ['APK 파일', "[${name}](${apkUrl(name)})", false],
+                        ['최신 APK', apkUrl('latest.apk'), false],
+                        ['패키지 · 버전', "${env.TARGET_BRANCH == 'master' ? 'com.doljabi.app' : 'com.doljabi.app.dev'} · versionCode ${env.BUILD_NUMBER}", false]
+                    ], '')
+                }
+            }
+        }
+        failure {
+            script {
+                notifyCard('#D00000', "❌ [안드로이드 APK] ${envLabel()} 빌드 실패", [
+                    ['환경', envLabel(), true], ['브랜치', branchLabel(), true],
+                    ['빌드 번호', "#${env.BUILD_NUMBER}", true], ['커밋', env.GIT_COMMIT ?: '?', true],
+                    ['로그', "${env.BUILD_URL ?: ''}console (SSH 터널 필요)", false]
+                ], logTail())
+            }
+        }
+    }
+}
+
+// 웹훅이 알려준 브랜치 (GitLab 플러그인이 gitlabBranch·gitlabSourceBranch 로 넣어 준다)
+def targetBranch() {
+    String b = env.gitlabBranch ?: env.gitlabSourceBranch ?: env.GIT_BRANCH ?: ''
+    return b.replaceFirst('^origin/', '').replaceFirst('^refs/heads/', '')
+}
+
+// 카드에 쓸 환경·브랜치. 코드를 받기 전에 실패하면 브랜치를 모른다
+def envLabel() {
+    if (env.TARGET_BRANCH == 'master') {
+        return 'PROD'
+    }
+    return env.TARGET_BRANCH == 'develop' ? 'DEV' : '확인 전'
+}
+
+def branchLabel() {
+    return env.TARGET_BRANCH ? "origin/${env.TARGET_BRANCH}" : '확인 전'
+}
+
+// 이번 머지(첫 번째 부모와 비교)로 이 폴더가 바뀌었는지. 부모를 못 찾으면 바뀐 것으로 본다
+def changedSinceParent(String path) {
+    int rc = sh(returnStatus: true, script: "git rev-parse -q --verify HEAD^1 >/dev/null && git diff --quiet HEAD^1 HEAD -- ${path}")
+    return rc != 0
+}
+
+// 내려받기 주소. APK_PUBLIC_URL(예: https://<도메인>/apk)은 Jenkins 컨테이너 환경변수로 넣는다 (infra/jenkins/.env)
+def apkUrl(String file) {
+    String base = env.APK_PUBLIC_URL ?: ''
+    String path = env.TARGET_BRANCH == 'master' ? file : "dev/${file}"
+    return base ? "${base}/${path}" : path
+}
+
+// 실패한 빌드의 마지막 로그 30줄. 색 코드·제어 문자(CR 포함)를 지우고, 한 줄 300자까지, 비밀처럼 보이는 줄은 가린다
+// 로그를 못 읽어도 알림은 보내야 해서 실패하면 빈 값을 돌려준다
+def logTail() {
+    if (!env.CI_LOG) {
+        return ''
+    }
+    try {
+        return sh(returnStdout: true, script: '''#!/usr/bin/env bash
+[ -s "$CI_LOG" ] || exit 0
+tail -n 30 "$CI_LOG" \
+  | sed -E 's/\\x1B\\[[0-9;]*[A-Za-z]//g' \
+  | tr -d '\\000-\\010\\013-\\037' \
+  | cut -c1-300 \
+  | iconv -c -f utf-8 -t utf-8 \
+  | sed -E 's/.*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Kk][Ee][Yy]=).*/(가림)/'
+''').trim()
+    } catch (err) {
+        echo "로그 읽기 생략: ${err.getMessage()}"
+        return ''
+    }
+}
+
+def jsonEscape(String s) {
+    return (s ?: '').replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\t', '\\t')
+}
+
+// MM 알림 카드: 제목 아래에 [이름, 값, 반칸 여부] 칸, 로그가 있으면 코드 블록으로 붙인다.
+// Credential(mm-webhook-url)이 없으면 알림만 건너뛰고 빌드 결과는 바꾸지 않는다. 스크립트 승인 없이 돌도록 JSON 은 문자열로 만든다
+def notifyCard(String color, String title, List fields, String log) {
+    String json = '{"attachments": [{"color": "' + color + '", "title": "' + jsonEscape(title) + '"'
+    if (log) {
+        json += ', "text": "' + jsonEscape("**마지막 로그**\n```\n" + log + "\n```") + '"'
+    }
+    json += ', "fields": ['
+    for (int i = 0; i < fields.size(); i++) {
+        if (i > 0) {
+            json += ', '
+        }
+        json += '{"short": ' + (fields[i][2] ? 'true' : 'false') + ', "title": "' + jsonEscape(fields[i][0]) + '", "value": "' + jsonEscape(fields[i][1]) + '"}'
+    }
+    json += ']}]}'
+    try {
+        withCredentials([string(credentialsId: 'mm-webhook-url', variable: 'MM_WEBHOOK_URL')]) {
+            writeFile file: 'mm-message.json', text: json, encoding: 'UTF-8'
+            sh 'curl -fsS -X POST -H "Content-Type: application/json" --data @mm-message.json "$MM_WEBHOOK_URL" > /dev/null'
+        }
+    } catch (err) {
+        echo "MM 알림 생략: ${err.getMessage()}"
+    }
+}
