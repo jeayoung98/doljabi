@@ -31,18 +31,17 @@ venv/
 # 로그
 *.log
 
-# R&D 산출물 (ai/) — 데이터·모델·결과는 커밋하지 않는다
-ai/**/*.npz
-ai/**/*.npy
-ai/**/*.pt
-ai/**/*.pth
-ai/**/*.pkl
-ai/**/*.mp4
-ai/**/*.mov
-ai/**/run/
-ai/**/out/
-ai/results/
-ai/data/*
-!ai/data/splits/
+# R&D 산출물 — 데이터·모델·중간 결과는 커밋하지 않는다
+*.npz
+*.npy
+*.pt
+*.pth
+*.pkl
+*.mp4
+*.mov
+run/
+out/
+/data/*
+!/data/splits/
 .venv-*/
 .ipynb_checkpoints/

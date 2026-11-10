@@ -1,6 +1,0 @@
-plugins {
-	// 컴파일용 JDK 21 을 Gradle 이 자동으로 받아온다. PC 에 JDK 21 이 없어도 빌드된다.
-	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-}
-
-rootProject.name = 'backend'

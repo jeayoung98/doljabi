@@ -4,38 +4,71 @@
 
 SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 
-## 폴더 구조
+10/25부터 앱·서버 배포를 멈추고 **다음 자세 추천 R&D** 만 한다. 이 저장소는 실험 저장소다.
+그전의 안드로이드 앱, 메인 서버, 인프라 코드는 태그 `service-final` 에 있다 (`git checkout service-final`).
 
-| 폴더 | 내용 | 담당 |
-|---|---|---|
-| `android/` | 안드로이드 앱 (Kotlin, Jetpack Compose) | 박지원, 정유진, 윤주하 |
-| `backend/` | 메인 서버 (Spring Boot) | 윤주하 |
-| `ai/` | AI 서버 (FastAPI) | AI 파트 |
-| `infra/` | 서버 설정 (docker-compose, Nginx, Jenkins 이미지, 스크립트) | 정유진 |
-| `docs/` | 공통 문서 | 전원 |
+## 폴더
 
-## 기술 스택
-
-| 구분 | 스택 |
+| 폴더 | 내용 |
 |---|---|
-| 앱 | Android (Kotlin, Jetpack Compose), CameraX, LiteRT(TFLite), MediaPipe, Media3, Retrofit, Room, WorkManager |
-| 메인 서버 | Java 21, Spring Boot 4.1.1 |
-| AI 서버 | FastAPI (모델 라이브러리는 검토 중) |
-| DB | PostgreSQL 16, Redis 8 |
-| 인프라 | Docker, Nginx, AWS EC2, Jenkins |
+| `src/` | 서로 import 하는 코드. `knn.py`(데이터 로딩·채점·kNN 기준선), `tf_curve.py`(트랜스포머 후보 모델), `coarse_check.py`(거친 물리 판정), `eff_rank.py`(효율 순위) |
+| `dataprep/` | 데이터 만들기. `label_pose.py`(스켈레톤 추출), `build_table.py`(학습표), `group_problems.py`·`make_test_v2.py`(테스트 v2), `movefilter/`(동작 거르기·라벨 시트) |
+| `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
+| `tools/holdclick/` | 문제 홀드 클릭 도구 |
+| `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다 |
+| `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](jiwon/README.md) |
+| `docs/` | 서비스 때 문서. 갱신하지 않는다 |
+
+영상, npz, csv, pkl, 모델 가중치는 커밋하지 않는다(`.gitignore`). 데이터는 실행 폴더(`run/`)에 둔다.
+
+## 실행
+
+`src/`, `experiments/` 의 스크립트는 데이터 파일을 현재 폴더에서 읽는다. 그래서 데이터가 있는 `run/` 폴더에서 실행하고,
+`src/` 는 `PYTHONPATH` 로 준다. `data/splits/` 의 파일은 `run/` 에 복사해 둔다.
+
+```bash
+R=<repo>
+cd <run 폴더>                                   # moves.npz, moves.csv, out/, data/splits 의 파일들
+python $R/src/knn.py                            # kNN 기준선
+python $R/src/tf_curve.py                       # 트랜스포머 후보
+python $R/src/eff_rank.py                       # 효율 순위
+PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
+```
+
+`dataprep/`, `tools/` 의 실행 방법은 각 파일 맨 위 주석과 `dataprep/movefilter/README.md` 에 있다.
+
+## 실험 목록
+
+| 날짜 | 실험 | 결과 | 코드 | Jira |
+|---|---|---|---|---|
+| 11/04 | 동작 거르기 | 2,344개 → 1,132개(영상 91개) | `dataprep/movefilter/` | 346 |
+| 11/06 | 라벨 장면 스켈레톤·학습표 | 영상 112개, 동작 1,309개, ok 849개 | `dataprep/label_pose.py`, `build_table.py` | 346 |
+| 11/06 | kNN 기준선(문제 홀드 영역 기준) | hit@1 0.15, hit@3 0.30, hit@10 0.38 | `src/knn.py` | 351 |
+| 11/09 | 테스트 v2(문제 단위로 뺌) | 575줄, 영상 42개 | `dataprep/make_test_v2.py` | 372 |
+| 11/09 | 트랜스포머 후보 | 1위 0.35, 3위 안 0.60, 10위 안 0.76 (kNN 10위 안 0.54) | `src/tf_curve.py` | 372 |
+| 11/09 | 트랜스포머 변형(kNN 섞기, 거리별 모델, 되돌아가기) | 섞기·거리별은 오차 범위 안이라 쓰지 않음 | `experiments/1109_tf-variants/` | 372 |
+| 11/10 | 거친 물리 판정 | 실제 동작 2,692개 중 99.7% 통과 | `src/coarse_check.py`, `experiments/1110_coarse-eval/` | 372 |
+| 11/10 | 효율 순위 | 1위 추천이 실제보다 더 쉬움 38%·비슷 52%·더 힘듦 10%, 실제만큼 나아감 90% | `src/eff_rank.py` | 372 |
+| 11/10 | 후보 검토 페이지 | 못 맞힌 줄, 실제·트랜스포머·효율 비교 그림 | `experiments/1110_candidate-review/` | 372 |
+
+박지원 실험의 목록과 결과는 [jiwon/README.md](jiwon/README.md) 에 있다.
+
+### 새 실험을 넣을 때
+
+1. `experiments/<MMDD_이름>/` 폴더를 만들고 스크립트를 넣는다.
+2. 다른 실험이 import 하게 된 코드는 `src/` 로 옮긴다.
+3. 결과 숫자를 위 표에 한 줄, 자세한 내용을 `experiments/README.md` 에 적는다. 안 된 실험도 적는다.
 
 ## 브랜치
 
 ```
-master                                   전체 통합 (최종 제출 기준)
-<part>/dev                               파트 개발 통합
-<part>/jenkins                           파트 배포 (머지하면 Jenkins가 배포)
-<part>/<type>/S15P31A203-{번호}-{설명}     작업 브랜치
+develop                               통합 줄기 (GitLab 기본 브랜치)
+feature/S15P31A203-{번호}-{설명}        작업 브랜치. develop 에서 따고 develop 으로 MR
+master                                최종 제출 때 develop 을 합친다
 ```
 
-- part: `android` `backend` `ai` `infra` `common`
-- 작업 브랜치는 `<part>/dev`에서 따고 `<part>/dev`로 MR해요. `infra`·`common`은 `master`로 바로 MR해요.
-- `master`, `*/dev`, `*/jenkins`에는 직접 push하지 않아요.
+- `develop`, `master` 에는 직접 push 하지 않는다.
+- 배포가 없으므로 `release/*`, `hotfix/*`, `<part>/dev`, `<part>/jenkins` 는 쓰지 않는다.
 
 ## 커밋·MR
 
@@ -46,4 +79,4 @@ S15P31A203-{번호} type: subject
 - type: `feat` `fix` `docs` `style` `refactor` `test` `chore` `config`
 - MR 제목: `[S15P31A203-{번호}] 내용`
 
-자세한 규칙은 노션의 [02. 깃 커밋 컨벤션](https://app.notion.com/p/3f8239a7dca78053986cee51455f8079), [03. 깃 브랜치 컨벤션](https://app.notion.com/p/3f8239a7dca78010929bd2e4f46f4a11)을 따라요.
+자세한 규칙은 [CLAUDE.md](CLAUDE.md) 와 노션의 [02. 깃 커밋 컨벤션](https://app.notion.com/p/3f8239a7dca78053986cee51455f8079), [03. 깃 브랜치 컨벤션](https://app.notion.com/p/3f8239a7dca78010929bd2e4f46f4a11)을 따른다.
