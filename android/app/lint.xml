@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<lint>
-    <!-- local.properties 는 PC 마다 다른, 커밋하지 않는 파일이다. 경로를 C:/... 로 써도 빌드가 정상으로 읽는다 (S15P31A203-109·110) -->
-    <issue id="PropertyEscape">
-        <ignore path="**/local.properties" />
-    </issue>
-</lint>

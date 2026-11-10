@@ -1,0 +1,48 @@
+# ai/climbexp — 코드·설정·테스트·문서만 커밋한다.
+# 영상, 추출 번들, 모델 가중치, 실험 산출물은 Drive가 원본이다.
+
+# 실행 환경
+.venv/
+.python/
+.uv-cache/
+.runtime/
+.test-tmp/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# 데이터·산출물 폴더 (스크립트가 실행 중에 만든다)
+/data/
+/videos/
+/runs/
+/logs/
+/notebooks/
+/_sync/
+*_cache/
+
+# 모델 가중치 (scripts/download_*.py 로 받는다)
+/models/*
+!/models/.gitkeep
+*.pt
+*.pth
+*.onnx
+*.task
+*.ckpt
+*.safetensors
+
+# 대용량·바이너리 산출물
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.avi
+*.jpg
+*.jpeg
+*.png
+*.zip
+*.tgz
+*.parquet
+*.npz
+*.npy
+*.pkl
+*.log
