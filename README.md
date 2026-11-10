@@ -15,7 +15,7 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 | `dataprep/` | 데이터 만들기. `label_pose.py`(스켈레톤 추출), `build_table.py`(학습표), `group_problems.py`·`make_test_v2.py`(테스트 v2), `movefilter/`(동작 거르기·라벨 시트) |
 | `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
 | `tools/holdclick/` | 문제 홀드 클릭 도구 |
-| `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다 |
+| `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다. 예외: `test_v2_excluded.txt`(학습에서 빼는 영상)는 새 영상이 테스트 문제와 겹치면 `dataprep/check_leak.py --apply` 로 늘린다 |
 | `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](jiwon/README.md) |
 | `docs/` | 서비스 때 문서. 갱신하지 않는다 |
 
@@ -50,6 +50,9 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 | 11/10 | 거친 물리 판정 | 실제 동작 2,692개 중 99.7% 통과 | `src/coarse_check.py`, `experiments/1110_coarse-eval/` | 372 |
 | 11/10 | 효율 순위 | 1위 추천이 실제보다 더 쉬움 38%·비슷 52%·더 힘듦 10%, 실제만큼 나아감 90% | `src/eff_rank.py` | 372 |
 | 11/10 | 후보 검토 페이지 | 못 맞힌 줄, 실제·트랜스포머·효율 비교 그림 | `experiments/1110_candidate-review/` | 372 |
+| 11/10 | 발 떼기 구분 | 손 하나가 옮겨 가는 동안 한 발만 뗀 동작 224개(8.3%). 트랜스포머는 새로 떼는 발 32개 중 3개만 맞히고 72개에 잘못 붙임 | `src/knn.py`(`flag_feet`), `experiments/1110_foot-off/flag_stats.py` | 388 |
+| 11/10 | 발 떼기 예측 모델 | AUC 0.73, 고른 것 중 28% 맞음(무작위 9%). 홀드 위치·자세를 넣어도 같음. 추천에 붙이기에는 부족 | `experiments/1110_foot-off/foot_off.py` | 388 |
+| 11/10 | 학습표 영상 227 → 241개 | 동작 2,692 → 2,886개. 새 영상 3개는 테스트 문제와 겹쳐 학습에서 뺌. 후보 10위 안 0.76 그대로 | `dataprep/label_pose_local.py`, `dataprep/check_leak.py` | 388 |
 
 박지원 실험의 목록과 결과는 [jiwon/README.md](jiwon/README.md) 에 있다.
 
