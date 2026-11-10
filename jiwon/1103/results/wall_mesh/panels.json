@@ -1,0 +1,72 @@
+[
+ {
+  "normal": [
+   -0.0015,
+   -0.0008,
+   1.0
+  ],
+  "d_cm": 0.1,
+  "tilt_from_vertical_deg": 0.0,
+  "vertices": 211064
+ },
+ {
+  "normal": [
+   -0.4765,
+   -0.2037,
+   0.8553
+  ],
+  "d_cm": -5.65,
+  "tilt_from_vertical_deg": 11.8,
+  "vertices": 191327
+ },
+ {
+  "normal": [
+   -0.1981,
+   -0.3976,
+   0.8959
+  ],
+  "d_cm": 78.86,
+  "tilt_from_vertical_deg": 23.4,
+  "vertices": 22620
+ },
+ {
+  "normal": [
+   -0.1981,
+   -0.3976,
+   0.8959
+  ],
+  "d_cm": 78.86,
+  "tilt_from_vertical_deg": 23.4,
+  "vertices": 2203
+ },
+ {
+  "normal": [
+   0.0728,
+   0.2046,
+   0.9761
+  ],
+  "d_cm": 17.03,
+  "tilt_from_vertical_deg": -11.8,
+  "vertices": 13415
+ },
+ {
+  "normal": [
+   0.0728,
+   0.2046,
+   0.9761
+  ],
+  "d_cm": 17.03,
+  "tilt_from_vertical_deg": -11.8,
+  "vertices": 23874
+ },
+ {
+  "normal": [
+   -0.7473,
+   0.1926,
+   0.6359
+  ],
+  "d_cm": 34.58,
+  "tilt_from_vertical_deg": -11.1,
+  "vertices": 30818
+ }
+]
