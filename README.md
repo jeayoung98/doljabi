@@ -53,6 +53,9 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 | 11/10 | 발 떼기 구분 | 손 하나가 옮겨 가는 동안 한 발만 뗀 동작 224개(8.3%). 트랜스포머는 새로 떼는 발 32개 중 3개만 맞히고 72개에 잘못 붙임 | `src/knn.py`(`flag_feet`), `experiments/1110_foot-off/flag_stats.py` | 388 |
 | 11/10 | 발 떼기 예측 모델 | AUC 0.73, 고른 것 중 28% 맞음(무작위 9%). 홀드 위치·자세를 넣어도 같음. 추천에 붙이기에는 부족 | `experiments/1110_foot-off/foot_off.py` | 388 |
 | 11/10 | 학습표 영상 227 → 241개 | 동작 2,692 → 2,886개. 새 영상 3개는 테스트 문제와 겹쳐 학습에서 뺌. 후보 10위 안 0.76 그대로 | `dataprep/label_pose_local.py`, `dataprep/check_leak.py` | 388 |
+| 11/11 | 도착 자세 예측(MLP, 관절 25개) | 테스트 v2 중 자세를 믿을 수 있는 311줄. 몸 관절 오차 0.21 팔길이(몸이 그대로라고 가정 0.45, kNN 0.34) | `experiments/1111_next-pose/next_pose.py` | 393 |
+| 11/11 | 자세 출력을 후보 트랜스포머에 합치기 | 후보 10위 안 0.75 → 0.76(시드 차이 안). 자세 오차 0.24 로 따로 둔 MLP(0.21)보다 나빠 쓰지 않음 | `experiments/1111_next-pose/tf_pose.py` | 393 |
+| 11/11 | 후보마다 도착 자세 붙이기 | 311줄, 후보 2,561개. 실제 동작과 일치한 후보 188줄에서 오차 0.18(그대로 가정 0.38). 나머지 후보는 정답이 없어 점검만 함 | `experiments/1111_next-pose/cand_pose.py` | 393 |
 
 박지원 실험의 목록과 결과는 [jiwon/README.md](jiwon/README.md) 에 있다.
 
