@@ -53,6 +53,10 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 | 11/10 | 발 떼기 구분 | 손 하나가 옮겨 가는 동안 한 발만 뗀 동작 224개(8.3%). 트랜스포머는 새로 떼는 발 32개 중 3개만 맞히고 72개에 잘못 붙임 | `src/knn.py`(`flag_feet`), `experiments/1110_foot-off/flag_stats.py` | 388 |
 | 11/10 | 발 떼기 예측 모델 | AUC 0.73, 고른 것 중 28% 맞음(무작위 9%). 홀드 위치·자세를 넣어도 같음. 추천에 붙이기에는 부족 | `experiments/1110_foot-off/foot_off.py` | 388 |
 | 11/10 | 학습표 영상 227 → 241개 | 동작 2,692 → 2,886개. 새 영상 3개는 테스트 문제와 겹쳐 학습에서 뺌. 후보 10위 안 0.76 그대로 | `dataprep/label_pose_local.py`, `dataprep/check_leak.py` | 388 |
+| 11/10 | 열거 후보(홀드 전부 나열, 트랜스포머는 점수만) | 테스트 v2 10위 안: 잡은 홀드 기준 0.77 → 0.86, 문제 홀드 전부 기준 0.68 → 0.80. 오른 것은 홀드 도착뿐. 가설 20 → 40개는 0.77 → 0.73 / 0.68 → 0.70 이고 3위 안이 떨어져 쓰지 않음 | `experiments/1111_efficiency-from-data/cand_recall.py`, `cands_enum.py` | 390 |
+| 11/10 | 벽 짚기 후보 | 벽 도착 51줄: 발 전용 목록 10위 안 0.47. 홀드 목록에 섞으면 전체 10위 안 0.86 → 0.74 라 섞지 않음 | `experiments/1111_efficiency-from-data/wall_recall.py` | 390 |
+| 11/10 | 긴 목록에 효율 식, 순서 학습 | 후보 27개에 효율 식을 쓰면 1위가 2.2 팔길이 동작이 되고 실제 동작 3위 안 0.12. 사람 선택으로 학습한 순서는 트랜스포머 순서와 같음(3위 안 0.65 vs 0.67). 쓰지 않음 | `experiments/1111_efficiency-from-data/eff_pool.py`, `rank_learn.py`, `eff_feats.py` | 390 |
+| 11/11 | 효율 신호 진단(가치 모델 가능성) | 같은 문제 완등 시도끼리 시간 차이 39%. 자세가 탑까지 남은 시간을 "탑까지 거리" 이상으로 설명하는 몫 0. 가치 모델을 만들지 않음 | `experiments/1111_efficiency-from-data/value_diag.py` | 390 |
 | 11/11 | 도착 자세 예측(MLP, 관절 25개) | 테스트 v2 중 자세를 믿을 수 있는 311줄. 몸 관절 오차 0.21 팔길이(몸이 그대로라고 가정 0.45, kNN 0.34) | `experiments/1111_next-pose/next_pose.py` | 393 |
 | 11/11 | 자세 출력을 후보 트랜스포머에 합치기 | 후보 10위 안 0.75 → 0.76(시드 차이 안). 자세 오차 0.24 로 따로 둔 MLP(0.21)보다 나빠 쓰지 않음 | `experiments/1111_next-pose/tf_pose.py` | 393 |
 | 11/11 | 후보마다 도착 자세 붙이기 | 311줄, 후보 2,561개. 실제 동작과 일치한 후보 188줄에서 오차 0.18(그대로 가정 0.38). 나머지 후보는 정답이 없어 점검만 함 | `experiments/1111_next-pose/cand_pose.py` | 393 |
