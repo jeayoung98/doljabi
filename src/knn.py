@@ -81,6 +81,8 @@ def load():
         p = prev[i]
         D["back"].append({} if p is None else {int(l): (d["end_a"][p][l] * d["arm_px"][p] + d["com_a_px"][p] - d["com_a_px"][i]) / d["arm_px"][i]
                                                for l in np.where(d["moved"][p])[0]})
+    if os.environ.get("HOLDS_ALL") == "1":            # realistic condition (11/11): every clicked hold of the problem, not only the
+        D["holds"] = [h if r is None else r for h, r in zip(D["holds"], D["route"])]   # touched ones; rows without clicks keep the touched ones
     return D
 
 
@@ -137,12 +139,28 @@ def snap(cands, holds):
     return out
 
 
-def dedupe(cands, k):
-    out = []
+def same_spot(a, b, regions=None):
+    """Two limb targets are the same place: within HIT, or (regions given) on the same hold region. A hold is 0.44 arm
+    long (median) and has several click points, so two points of one hold are often further apart than HIT (11/12)."""
+    if np.linalg.norm(a - b) < HIT: return True
+    if regions is None: return False
+    h = which_hold(a, regions); return h >= 0 and h == which_hold(b, regions)
+
+
+def dedupe(cands, k, regions=None):
+    """Drop a candidate that repeats an earlier one: same limbs, every target within HIT of the earlier target or, with
+    regions (hold polygons of this row), on the same hold. regions=None is the rule used up to 11/11."""
+    out, hid = [], []
     for mv, tgt, ct in cands:
-        if any((mv == m2).all() and (np.linalg.norm(tgt[mv] - t2[mv], axis=1) < HIT).all() for m2, t2, _ in out):
-            continue
-        out.append((mv, tgt, ct))
+        h = np.array([which_hold(tgt[l], regions) for l in np.where(mv)[0]]) if regions is not None else None
+        dup = False
+        for (m2, t2, _), h2 in zip(out, hid):
+            if not (mv == m2).all(): continue
+            near = np.linalg.norm(tgt[mv] - t2[mv], axis=1) < HIT
+            if h is not None: near = near | ((h >= 0) & (h == h2))
+            if near.all(): dup = True; break
+        if dup: continue
+        out.append((mv, tgt, ct)); hid.append(h)
         if len(out) == k: break
     return out
 

@@ -112,7 +112,8 @@ def train(D, idx, seed):
 
 
 @torch.no_grad()
-def tf_cands(net, D, q):
+def tf_cands(net, D, q, dedupe=None):
+    """dedupe(cands, k, row) replaces knn.dedupe (dedupe_test.py: merge by hold instead of by 0.15 arm)."""
     b = tensors(D, q); mvl, off, ctl, conf = net(b)
     order = conf.argsort(1, descending=True).cpu().numpy()
     mvp, offn, ctn = (mvl > 0).cpu().numpy(), off.cpu().numpy(), ctl.argmax(-1).cpu().numpy()
@@ -123,7 +124,9 @@ def tf_cands(net, D, q):
             mv = mvp[r, k].copy()
             if not mv.any(): mv[mvarg[r, k]] = True
             cands.append((mv, D["ea"][i] + offn[r, k], ctn[r, k]))
-        out.append(knn.back_last(knn.dedupe(knn.snap(cands, D["holds"][i]) if len(D["holds"][i]) else cands, max(knn.KS)), D["back"][i]))
+        cands = knn.snap(cands, D["holds"][i]) if len(D["holds"][i]) else cands
+        reg = None if os.environ.get("DEDUPE") == "point" else D["regions"][i]    # 11/12: one candidate a hold; DEDUPE=point = the rule up to 11/11
+        out.append(knn.back_last(dedupe(cands, max(knn.KS), i) if dedupe else knn.dedupe(cands, max(knn.KS), reg), D["back"][i]))
     return out
 
 
@@ -133,23 +136,27 @@ def knn_density(B, D, i):
     return knn.dedupe(knn.kde_cands(B, D["ea"][i], D["ca"][i], D["holds"][i]), max(knn.KS))
 
 
-def rank(D, i, cands):
+def rank(D, i, cands, hold=False):
+    """hold=True (11/12): a target on the same hold region as the clicked point is right too (knn.same_spot); looser than
+    the point rule (within knn.HIT of the click), so say which rule a number comes from."""
+    reg = D["regions"][i] if hold else None
     for n, (mv, tgt, ct) in enumerate(cands):
-        if (mv == D["mv"][i]).all() and (np.linalg.norm(tgt[mv] - D["eb"][i][mv], axis=1) < knn.HIT).all():
+        if (mv == D["mv"][i]).all() and all(knn.same_spot(tgt[l], D["eb"][i][l], reg) for l in np.where(mv)[0]):
             return n
     return np.inf
 
 
-def rank_split(D, i, cands):
+def rank_split(D, i, cands, hold=False):
     """Multi-limb label rows are mostly sequential single-limb moves merged into one row (11/09): any one of the
-    moving limbs reaching its labeled target is a valid next step. Single-limb rows score exactly as rank()."""
-    true = np.where(D["mv"][i])[0]
+    moving limbs reaching its labeled target is a valid next step. Single-limb rows score exactly as rank().
+    hold=True: the hold rule of rank()."""
+    true = np.where(D["mv"][i])[0]; reg = D["regions"][i] if hold else None
     for n, (mv, tgt, ct) in enumerate(cands):
-        if (mv == D["mv"][i]).all() and (np.linalg.norm(tgt[mv] - D["eb"][i][mv], axis=1) < knn.HIT).all():
+        if (mv == D["mv"][i]).all() and all(knn.same_spot(tgt[l], D["eb"][i][l], reg) for l in true):
             return n
         if mv.sum() == 1 and len(true) > 1:
             l = int(np.where(mv)[0][0])
-            if l in true and np.linalg.norm(tgt[l] - D["eb"][i][l]) < knn.HIT: return n
+            if l in true and knn.same_spot(tgt[l], D["eb"][i][l], reg): return n
     return np.inf
 
 

@@ -68,6 +68,13 @@ if __name__ == "__main__":
         for k in wk: dn[k] = WS.near(te[k], own[k] + Cn[k])
         for r in (0.3, 0.5):
             h = r0 | (dn < r); P(f"  {f'{name}, radius {r}':64s}" + "".join(f"{h[s].mean():21.3f}" for _, s in cols) + f"   {(dn[wk] < r).mean():16.3f}")
+    r0h = np.array([T.rank_split(D, i, c, hold=True) for i, c in zip(te, tf10)]) < np.inf
+    P("the same with the hold rule for the top 10 (11/12: a target on the same hold region as the clicked point is right)")
+    for name, Cn in lists.items():
+        dn = np.full(len(te), np.inf)
+        for k in wk: dn[k] = WS.near(te[k], own[k] + Cn[k])
+        for r in (0.3, 0.5):
+            h = r0h | (dn < r); P(f"  {f'{name}, radius {r}':64s}" + "".join(f"{h[s].mean():21.3f}" for _, s in cols) + f"   {(dn[wk] < r).mean():16.3f}")
     P(f"candidates a row: top 10 {np.mean([len(c) for c in tf10]):.1f} + wall {kept.mean():.1f}")
 
     d = np.load(os.environ.get("MOVES", "moves") + ".npz"); A = np.nan_to_num(d["A"][knn.ok_rows(d)]); PO = {}

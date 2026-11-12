@@ -63,6 +63,9 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 | 11/11 | 벽 짚기 채점 재확인 | 테스트 v2 벽 도착 51줄. 발 벽 후보 5개가 실제 지점에서 0.3 / 0.5 / 0.8 팔길이 안에 있는 줄 0.35 / 0.55 / 0.73(무작위 0.04 / 0.10 / 0.25), 10개 0.49 / 0.77 / 0.82. 기준값(0.3)은 바꾸지 않음 | `experiments/1111_wall-candidates/wall_score.py` | 399 |
 | 11/11 | 벽 지점을 자세 모델에서 얻기 | 벽 도착 134개(영상 단위 5번 나눔): 실제 지점과 중간값 0.67 팔길이(발이 그대로라고 가정 1.00). 지점 하나로는 후보 5개를 대신하지 못해 쓰지 않음 | `experiments/1111_wall-candidates/wall_foot.py` | 399 |
 | 11/11 | 발 벽 선택지 10개를 후보 목록 옆에 붙임 | 트랜스포머 상위 10개는 그대로. 한 손발 → 벽 0.13 → 0.65(반경 0.5 면 0.96), 전체 0.76 → 0.79(0.81). 거친 물리 판정은 벽 지점의 1.1%만 거름 | `experiments/1111_wall-candidates/cands_wall.py` | 399 |
+| 11/11 | 홀드 조건: 그 사람이 쓴 홀드 → 문제의 홀드 전부 | 같은 모델, 테스트 v2 575줄. 10위 안 0.76 → 0.68(점 기준). 학습 줄 0.75 대 테스트 0.76 이라 과적합은 아님 | `src/knn.py`(`HOLDS_ALL=1`), `experiments/1112_precision-review/route_cands.py` | 437 |
+| 11/11~12 | 후보 정밀도 사람 판정 | 자세 25개, 판정자 1명. 문제의 홀드 전부 조건: 후보 정밀도 0.67, 1위 0.56, 3위 안에 쓸 만한 동작 0.84, 벽 선택지 0.55, F1 0.68. 쓴 홀드만 조건: 0.71 / 0.80 / 0.96 / 0.50, F1 0.74 | `experiments/1112_precision-review/prec_review.py`, `prec_compare.py` | 437 |
+| 11/12 | 한 홀드에 후보 하나 (**후보 합치는 기본 규칙 변경**) | 상위 3개에 같은 홀드가 두 번 있는 줄 9.7% → 0%. 10위 안: 홀드 기준 0.81 / 0.75(쓴 홀드 / 문제 홀드 전부) 그대로, 점 기준은 0.76 → 0.72, 0.68 → 0.65. `DEDUPE=point` 가 이전 규칙 | `src/knn.py`(`dedupe`, `same_spot`), `src/tf_curve.py`(`tf_cands`, `rank_split(hold=True)`), `experiments/1112_precision-review/dedupe_test.py`, `adopt_dedupe.py` | 437 |
 
 박지원 실험의 목록과 결과는 [jiwon/README.md](jiwon/README.md) 에 있다.
 
