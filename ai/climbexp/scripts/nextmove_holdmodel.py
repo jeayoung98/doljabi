@@ -74,9 +74,17 @@ def candidate_features(pos: np.ndarray, prev: np.ndarray, limb: int, contact: np
     return ids, f
 
 
+HP = {"hidden": 64, "layers": 2, "dropout": 0.1, "lr": 1e-3, "wd": 1e-4}  # MLP settings; route_feet --hp overrides
+
+
 def scorer(n_in: int, linear: bool) -> nn.Module:
-    return nn.Linear(n_in, 1) if linear else nn.Sequential(
-        nn.Linear(n_in, 64), nn.ReLU(), nn.Dropout(0.1), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))
+    if linear:
+        return nn.Linear(n_in, 1)
+    mods, d = [], n_in
+    for i in range(HP["layers"]):  # dropout after the first hidden layer only, as the first version
+        mods += [nn.Linear(d, HP["hidden"]), nn.ReLU()] + ([nn.Dropout(HP["dropout"])] if i == 0 else [])
+        d = HP["hidden"]
+    return nn.Sequential(*mods, nn.Linear(d, 1))
 
 
 def scores_of(model: nn.Module, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -87,7 +95,7 @@ def scores_of(model: nn.Module, x: torch.Tensor, mask: torch.Tensor) -> torch.Te
 def fit(x: torch.Tensor, mask: torch.Tensor, target: torch.Tensor, linear: bool, epochs: int, seed: int) -> nn.Module:
     torch.manual_seed(seed)
     model = scorer(x.shape[-1], linear).to(x.device)
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    opt = torch.optim.AdamW(model.parameters(), lr=HP["lr"], weight_decay=HP["wd"])
     for _ in range(epochs):
         model.train()
         for b in torch.randperm(len(x), device=x.device).split(128):

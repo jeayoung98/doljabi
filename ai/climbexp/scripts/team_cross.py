@@ -66,6 +66,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--no-dedupe", action="store_true", help="keep every clicked point as a candidate")
+    ap.add_argument("--save", type=Path, help="11/13: npz of single-row ranks, top-5 confidence and pooled pair scores per seed (ROC plots)")
     a = ap.parse_args()
     sys.path.insert(0, str(a.team))
     import knn
@@ -105,6 +106,7 @@ def main() -> None:
     print(f"{a.holds} holds{' + pose' if a.pose else ''}: train {len(train_x)} (limb, row) targets, test {len(test)} rows "
           f"({sum(t[4] for t in test)} single limb -> hold); median pairs per test row {np.median([len(t[1]) for t in test]):.0f}")
     res = {k: [] for k in ("single", "any", "limb", "near", "rand")}
+    saved = {}
     for seed in range(a.seeds):
         model = fit(((X - mu) / sd).masked_fill(~M[..., None], 0), M, T, False, a.epochs, seed)
         single, anyl, limb_ok = [], [], []
@@ -118,12 +120,22 @@ def main() -> None:
             lp = np.array([np.logaddexp.reduce(p[lj == j]) if (lj == j).any() else -np.inf for j in range(4)])
             if one:
                 single.append(best)
+                pe = np.sort(np.exp(p))[::-1]
+                l1, t1 = next(iter(true.items()))
+                y = np.zeros(len(p), bool); y[t1] = True
+                for kk in (3, 5, 10):
+                    saved.setdefault(f"conf{kk}_s{seed}", []).append(pe[:kk].sum())
+                saved.setdefault(f"p_s{seed}", []).append(p); saved.setdefault(f"y_s{seed}", []).append(y)
                 limb_ok.append(int(np.argmax(lp)) == list(true)[0])
                 if seed == 0:
                     l, t = next(iter(true.items()))
                     res["near"].append((1 + (dist < dist[t].min()).sum()) if len(t) else np.inf)
                     res["rand"].append(len(p))
         res["single"].append(np.array(single)); res["any"].append(np.array(anyl)); res["limb"].append(np.mean(limb_ok))
+        saved[f"rank_s{seed}"] = np.array(single, float)
+    if a.save:
+        np.savez_compressed(a.save, **{k: (np.concatenate(v) if isinstance(v, list) and v and isinstance(v[0], np.ndarray) else np.asarray(v))
+                                      for k, v in saved.items()})
     fmt = lambda rs: " ".join(f"@{k} {np.mean([np.mean(r <= k) for r in rs]):.3f}±{np.std([np.mean(r <= k) for r in rs]):.3f}"
                               for k in (1, 3, 5, 10, 20))
     print(f"  single limb -> hold (our model, {a.seeds} seeds): {fmt(res['single'])}")

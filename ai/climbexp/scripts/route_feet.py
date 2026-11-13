@@ -41,7 +41,7 @@ from climbexp.config import ROOT, load_config
 from climbexp.contacts import NONE, UNKNOWN
 from nextmove_baselines import N_FOLDS, folds_by_group
 from nextmove_goal import TOP_MIN_FRAMES, cielab, features, hand_samples, read_labels, same_colour, stance_features
-from nextmove_holdmodel import fit, pack, scores_of
+from nextmove_holdmodel import HP, fit, pack, scores_of
 from route_plan import DOWN_TOL, LEN_ALPHA, layered, route_holds, volumes_of
 
 LIMBS = ["LH", "RH", "LF", "RF"]
@@ -237,12 +237,16 @@ def main() -> None:
     ap.add_argument("--scorer", choices=["mlp", "linear", "gbdt", "lambdarank"], default="mlp", help="pair scorer of every "
                     "model: the listwise MLP, a listwise linear layer, sklearn histogram gradient boosting (pointwise, 200 "
                     "trees), or LightGBM LambdaRank (one query per sample, 300 trees)")
+    ap.add_argument("--hp", default="{}", help='JSON settings: MLP keys of nextmove_holdmodel.HP (hidden, layers, '
+                    'dropout, lr, wd), any other key goes to LGBMRanker, e.g. \'{"hidden": 32, "num_leaves": 15}\'')
     ap.add_argument("--lab", help="hold colour file under _nextmove instead of hold_lab.json (e.g. pre_colour/hold_lab.json)")
     ap.add_argument("--match-off", action="store_true", help="same_colour without the low-chroma hue band (the rule before 11/12)")
     ap.add_argument("--history", action="store_true", help="B rows also get the move history of their limb (11/12): moved last, moves "
                     "since it last moved, time since it last moved (moves.csv landings before the sample)")
     ap.add_argument("--feet-route", action="store_true", help="feet move only to route-colour holds too (as hands); a foot "
                     "already off them (smear, air) stays FREE-able as before (11/12, user: feet use the problem's holds)")
+    ap.add_argument("--exclude-videos", type=Path, help="text file of video ids left out of training (11/13 hold-out leak "
+                    "check: dev videos sharing a wall or problem with a hold-out video)")
     ap.add_argument("--group-map", type=Path, help="CSV video,group overriding the split groups (wall_match.py)")
     ap.add_argument("--no-colour", action="store_true", help="(--step-only) drop the colour features (CIELab distance "
                     "and same-colour flag to the two held holds, colour known) from the pair rows: 11/13 ablation")
@@ -259,6 +263,10 @@ def main() -> None:
     ap.add_argument("--save-plans", type=Path, help="write every plan and the observed sequence as JSON (route_viz.py)")
     a = ap.parse_args()
     assert not a.no_colour or a.step_only, "--no-colour is a --step-only ablation (route plans build rows themselves)"
+    hp = json.loads(a.hp)
+    HP.update({k: v for k, v in hp.items() if k in HP})
+    lgb_hp = {k: v for k, v in hp.items() if k not in HP}  # anything else goes to LGBMRanker
+    print(f"scorer {a.scorer}, epochs {a.epochs}, MLP {HP}, LightGBM extra {lgb_hp}", flush=True)
     out_dir = Path(load_config(a.config)["paths"]["output_dir"])
     labels = read_labels(a.labels)
     d, holds, lab, hsamples, tops = hand_samples(out_dir, labels)
@@ -280,7 +288,8 @@ def main() -> None:
         d = dict(d)
         d["group"] = np.array([gm.get(str(v), str(g)) for v, g in zip(d["video"], d["group"])])
         print(f"--group-map: {len(set(d['group']))} groups", flush=True)
-    hsamples = hsamples[[str(d["group"][i]) not in hold for i in hsamples]]
+    excl = set(a.exclude_videos.read_text(encoding="utf-8").split()) if a.exclude_videos else set()
+    hsamples = hsamples[[str(d["group"][i]) not in hold and str(d["video"][i]) not in excl for i in hsamples]]
     nm = out_dir / "_nextmove"
     base = pd.read_csv(nm / "baseline_ranks.csv")
     walls = {v: Wall(holds[v], lab.get(v, {})) for v in holds}
@@ -314,7 +323,7 @@ def main() -> None:
         w = walls[v]
         s = state_of(d["hold_now"][i], w)
         k = w.index.get(str(d["move_to"][i]))
-        if dt < 0 or s is None or k is None or k == s[l] or str(d["group"][i]) in hold:
+        if dt < 0 or s is None or k is None or k == s[l] or str(d["group"][i]) in hold or v in excl:
             continue
         r = w.b_rows(s)
         if a.no_colour:
@@ -376,8 +385,8 @@ def main() -> None:
             from lightgbm import LGBMRanker
             y = torch.zeros(msk[tr].shape, dtype=torch.int32)
             y[torch.arange(len(tr)), t[tr]] = 1
-            model = LGBMRanker(objective="lambdarank", n_estimators=300, learning_rate=0.05, random_state=seed,
-                               n_jobs=8, verbose=-1)
+            model = LGBMRanker(**{"objective": "lambdarank", "n_estimators": 300, "learning_rate": 0.05,
+                                  "random_state": seed, "n_jobs": 8, "verbose": -1, **lgb_hp})
             return model.fit(((rows - mu) / sd).numpy(), y[msk[tr]].numpy(), group=msk[tr].sum(1).numpy()), mu, sd
         model = fit(((x[tr] - mu) / sd).masked_fill(~msk[tr][..., None], 0), msk[tr], t[tr], a.scorer == "linear", a.epochs, seed)
         return model, mu, sd
@@ -862,7 +871,7 @@ def main() -> None:
     if a.save_plans:
         a.save_plans.write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")
     t = pd.DataFrame(results)
-    t.to_csv(nm / f"route_feet{'_sel' if only else ''}{'' if a.split == 'all' else '_' + a.split}_b{a.beam}_s{a.seed}{'' if a.b_cost == 'joint' else '_' + a.b_cost}{f'_fb{a.foot_bonus:g}' if a.foot_bonus else ''}{'_band' if a.foot_band else ''}{f'_flat{a.flat_penalty:g}' if a.flat_penalty else ''}{'_skipb' if a.skip_b else ''}{'_ret' if a.allow_return else ''}{f'_dq{a.down_q:g}' if a.down_q else ''}{'' if a.len_alpha == LEN_ALPHA else f'_a{a.len_alpha:g}'}{'' if a.scorer == 'mlp' else '_' + a.scorer}{'_nodh' if a.drop_downhold else ''}{'_fr' if a.feet_route else ''}{'_cs' if a.colour_start_only else ''}.csv", index=False)
+    t.to_csv(nm / f"route_feet{'_sel' if only else ''}{'' if a.split == 'all' else '_' + a.split}_b{a.beam}_s{a.seed}{'' if a.b_cost == 'joint' else '_' + a.b_cost}{f'_fb{a.foot_bonus:g}' if a.foot_bonus else ''}{'_band' if a.foot_band else ''}{f'_flat{a.flat_penalty:g}' if a.flat_penalty else ''}{'_skipb' if a.skip_b else ''}{'_ret' if a.allow_return else ''}{f'_dq{a.down_q:g}' if a.down_q else ''}{'' if a.len_alpha == LEN_ALPHA else f'_a{a.len_alpha:g}'}{'' if a.scorer == 'mlp' else '_' + a.scorer}{'_nodh' if a.drop_downhold else ''}{'_fr' if a.feet_route else ''}{'_cs' if a.colour_start_only else ''}{'_' + a.exclude_videos.stem if a.exclude_videos else ''}{''.join(f'_{k}{v}' for k, v in hp.items())}{'' if a.epochs == 30 else f'_ep{a.epochs}'}.csv", index=False)
     print(f"{len(t)} videos; observed hand holds median {t.n_hand_seen.median():.0f}, foot holds {t.n_foot_seen.median():.0f}, "
           f"moves {t.obs_moves.median():.0f}, foot moves between hand moves mean {t.obs_feet_between.mean():.2f}")
     if "k1_hand_R" in t:
