@@ -13,7 +13,7 @@ moves; a move that goes twice as far for 1.5x the load is the better one).
 A limb sent to the air = part of the move it goes with, not a move of its own (11/10). The labels only record
   'in the air' (contact A), not flagging: 62% of the feet sent to the air land on a contact in the very next move
   (a foot caught mid-step), 22% stay in the air while another limb moves (flag-like or dangling). Below, 'flag'
-  is shorthand for an attached air limb. Candidates are grouped
+  is shorthand for an attached air limb; entry_flags() says which of them are flags by knn.flag_feet. Candidates are grouped
   into entries by the limbs that land on a contact (same limbs, targets within knn.HIT); a limb the candidate sends
   to the air is a flag attached to that entry. A candidate that only sends a limb to the air is attached, as a flag
   option, to every entry that moves a hand and leaves that limb alone (alone it would have progress 0 and always
@@ -61,28 +61,43 @@ def cost(x):
     return (BASE + x["effort"]) / x["progress"] if x["progress"] >= P_MIN else np.inf
 
 
-def entries(cands, c, by_cost=True):
+def entries(cands, c, by_cost=True, attach="top"):
     """The recommendation list: one entry per contact move, flags attached (module docstring).
     Entry = dict(rep = index of the member whose numbers stand for it, members = candidate indices that count as this
-    entry for scoring, flags = [(limb, point)]). by_cost False = the transformer's order (first member first)."""
+    entry for scoring, flags = [(limb, point)]). by_cost False = the transformer's order (first member first).
+    Default "top" (11/10): on test v2 the first entry then carries a foot-off 5% of the time when the person kept
+    both feet on (16-18% with the other settings) and catches 27% of the person's foot-offs (33%).
+    attach = which hand-move entries an air-only candidate is attached to: "all", "first" (the transformer's first
+    such entry) or "none" (it stays an entry of its own). "top" = like "none", and an entry only carries the air limbs
+    of its first member (the transformer's preferred version of that contact move), not those of later members."""
     G, solo = [], []
     for k, (mv, tgt, ct) in enumerate(cands):
         if not c[k]["ok"]: continue
         land = mv & (ct < 2)
         if not land.any(): solo.append(k); continue
         g = next((g for g in G if (g["land"] == land).all() and (np.linalg.norm(tgt[land] - g["tgt"][land], axis=1) < knn.HIT).all()), None)
-        if g is None: g = dict(land=land, tgt=tgt, members=[], flags=[]); G.append(g)
-        g["members"].append(k); g["flags"] += [(int(l), tgt[l]) for l in np.where(mv & (ct == 2))[0]]
+        new = g is None
+        if new: g = dict(land=land, tgt=tgt, members=[], flags=[]); G.append(g)
+        g["members"].append(k)
+        if new or attach != "top": g["flags"] += [(int(l), tgt[l]) for l in np.where(mv & (ct == 2))[0]]
     for g in G: g["rep"] = min(g["members"], key=lambda k: (cost(c[k]), k)) if by_cost else g["members"][0]
     for k in solo:
         mv, tgt, ct = cands[k]; fl = [(int(l), tgt[l]) for l in np.where(mv)[0]]
-        host = [g for g in G if g["land"][:2].any() and not (g["land"] & mv).any()]
+        host = [g for g in G if g["land"][:2].any() and not (g["land"] & mv).any()] if attach in ("all", "first") else []
+        if attach == "first": host = host[:1]
         for g in host: g["members"].append(k); g["flags"] += fl
         if not host: G.append(dict(land=np.zeros(4, bool), tgt=tgt, members=[k], flags=fl, rep=k))
     for g in G: g["flags"] = list({l: (l, p) for l, p in reversed(g["flags"])}.values())[::-1]     # one flag per limb, first kept
     if not by_cost: return G
     go = sorted([g for g in G if c[g["rep"]]["progress"] >= P_MIN], key=lambda g: (cost(c[g["rep"]]), g["members"][0]))
     return go + [g for g in G if c[g["rep"]]["progress"] < P_MIN]
+
+
+def entry_flags(i, cands, g):
+    """Feet flagged (knn.flag_feet) by entry g: its representative's landing limbs plus the attached air limbs."""
+    mv, _, ct = (x.copy() for x in cands[g["rep"]]); mv &= ct < 2
+    for l, _ in g["flags"]: mv[l] = True; ct[l] = 2
+    return knn.flag_feet(mv, D["ca"][i], ct)
 
 
 def versus(x, real):
@@ -138,6 +153,8 @@ if __name__ == "__main__":
     t1, t2 = z.copy(), z.copy(); t1[1] = (1, -1); t2[1] = (2, -2); tf = t1.copy(); tf[2] = (-1, 1)
     cd = [(m(1), t1, np.zeros(4, int)), (m(1), t2, np.zeros(4, int)), (m(1, 2), tf, np.array([0, 0, 2, 0])), (m(3), tf, np.full(4, 2))]
     demo = [dict(ok=True, progress=1.0, effort=0.10), dict(ok=True, progress=2.0, effort=0.15), dict(ok=True, progress=1.0, effort=0.12), dict(ok=True, progress=0.0, effort=0.0)]
-    en = entries(cd, demo)
+    en = entries(cd, demo, attach="all")
     assert [g["rep"] for g in en] == [1, 0] and en[1]["members"] == [0, 2, 3] and [l for l, _ in en[1]["flags"]] == [2, 3] and [l for l, _ in en[0]["flags"]] == [3]
+    en = entries(cd, demo)                  # default "top": the hand move's first member has no air limb -> no flag; the air-only one stands alone
+    assert [g["rep"] for g in en] == [1, 0, 3] and en[1]["members"] == [0, 2] and not en[1]["flags"]
     txt = "\n".join(out); print(txt); open("eff_rank.txt", "w", encoding="utf-8").write(txt + "\n")

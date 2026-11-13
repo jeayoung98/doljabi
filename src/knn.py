@@ -27,7 +27,8 @@ def ok_rows(d):
 
 
 def load():
-    d = np.load("moves.npz"); m = list(csv.DictReader(open("moves.csv", encoding="utf-8")))
+    T = os.environ.get("MOVES", "moves")              # MOVES=moves_241: another table beside the default one
+    d = np.load(T + ".npz"); m = list(csv.DictReader(open(T + ".csv", encoding="utf-8")))   # (caches like cands.pkl index rows of the default)
     ok = ok_rows(d)
     vid = np.array([r["video_id"] for r in m])[ok]
     D = dict(ea=d["end_a"][ok], eb=d["end_b"][ok], ca=d["ct_a"][ok].astype(int), cb=d["ct_b"][ok].astype(int),
@@ -81,6 +82,19 @@ def load():
         D["back"].append({} if p is None else {int(l): (d["end_a"][p][l] * d["arm_px"][p] + d["com_a_px"][p] - d["com_a_px"][i]) / d["arm_px"][i]
                                                for l in np.where(d["moved"][p])[0]})
     return D
+
+
+def flag_feet(mv, ca, cb):
+    """Feet that are flagged at the arrival of one move, in the broad observable sense (11/10, user): one hand moves
+    and lands on a contact, this foot is off the wall at arrival, the other foot stays where it was on a contact.
+    No judgement of intent: a leg stretched out as a counterweight and a foot simply taken off both count; how far
+    and to which side the leg goes is left as numbers (flag_stats.py), so a narrower line can be drawn later.
+    Not a flag: both feet off (cut loose), the other foot moving in the same move (changing footholds), both hands
+    moving (a jump or the start). The sheet itself only labels 'in the air', never 'flag'.
+    mv (4,) bool, ca / cb (4,) contact at A / B (cb only read for moved limbs) -> list of limb indices (2, 3)."""
+    ce = np.where(mv, cb, ca)
+    if mv[:2].sum() != 1 or not (mv[:2] & (cb[:2] < 2)).any(): return []
+    return [f for f, o in ((2, 3), (3, 2)) if ce[f] == 2 and ce[o] < 2 and not mv[o]]
 
 
 def back_last(cands, bp):

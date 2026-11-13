@@ -66,8 +66,9 @@ def entry(i, g):
     mv, tgt, ct = (x.copy() for x in CA[i][g["rep"]]); mv &= ct < 2
     cap = limbs(i, mv, tgt, ct) if mv.any() else ""
     for l, p in g["flags"]: mv[l] = True; tgt[l] = p; ct[l] = 2
-    fl = ", ".join(LIMB[l] for l, _ in g["flags"])
-    return (mv, tgt, ct), (cap + (" · 함께: " if cap else "") + f"{fl} 허공" if fl else cap)
+    ff = E.entry_flags(i, CA[i], g)                                      # flag = one foot off while a hand lands (knn.flag_feet)
+    fl = ", ".join(f"{LIMB[l]} {'플래깅' if l in ff else '허공'}" for l, _ in g["flags"])
+    return (mv, tgt, ct), (cap + (" · 함께: " if cap else "") + fl if fl else cap)
 
 
 def mark(dr, i, m, b, ct, col):
@@ -112,7 +113,7 @@ html = ("<!doctype html><meta charset=utf-8><title>효율 추천 비교</title><
         ".card{border-bottom:1px solid #444;padding:12px 0}h3{margin:4px 0;font-size:16px}</style>"
         f"<h2>효율 추천 비교 {len(show)}개 (test v2, 두 추천이 다른 {len(rows)}행 중)</h2>"
         "<p>왼쪽 = 사람이 실제로 한 동작(도착 프레임, 초록). 가운데 = 트랜스포머 1위(출발 프레임, 빨강). 오른쪽 = 효율 1위(출발 프레임, 파랑). "
-        "허공으로 가는 손발은 따로 된 추천이 아니라 손 동작에 딸린 것으로 표시함(글에서 '함께: 왼발 허공'). 허공 = 벽에서 뗀 상태이고 플래깅인지는 라벨에 없음. "
+        "허공으로 가는 손발은 따로 된 추천이 아니라 손 동작에 딸린 것으로 표시함. 그중 '손 하나가 옮겨 가는 동안 한 발만 떼고 다른 발은 그대로 딛고 있는' 경우를 플래깅이라고 적음(글에서 '함께: 왼발 플래깅'). 그 밖은 '허공'. "
         "도착 표시: 동그라미 = 홀드, 네모 = 벽 딛기/짚기, X = 허공, 흰 테두리가 더 있는 동그라미 = 홀드라고 했지만 아는 홀드가 없는 곳. "
         "영상 프레임이 없는 행은 빈 벽 사진에 자세 뼈대를 그렸음(실제 칸은 도착 자세, 나머지는 출발 자세). "
         "노란 십자 = 탑(그 시도에서 닿은 가장 높은 홀드 점). 흰 점 = 홀드 점. 힘 = 손에 걸리는 최대 힘(체중 배수). "
