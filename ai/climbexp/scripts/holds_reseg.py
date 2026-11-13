@@ -57,7 +57,38 @@ def detect(model, image: np.ndarray, frame_idx: int, imgsz: int, conf: float, de
     return out
 
 
-def video_holds(bundle: Path, model, config: dict, imgsz: int, conf: float, device: str) -> list[dict]:
+def people_mask(model, image: np.ndarray, device: str, conf: float = 0.3) -> np.ndarray:
+    """Every person in the frame (COCO segmentation model, class 0), dilated by 1% of the frame height. The skeleton
+    box covers the climber only; people sitting or belaying in view were detected as holds (11/12)."""
+    r = model.predict(image, classes=[0], conf=conf, retina_masks=True, half=True, device=device, verbose=False)[0]
+    if r.masks is None:
+        return np.zeros(image.shape[:2], bool)
+    m = r.masks.data.cpu().numpy().any(0).astype(np.uint8)
+    if m.shape != image.shape[:2]:
+        m = cv2.resize(m, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST)
+    k = max(3, int(0.01 * image.shape[0]) | 1)
+    return cv2.dilate(m, np.ones((k, k), np.uint8)).astype(bool)
+
+
+def outside_people(dets: list[dict], mask: np.ndarray, frac: float) -> list[dict]:
+    """Detections with at most frac of their outline (box when none) on a person."""
+    h, w = mask.shape
+    out = []
+    for d in dets:
+        x0, y0, x1, y1 = d["bbox_px"]
+        p = np.asarray(d["polygon_px"] or [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], np.float32)
+        bx0, by0 = np.clip(np.floor(p.min(0)).astype(int), 0, [w - 1, h - 1])
+        bx1, by1 = np.clip(np.ceil(p.max(0)).astype(int), 0, [w - 1, h - 1])
+        m = np.zeros((by1 - by0 + 1, bx1 - bx0 + 1), np.uint8)
+        cv2.fillPoly(m, [np.round(p - (bx0, by0)).astype(np.int32)], 1)
+        n = m.sum()
+        if not n or (mask[by0:by1 + 1, bx0:bx1 + 1] & m.astype(bool)).sum() <= frac * n:
+            out.append(d)
+    return out
+
+
+def video_holds(bundle: Path, model, config: dict, imgsz: int, conf: float, device: str,
+                person_model=None, people_overlap: float = 0.3) -> list[dict]:
     meta = json.loads((bundle / "meta.json").read_text(encoding="utf-8"))
     samples = sorted(meta["hold_sample_frames"])
     w, h = meta["width"], meta["height"]
@@ -71,6 +102,8 @@ def video_holds(bundle: Path, model, config: dict, imgsz: int, conf: float, devi
     dets = []
     for frame_idx, image in zip(samples, images):
         found = detect(model, image, frame_idx, imgsz, conf, device)
+        if person_model is not None:  # in the frame's own px, before registration
+            found = outside_people(found, people_mask(person_model, image, device), people_overlap)
         if to_reference is not None:  # into frame 0 px, where the skeleton already is
             found = [d for d in (_registered(d, to_reference(frame_idx), w, h) for d in found) if d]
         if len(people):
@@ -92,8 +125,14 @@ def main() -> None:
     ap.add_argument("--device", default="0")
     ap.add_argument("--limit", type=int, help="first n videos only (trial)")
     ap.add_argument("--part", default="0/1", help="k/n: this worker takes every n-th video from k (parallel runs)")
+    ap.add_argument("--params", default="{}", help='contact parameters as JSON, e.g. {"occlusion": true} for an _occ root')
     ap.add_argument("--max-area", type=float,
                     help="drop holds whose outline covers more than this fraction of the frame (volumes, wall false positives)")
+    ap.add_argument("--volume-area", type=float, help="keep holds over this fraction of the frame as type 'volume' "
+                    "(11/12, instead of --max-area dropping them; contacts prefer the smaller outline inside both)")
+    ap.add_argument("--people-weights", type=Path, help="COCO segmentation weights: drop detections on any person in "
+                    "the frame, not only the skeleton's climber (e.g. models/yolo11x-seg.pt)")
+    ap.add_argument("--people-overlap", type=float, default=0.3, help="fraction of a detection on a person that drops it")
     a = ap.parse_args()
     config = load_config(a.config)
     root, out = Path(config["paths"]["output_dir"]), a.out.resolve()
@@ -108,21 +147,26 @@ def main() -> None:
     out_config.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
     from ultralytics import YOLO
     model = YOLO(str(a.weights))
+    people = YOLO(str(a.people_weights)) if a.people_weights else None
     for video in videos:
         target = out / video
         if (target / "experiments/contacts/moves.csv").exists():
             continue  # resume
-        holds = video_holds(root / video, model, config["holds"], a.imgsz, a.conf, a.device)
+        holds = video_holds(root / video, model, config["holds"], a.imgsz, a.conf, a.device, people, a.people_overlap)
+        meta = json.loads((root / video / "meta.json").read_text(encoding="utf-8"))
+        frame = meta["width"] * meta["height"]
         if a.max_area:
-            meta = json.loads((root / video / "meta.json").read_text(encoding="utf-8"))
-            limit = a.max_area * meta["width"] * meta["height"]
-            holds = assign_ids([h for h in holds if not h["polygon_px"] or polygon_area(h["polygon_px"]) <= limit])
+            holds = assign_ids([h for h in holds if not h["polygon_px"] or polygon_area(h["polygon_px"]) <= a.max_area * frame])
+        if a.volume_area:
+            for h in holds:
+                if h["polygon_px"] and polygon_area(h["polygon_px"]) > a.volume_area * frame:
+                    h["type"] = "volume"
         for name in LINKED:
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             if not (target / name).exists():
                 os.link(root / video / name, target / name)
         (target / "holds.json").write_text(json.dumps(holds), encoding="utf-8")
-        s = run_contact_experiment(target, plot=False)
+        s = run_contact_experiment(target, params=json.loads(a.params), plot=False)
         old = len(json.loads((root / video / "holds.json").read_text(encoding="utf-8")))
         print(f"{video}: holds {old} -> {len(holds)}, moves {s.get('n_moves')}", flush=True)
     print(f"done; run nextmove_* with --config {out_config}")

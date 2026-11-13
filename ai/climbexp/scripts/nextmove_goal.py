@@ -62,6 +62,11 @@ def top_holds(root: Path, videos, holds: dict, labels: pd.DataFrame | None) -> d
 
 
 CHROMA_MIN, HUE_MAX, L_MAX = 12.0, 20.0, 25.0
+# 11/12 low-chroma band: two colours both at chroma >= CHROMA_LO but not both >= CHROMA_MIN are compared by hue within
+# HUE_LOW (a dull or chalked purple at chroma 6 kept hue 280 like its route's chroma 28). Default since 11/12 (labelled
+# mid-climb hand holds on the start+top route 81% -> 98%, all hand holds 66 -> 71%, route share 19 -> 23%);
+# CHROMA_LO = CHROMA_MIN switches it off (the rule before 11/12).
+CHROMA_LO, HUE_LOW = 5.0, 25.0
 
 
 def cielab(c) -> np.ndarray:
@@ -73,9 +78,12 @@ def same_colour(c1, c2) -> bool:
     """Hue rule (module doc) on two 8-bit Lab colours."""
     a, b = cielab(c1), cielab(c2)
     ca, cb = np.hypot(*a[1:]), np.hypot(*b[1:])
+    d = np.degrees(np.arctan2(a[2], a[1]) - np.arctan2(b[2], b[1]))
+    d = abs((d + 180) % 360 - 180)
     if ca >= CHROMA_MIN and cb >= CHROMA_MIN:
-        d = np.degrees(np.arctan2(a[2], a[1]) - np.arctan2(b[2], b[1]))
-        return abs((d + 180) % 360 - 180) <= HUE_MAX
+        return d <= HUE_MAX
+    if ca >= CHROMA_LO and cb >= CHROMA_LO:
+        return d <= HUE_LOW
     return ca < CHROMA_MIN and cb < CHROMA_MIN and abs(a[0] - b[0]) <= L_MAX
 
 

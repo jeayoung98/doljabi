@@ -71,3 +71,15 @@ def test_template_and_evaluation():
     report = evaluate(table, filled).set_index("limb")
     assert report.loc["LH", "agreement"] == 1.0 and report.loc["LH", "contact_precision"] == 1.0
     assert np.isnan(report.loc["RH", "agreement"]) and report.loc["LF", "n_labelled"] == 0
+
+
+def test_inside_a_volume_and_a_hold_picks_the_hold():
+    from climbexp.contacts import gap_to_holds
+    vol = {"hold_id": "V", "bbox_px": [0, 0, 400, 400], "polygon_px": [[0, 0], [400, 0], [400, 400], [0, 400]]}
+    hold = {"hold_id": "H", "bbox_px": [190, 190, 210, 210], "polygon_px": [[190, 190], [210, 190], [210, 210], [190, 210]]}
+    for order in ([vol, hold], [hold, vol]):
+        ids, contours, boxes, _ = hold_shapes(order)
+        i, gap = gap_to_holds(200, 200, contours, boxes, 50)
+        assert ids[i] == "H" and gap == 0
+        i, gap = gap_to_holds(100, 100, contours, boxes, 50)  # on the volume away from the hold
+        assert ids[i] == "V" and gap == 0
