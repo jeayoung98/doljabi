@@ -1,0 +1,37 @@
+등록된 사진 192 / 공통 4K 프레임 68
+   gal_photo 30
+   gal_vid 55
+   ip4k 107
+   ipclose 0
+   heic 0
+공통 프레임 inlier 68 / 68  카메라 중심 오차 중앙 0.32 cm
+fused 점(다운샘플) 494854
+합성만 했을 때: 1cm 안 0.1988 0.1168
+  배율 x0.96: 1cm 안 0.198, 중앙 8.68cm
+  배율 x0.97: 1cm 안 0.199, 중앙 8.46cm
+  배율 x0.98: 1cm 안 0.211, 중앙 8.64cm
+  배율 x0.99: 1cm 안 0.217, 중앙 9.19cm
+  배율 x1.00: 1cm 안 0.220, 중앙 10.55cm
+  배율 x1.01: 1cm 안 0.218, 중앙 12.19cm
+  배율 x1.02: 1cm 안 0.211, 중앙 14.00cm
+  배율 x1.03: 1cm 안 0.202, 중앙 15.67cm
+  배율 x1.04: 1cm 안 0.193, 중앙 17.24cm
+고른 배율 1.0 → 55.654 cm/unit, 1cm 안 0.22 중앙 10.55 cm
+영상 점 1515578
+[WARNING] C:\Open3D\build\poisson\src\ext_poisson\PoissonRecon\Src\FEMTree.IsoSurface.specialized.inl (Line 1858)
+          IsoSurfaceExtractor<3,float,class open3d::geometry::`anonymous namespace'::Open3DVertex<float> >::Extract
+          bad average roots: 1
+영상 메시 정점 3964449 삼각형 7863599
+카메라 중심 z 중앙 35.175 cm, y 중앙 135.22500000000002
+1 V-O3 orange 중심 [235.52, 284.32, 55.02] 가로 44.4 세로 35.3 돌출 12.7 tris 122127
+2 V-O5 orange 중심 [268.29, 257.91, 39.55] 가로 23.8 세로 17.7 돌출 7.5 tris 49740
+3 V-O4 orange 중심 [243.28, 226.99, 14.4] 가로 27.9 세로 21.6 돌출 8.3 tris 76560
+4 V-O2 orange 중심 [282.13, 198.51, -0.78] 가로 55.0 세로 50.2 돌출 7.9 tris 154805
+5 B-M1 mint 중심 [9.26, 159.19, -3.73] 가로 10.0 세로 6.2 돌출 4.2 tris 3880
+6 B-O1 orange 중심 [10.96, 135.65, -7.8] 가로 25.8 세로 27.5 돌출 5.1 tris 50591
+7 V-O1 orange 중심 [159.22, 146.94, -7.44] 가로 52.3 세로 57.1 돌출 8.2 tris 184628
+8 A-O1 orange 중심 [271.31, 133.79, -27.13] 가로 23.3 세로 16.9 돌출 5.2 tris 21402
+9 A-O2 orange 중심 [242.89, 103.3, -31.14] 가로 26.0 세로 17.7 돌출 4.8 tris 31071
+10 A-O4 orange 중심 [212.97, 56.47, -34.86] 가로 6.2 세로 8.2 돌출 4.7 tris 1191
+11 A-O3 orange 중심 [259.68, 67.73, -39.29] 가로 15.9 세로 10.6 돌출 5.8 tris 10764
+확정 11개에 안 붙은 새 후보 0 개 → out/mesh3d/b_mintorange_1102/candidates_new_all.json
