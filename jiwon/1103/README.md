@@ -58,3 +58,13 @@
 - 좌표: cm, x = 벽 정면에서 본 오른쪽, y = 주 벽판을 따라 위(중력 아님, 약 23° 오버행), z = 벽 밖
 - 중력 방향(벽 좌표) ≈ (0, -0.92, 0.39)
 - 자동 분리라 문제 홀드 표시가 없고 일부 잡음 조각·벽판 덩어리가 섞여 있음
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/bkred_wall_rotate_merged_filled.gif` | 사진+영상 합친 벽 3D (빈 곳 채움) 회전 |
+| `figures/bkred_hold_shapes_all.png` | 홀드별 3D 모양 모음 |
+| `figures/bkred_blender_parts.png` | Blender 에서 홀드 부품 확인 |
+| `figures/bkred_gif_check_merged.png` | 합친 모델 확인 장면 |
+| `docs/3D모델링_정리_1102.md` | 1102 암장 3D 모델링 정리 문서 |

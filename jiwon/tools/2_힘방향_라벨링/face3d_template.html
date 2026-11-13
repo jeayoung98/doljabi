@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 면 힘 방향 라벨링</title>
+<style>
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#5f6670; --line:#e1ddd5; --pull:#e53935; --push:#1e88e5; --ok:#2e7d32; --chip:#f0ede6; --sel:#1f2328; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; --sel:#e8e6e3; } }
+:root[data-theme="dark"] { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; --sel:#e8e6e3; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+.top { display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
+h1 { font-size:18px; margin:0 8px 0 0; }
+input[type=text], input[type=number], textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+input.chg { border-color:#f9a825; background:rgba(249,168,37,.12); }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:6px; padding:3px 9px; }
+button.primary, button.on { background:var(--sel); color:var(--card); border-color:var(--sel); }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+nav a { text-decoration:none; color:var(--ink); background:var(--chip); border:2px solid transparent; border-radius:14px; padding:1px 9px; font-size:13px; }
+nav a.done { border-color:var(--ok); background:rgba(46,125,50,.12); } nav a.part { border-color:#f9a825; }
+main { max-width:1240px; margin:0 auto; padding:16px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:14px; }
+.box p { margin:4px 0; color:var(--sub); } .box b { color:var(--ink); } .box h3 { margin:12px 0 4px; font-size:15px; }
+.taus { display:flex; flex-wrap:wrap; gap:12px; margin:8px 0; }
+.taus figure { margin:0; text-align:center; font-size:12.5px; color:var(--sub); }
+.coefs { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+table.c { border-collapse:collapse; font-size:13px; } table.c th, table.c td { padding:2px 6px; border-bottom:1px solid var(--line); text-align:center; } table.c input { width:58px; text-align:right; }
+.scroll { overflow-x:auto; max-width:100%; }
+.hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; scroll-margin-top:120px; }
+.hhead { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:8px; }
+.hhead h2 { margin:0; font-size:20px; }
+.small { font-size:12.5px; color:var(--sub); }
+.why { font-size:13px; background:var(--chip); border-radius:6px; padding:5px 10px; margin-bottom:6px; }
+.grid { display:grid; grid-template-columns:minmax(0,480px) minmax(0,1fr); gap:18px; }
+@media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
+.picwrap { align-self:start; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; align-items:center; }
+.pic { position:relative; width:100%; }
+.pic img { width:100%; display:block; border-radius:8px; }
+.pic svg { position:absolute; inset:0; width:100%; height:100%; }
+.pic.add { cursor:crosshair; }
+.side { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.chart { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+table.v { border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+table.v td, table.v th { padding:2px 6px; text-align:right; border-bottom:1px solid var(--line); }
+table.v th:first-child, table.v td:first-child { text-align:left; white-space:nowrap; }
+table.v tr.main td { font-weight:bold; } table.v tr.cmp td { color:var(--sub); }
+.patch { border:1px solid var(--line); border-left:6px solid var(--pc); border-radius:8px; padding:8px 10px; }
+.patch.guess { background:repeating-linear-gradient(135deg, transparent 0 10px, rgba(249,168,37,.07) 10px 20px); }
+.ptitle { display:flex; gap:8px; align-items:center; font-weight:bold; flex-wrap:wrap; }
+.pnum { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--pc); color:#fff; font-size:13px; }
+.kind { font-size:12px; padding:0 7px; border-radius:9px; color:#fff; }
+.prow { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+.row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-top:5px; }
+.row > .lab { width:96px; font-size:13px; color:var(--sub); }
+.row input[type=range] { width:150px; }
+.dir9 { display:grid; grid-template-columns:repeat(3, 28px); gap:2px; }
+.dir9 button { padding:0; font-size:13px; }
+.dir9 span { display:grid; place-items:center; font-size:10px; color:var(--sub); }
+.sideview { flex:none; text-align:center; font-size:11.5px; color:var(--sub); }
+textarea { width:100%; min-height:34px; resize:vertical; }
+.src { font-size:12px; color:var(--sub); margin-top:4px; }
+.one { font-size:12.5px; margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>3D 면 힘 방향 — <span id="prob"></span></h1>
+    <span class="small">그래프:</span><button data-view="cap">홀드 능력</button><button data-view="grav">중력 반영</button>
+    <label class="small"><input type="checkbox" id="cmp"> 외곽선 결과 겹쳐 보기</label>
+    <b id="prog"></b>
+    <button class="primary" id="save">결과 저장 (JSON)</button>
+    <button id="reset">처음부터</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="box">
+    <p><b>무엇을 하나요</b> — 외곽선 단계 계수 결과에서 표시한 <b>쓰는 부분(마찰면·걸림면)</b>을 <b>접촉 면</b>으로 미리 넣어 뒀어요. 면마다 <b>벽 기준 기울기 τ</b>, <b>깊이</b>, <b>폭</b>을 확인해서 고치면 3D 로 8방향 pull·push(0~1)가 계산돼요.
+      τ·깊이·폭은 처음엔 <b>유형 기본값(추정, 노란 빗금)</b>이에요. 확인한 면은 <b>확인함</b>을 체크하세요.</p>
+    <p><b>면 방향 ψ</b> = 그 면이 사진 화면에서 바라보는 쪽(위쪽 입술이면 ↑). <b>기울기 τ</b> = 그 면을 옆에서 봤을 때 벽과 이루는 각도. 0° 는 카메라 쪽(정면), 90° 는 벽에 직각인 옆면, 90° 보다 크면 벽 쪽으로 파인 <b>인컷</b>.</p>
+    <div class="taus" id="taus"></div>
+    <p><b>계산</b> — 손이 거는 힘 F 는 화면 방향 θ 에, pull 이면 벽에서 <b>떼어 내는</b> 성분, push 면 벽 쪽으로 <b>누르는</b> 성분이 몸 각도 α 만큼 붙어요(α 범위 중 가장 좋은 값).
+      면의 3D 법선이 −F 와 마찰각 안에 있을수록 1, 마찰각 밖이면 0 (<b>맞음 정도</b>). <b>세기 = 맞음 정도 × 깊이 계수 × 폭 계수</b> (0~1), 홀드 값 = 면들 중 가장 큰 값. <b>중력 반영</b> = 홀드 능력 × ⑤ 중력.</p>
+    <p><b>찍는 법</b> — 사진 위 <b>선 추가</b>(두 점 클릭, ψ 는 홀드 바깥쪽으로 자동) 또는 <b>점 추가</b>(오목면·구멍 안쪽처럼 외곽선에 없는 면). 지우기는 면 카드의 "지우기".</p>
+    <div class="coefs">
+      <div><h3>물리 계수</h3><table class="c" id="cp"></table></div>
+      <div><h3>깊이 계수</h3><div class="scroll"><table class="c" id="cd"></table></div><h3>폭 계수</h3><div class="scroll"><table class="c" id="cw"></table></div></div>
+      <div><h3>⑤ 중력 (외곽선과 같음)</h3><div class="scroll"><table class="c" id="cg"></table></div></div>
+    </div>
+    <p style="margin-top:8px"><button id="coefReset">계수 기본값으로</button> <span class="small">노란 칸 = 기본값에서 바꾼 계수 · 계수를 바꾸면 모든 홀드가 바로 다시 계산돼요</span></p>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const D2R = Math.PI / 180;
+const DIR = ["D","DL","L","UL","U","UR","R","DR"], MODES = ["pull", "push"];
+const ARROW = {D:"↓", DL:"↙", L:"←", UL:"↖", U:"↑", UR:"↗", R:"→", DR:"↘"};
+const TAUP = [[20, "정면", "카메라 쪽을 봄"], [55, "슬로피", "바깥으로 기욺"], [90, "수직", "벽에 직각인 옆면"], [120, "인컷", "벽 쪽으로 파임"]];
+const DEPTHS = {half:"반 마디", one:"한 마디", two:"두 마디", hand:"손 전체·넓은 면"};
+const WIDTHS = {"1":"손가락 1", "2":"손가락 2", "3":"손가락 3", "4":"손가락 4", hand:"손 전체", foot:"발"};
+const COEF0 = {mu:0.9, amin:0, amax:40,
+  depth:{pull:{half:0.25, one:0.5, two:0.8, hand:1.0}, push:{half:0.4, one:0.6, two:0.8, hand:1.0}},
+  width:{pull:{"1":0.25, "2":0.5, "3":0.75, "4":1, hand:1, foot:0.3}, push:{"1":0.6, "2":0.7, "3":0.8, "4":0.9, hand:1, foot:1}},
+  gravity:structuredClone(DATA.gravity)};
+const PCOL = ["#e53935", "#fb8c00", "#8e24aa", "#00897b", "#3949ab", "#6d4c41", "#d81b60", "#7cb342"];
+const KEY = "face3d_" + DATA.problem + "_v2";
+const $ = s => document.querySelector(s);
+const dirName = psi => DIR[Math.round((((psi % 360) + 360) % 360) / 45) % 8];
+const tauName = t => t < 37 ? "정면" : t < 72 ? "슬로피" : t <= 100 ? "수직" : "인컷";
+
+let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+S.coef ??= structuredClone(COEF0); S.view ??= "cap"; S.cmp ??= true; S.holds ??= {};
+const H = id => (S.holds[id] ??= {patches: structuredClone(DATA.holds.find(h => h.id === id).patches), done:false, memo:""});
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const mode = {};
+
+// ---------- 물리 ----------
+const u = th => [-Math.sin(th), Math.cos(th), 0];                 // 화면: x 오른쪽, y 아래, z 벽 밖(카메라 쪽)
+const normal = (psi, tau) => { const v = u(psi * D2R), t = tau * D2R; return [Math.sin(t) * v[0], Math.sin(t) * v[1], Math.cos(t)]; };
+function align(theta, n, kind) {                                   // 0~1, 가장 좋은 몸 각도 α 도 같이
+  const C = S.coef, CF = Math.cos(Math.atan(C.mu)), v = u(theta * D2R); let best = 0, ba = null;
+  for (let al = C.amin; al <= C.amax + 1e-9; al += 5) { const A = al * D2R, z = kind === "pull" ? Math.sin(A) : -Math.sin(A);
+    const R = [-Math.cos(A) * v[0], -Math.cos(A) * v[1], -z];       // 홀드가 손을 받치는 반작용 = −F
+    const s = (R[0] * n[0] + R[1] * n[1] + R[2] * n[2] - CF) / (1 - CF); if (s > best) { best = s; ba = al; } }
+  return [Math.max(0, best), ba];
+}
+const factor = (p, kind) => S.coef.depth[kind][p.depth] * S.coef.width[kind][p.width];
+function patchProfile(p) {                                         // 이 면 하나의 8방향 (칸 평균)
+  const n = normal(p.psi, p.tau), out = {};
+  for (const kind of MODES) out[kind] = DIR.map((d, i) => { let s = 0, c = 0; for (let o = -20; o <= 20; o += 5) { s += align(i * 45 + o, n, kind)[0]; c++; } return s / c * factor(p, kind); });
+  return out;
+}
+function profile(h) {
+  const ps = H(h.id).patches.map(patchProfile), out = {pull: DIR.map(() => 0), push: DIR.map(() => 0)};
+  for (const pp of ps) for (const kind of MODES) pp[kind].forEach((v, i) => out[kind][i] = Math.max(out[kind][i], v));
+  for (const kind of MODES) out[kind + "G"] = out[kind].map((v, i) => v * S.coef.gravity[kind][i]);
+  return out;
+}
+// ---------- 그림 ----------
+function sideSVG(tau, w = 110, hgt = 80, cap = "") {               // 옆 단면: 왼쪽 벽, 위를 보는 면 기준
+  const t = tau * D2R, cx = w * 0.5, cy = hgt * 0.5, nx = Math.cos(t), ny = -Math.sin(t), fx = -ny * 18, fy = nx * 18;
+  return `<svg width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}"><line x1="8" y1="4" x2="8" y2="${hgt - 4}" stroke="var(--sub)" stroke-width="3"/><text x="12" y="${hgt - 4}" font-size="9" fill="var(--sub)">벽</text>
+    <path d="M8,${hgt - 14} Q${cx - 8},${hgt - 10} ${cx + fx},${cy + fy}" fill="none" stroke="var(--line)" stroke-width="2"/>
+    <line x1="${cx - fx}" y1="${cy - fy}" x2="${cx + fx}" y2="${cy + fy}" stroke="#e53935" stroke-width="5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx + nx * 24}" y2="${cy + ny * 24}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${cx + nx * 24}" cy="${cy + ny * 24}" r="2.5" fill="var(--ink)"/>${cap}</svg>`;
+}
+function polar(a, b, ca, cb) {
+  const R = 78, c = 92, mx = Math.max(1, ...a, ...b);
+  let s = `<svg viewBox="0 0 184 184" width="184" height="184">`;
+  [0.5, 1].forEach(f => s += `<circle cx="${c}" cy="${c}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += `<line x1="${c}" y1="${c}" x2="${c - Math.sin(t) * R}" y2="${c + Math.cos(t) * R}" stroke="var(--line)"/><text x="${c - Math.sin(t) * (R + 9)}" y="${c + Math.cos(t) * (R + 9) + 4}" font-size="10" text-anchor="middle" fill="var(--sub)">${d}</text>`; });
+  const bar = (v, t, col) => { if (!(v > 0.005)) return ""; const r = 4 + (R - 4) * v / mx, w = 0.15, p = (aa, rr) => `${c - Math.sin(aa) * rr},${c + Math.cos(aa) * rr}`;
+    return `<polygon points="${p(t - w, 4)} ${p(t - w, r)} ${p(t + w, r)} ${p(t + w, 4)}" fill="${col}" opacity=".85"/>`; };
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += bar(a[i], t - 0.17, "var(--pull)") + bar(b[i], t + 0.17, "var(--push)"); });
+  if (ca) for (const [arr, col] of [[ca, "var(--pull)"], [cb, "var(--push)"]]) {          // 외곽선 결과 = 점선 다각형
+    const pts = arr.map((v, i) => { const t = i * Math.PI / 4, r = 4 + (R - 4) * v / mx; return `${c - Math.sin(t) * r},${c + Math.cos(t) * r}`; }).join(" ");
+    s += `<polygon points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
+  return s + `<text x="4" y="12" font-size="9" fill="var(--sub)">바깥 원 = ${mx.toFixed(1)}</text></svg>`;
+}
+function overlay(h) {
+  const st = H(h.id); let s = `<svg viewBox="0 0 ${h.W} ${h.H}" preserveAspectRatio="none" data-h="${h.id}"><defs>`;
+  st.patches.forEach((p, k) => s += `<marker id="a${h.id}_${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${PCOL[k % 8]}"/></marker>`);
+  s += `</defs><polygon points="${h.outline.map(p => p.join(",")).join(" ")}" fill="none" stroke="#ffeb3b" stroke-width="1.5" opacity=".8"/>`;
+  const L = Math.min(h.W, h.H) * 0.15;
+  st.patches.forEach((p, k) => { const col = PCOL[k % 8], m = p.pts.reduce((a, q) => [a[0] + q[0] / p.pts.length, a[1] + q[1] / p.pts.length], [0, 0]);
+    if (p.pts.length > 1) s += `<polyline points="${p.pts.map(q => q.join(",")).join(" ")}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${p.pts.map(q => q.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" ${p.confirmed ? "" : 'stroke-dasharray="10 5"'}/>`;
+    else s += `<circle cx="${m[0]}" cy="${m[1]}" r="16" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="4" ${p.confirmed ? "" : 'stroke-dasharray="5 4"'}/>`;
+    const v = u(p.psi * D2R); s += `<line x1="${m[0]}" y1="${m[1]}" x2="${m[0] + v[0] * L}" y2="${m[1] + v[1] * L}" stroke="${col}" stroke-width="3" marker-end="url(#a${h.id}_${k})"/>`;
+    const tx = m[0] - v[0] * 22, ty = m[1] - v[1] * 22;
+    s += `<circle cx="${tx}" cy="${ty}" r="12" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty + 5}" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff">${k + 1}</text>`;
+    s += `<text x="${tx + 15}" y="${ty + 5}" font-size="13" font-weight="bold" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${tauName(p.tau)} ${p.tau}°</text>`; });
+  const md = mode[h.id]; if (md && md.first) s += `<circle cx="${md.first[0]}" cy="${md.first[1]}" r="6" fill="#fff" stroke="#000" stroke-width="2"/>`;
+  return s + "</svg>";
+}
+const btns = (obj, cur, attr) => Object.entries(obj).map(([k, v]) => `<button data-${attr}="${k}" class="${cur === k ? "on" : ""}">${v}</button>`).join("");
+function patchHTML(h, p, k) {
+  const d9 = ["UL","U","UR","L","","R","DL","D","DR"].map(n => n ? `<button data-psi="${DIR.indexOf(n) * 45}" class="${dirName(p.psi) === n && p.psi % 45 === 0 ? "on" : ""}" title="${n}">${ARROW[n]}</button>` : `<span>면</span>`).join("");
+  const pp = patchProfile(p), bi = a => a.indexOf(Math.max(...a));
+  return `<div class="patch ${p.confirmed ? "" : "guess"}" style="--pc:${PCOL[k % 8]}" data-h="${h.id}" data-k="${k}">
+    <div class="ptitle"><span class="pnum">${k + 1}</span>${p.pts.length > 1 ? "선 면" : "점 면"}
+      ${p.kind ? `<span class="kind" style="background:${p.kind === "h" ? "#8e24aa" : "#e53935"}">${p.kind === "h" ? "걸림면" : "마찰면"}</span>` : ""}
+      · 면이 ${ARROW[dirName(p.psi)]} ${dirName(p.psi)} 쪽을 봄 <span style="flex:1"></span>
+      <label class="small"><input type="checkbox" data-conf ${p.confirmed ? "checked" : ""}> 확인함</label><button data-del>지우기</button></div>
+    <div class="prow"><div style="flex:1;min-width:260px">
+      <div class="row"><span class="lab">면 방향 ψ</span><div class="dir9">${d9}</div><input type="number" data-psideg min="0" max="359" step="5" value="${p.psi}" style="width:62px"> °</div>
+      <div class="row"><span class="lab">기울기 τ</span>${TAUP.map(([d, n]) => `<button data-taup="${d}" class="${p.tau === d ? "on" : ""}">${n}</button>`).join("")}</div>
+      <div class="row"><span class="lab"></span><input type="range" data-taur min="0" max="150" step="5" value="${p.tau}"><input type="number" data-taun min="0" max="150" step="5" value="${p.tau}" style="width:58px"> ° (${tauName(p.tau)})</div>
+      <div class="row"><span class="lab">깊이·면 크기</span>${btns(DEPTHS, p.depth, "depth")}</div>
+      <div class="row"><span class="lab">폭</span>${btns(WIDTHS, p.width, "width")}</div></div>
+      <div class="sideview">${sideSVG(p.tau)}<br>옆에서 본 면 (τ ${p.tau}°)<br>점 = 면이 보는 쪽</div></div>
+    <div class="one">이 면만: <b style="color:var(--pull)">pull 최대 ${DIR[bi(pp.pull)]} ${Math.max(...pp.pull).toFixed(2)}</b> · <b style="color:var(--push)">push 최대 ${DIR[bi(pp.push)]} ${Math.max(...pp.push).toFixed(2)}</b>
+      <span class="small">(깊이×폭 계수 pull ${factor(p, "pull").toFixed(2)} · push ${factor(p, "push").toFixed(2)})</span></div>
+    ${p.src ? `<div class="src">${p.src}</div>` : ""}
+    <textarea data-memo placeholder="메모 (근거, 암장에서 확인한 것)">${p.memo || ""}</textarea></div>`;
+}
+function holdHTML(h) {
+  const st = H(h.id), pr = profile(h), md = mode[h.id], grav = S.view === "grav";
+  const oP = DIR.map(d => h.outline_pull[d]), oS = DIR.map(d => h.outline_push[d]);
+  const oPG = oP.map((v, i) => v * S.coef.gravity.pull[i]), oSG = oS.map((v, i) => v * S.coef.gravity.push[i]);
+  const f = v => v.toFixed(2), row = (lab, arr, cls, col) => `<tr class="${cls}"><td style="${col}">${lab}</td>${arr.map(v => `<td>${f(v)}</td>`).join("")}</tr>`;
+  const nc = st.patches.filter(p => p.confirmed).length;
+  return `<div class="hhead"><h2>${h.id}번 · ${h.type}</h2>${h.note ? `<span class="small">노트 "${h.note}"</span>` : ""}
+      <span class="small">면 ${st.patches.length}개 · 확인 ${nc}</span><span style="flex:1"></span>
+      <label><input type="checkbox" data-done ${st.done ? "checked" : ""}> 이 홀드 끝</label></div>
+    ${h.why ? `<div class="why"><b>외곽선 단계에서의 판단</b> ${h.why}</div>` : ""}
+    <div class="grid"><div class="picwrap">
+      <div class="tools"><button data-mode="line" class="${md?.kind === "line" ? "on" : ""}">선 추가</button><button data-mode="point" class="${md?.kind === "point" ? "on" : ""}">점 추가</button>
+        <span class="small">${md ? (md.kind === "line" ? (md.first ? "끝점을 클릭" : "시작점을 클릭") : "면 위치를 클릭") + " · 다시 누르면 취소" : "화살표 = 면이 바라보는 쪽, 점선 = 아직 확인 안 함"}</span></div>
+      <div class="pic ${md ? "add" : ""}"><img src="${h.img}" alt="${h.id}번 홀드">${overlay(h)}</div></div>
+      <div class="side"><div class="chart">${polar(grav ? pr.pullG : pr.pull, grav ? pr.pushG : pr.push, S.cmp ? (grav ? oPG : oP) : null, S.cmp ? (grav ? oSG : oS) : null)}
+        <div class="scroll"><table class="v"><tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>
+          ${row("3D pull", grav ? pr.pullG : pr.pull, "main", "color:var(--pull)")}${row("3D push", grav ? pr.pushG : pr.push, "main", "color:var(--push)")}
+          ${row("외곽선 pull", grav ? oPG : oP, "cmp", "")}${row("외곽선 push", grav ? oSG : oS, "cmp", "")}</table>
+          <div class="small">${grav ? "중력 반영" : "홀드 능력"} · 외곽선 = 단계 계수 결과(점선)</div></div></div>
+        ${st.patches.map((p, k) => patchHTML(h, p, k)).join("") || '<div class="small">접촉 면이 없어요. 사진 위에서 선이나 점을 추가하세요.</div>'}
+        <label class="small">홀드 메모<textarea data-hmemo placeholder="예) 아래에서 보니 입술이 벽 쪽으로 1cm 파여 있음">${st.memo || ""}</textarea></label>
+      </div></div>`;
+}
+function renderHold(id) { const h = DATA.holds.find(x => x.id === id); document.getElementById("h" + id).innerHTML = holdHTML(h); progress(); }
+const inp = (path, v, def, step, min, max) => `<input type="number" data-p="${path}" value="${v}" step="${step}" min="${min}" max="${max}" class="${v !== def ? "chg" : ""}">`;
+function renderCoef() {
+  const C = S.coef, D0 = COEF0;
+  $("#cp").innerHTML = `<tr><td>마찰계수 μ</td><td>${inp("mu", C.mu, D0.mu, 0.05, 0.1, 3)}</td><td class="small">마찰각 ${Math.round(Math.atan(C.mu) / D2R)}°</td></tr>
+    <tr><td>몸 각도 α 최소</td><td>${inp("amin", C.amin, D0.amin, 5, 0, 80)}</td><td class="small">°</td></tr><tr><td>몸 각도 α 최대</td><td>${inp("amax", C.amax, D0.amax, 5, 0, 80)}</td><td class="small">°</td></tr>`;
+  $("#cd").innerHTML = `<tr><th></th>${Object.values(DEPTHS).map(v => `<th>${v}</th>`).join("")}</tr>` + MODES.map(m => `<tr><td>${m}</td>${Object.keys(DEPTHS).map(k => `<td>${inp(`depth.${m}.${k}`, C.depth[m][k], D0.depth[m][k], 0.05, 0, 1)}</td>`).join("")}</tr>`).join("");
+  $("#cw").innerHTML = `<tr><th></th>${Object.values(WIDTHS).map(v => `<th>${v}</th>`).join("")}</tr>` + MODES.map(m => `<tr><td>${m}</td>${Object.keys(WIDTHS).map(k => `<td>${inp(`width.${m}.${k}`, C.width[m][k], D0.width[m][k], 0.05, 0, 1)}</td>`).join("")}</tr>`).join("");
+  $("#cg").innerHTML = `<tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>` + MODES.map(m => `<tr><td>${m}</td>${DIR.map((d, i) => `<td>${inp(`gravity.${m}.${i}`, C.gravity[m][i], D0.gravity[m][i], 0.05, 0, 1)}</td>`).join("")}</tr>`).join("");
+}
+function render() {
+  $("#prob").textContent = `${DATA.problem} (${DATA.image}, 홀드 ${DATA.holds.length}개)`;
+  $("#taus").innerHTML = TAUP.map(([d, n, t]) => `<figure>${sideSVG(d)}<figcaption><b>${n}</b> τ≈${d}°<br>${t}</figcaption></figure>`).join("");
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view)); $("#cmp").checked = S.cmp;
+  $("#list").innerHTML = DATA.holds.map(h => `<section class="hold" id="h${h.id}" data-h="${h.id}"></section>`).join("");
+  DATA.holds.forEach(h => renderHold(h.id));
+}
+function progress() {
+  let done = 0;
+  $("#nav").innerHTML = DATA.holds.map(h => { const st = H(h.id), ok = st.done, part = !ok && st.patches.some(p => p.confirmed); done += ok;
+    return `<a href="#h${h.id}" class="${ok ? "done" : part ? "part" : ""}">${h.id} ${h.type}</a>`; }).join("");
+  $("#prog").textContent = `완료 ${done} / ${DATA.holds.length} 홀드`;
+}
+// ---------- 입력 ----------
+function svgPoint(svg, e, h) { const r = svg.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * h.W * 10) / 10, Math.round((e.clientY - r.top) / r.height * h.H * 10) / 10]; }
+const ang = (x, y) => Math.round(((Math.atan2(-x, y) / D2R) % 360 + 360) % 360);
+function outward(h, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let n = [dy / L, -dx / L];
+  const m = [(a[0] + b[0]) / 2 - h.cen[0], (a[1] + b[1]) / 2 - h.cen[1]]; if (n[0] * m[0] + n[1] * m[1] < 0) n = [-n[0], -n[1]];
+  return ang(n[0], n[1]);
+}
+const newPatch = (pts, psi) => ({pts, psi, tau: 90, depth: "one", width: "4", kind: null, confirmed: false, src: "사람이 추가 · τ·깊이·폭은 기본값(수직·한 마디·손가락 4)", memo: ""});
+document.addEventListener("click", e => {
+  const vb = e.target.closest("[data-view]"); if (vb) { S.view = vb.dataset.view; persist(); render(); return; }
+  const sec = e.target.closest(".hold"); if (!sec) return; const id = +sec.dataset.h, h = DATA.holds.find(x => x.id === id), st = H(id);
+  const svg = e.target.closest(".pic svg");
+  if (svg && mode[id]) { const pt = svgPoint(svg, e, h), md = mode[id];
+    if (md.kind === "point") { const dx = pt[0] - h.cen[0], dy = pt[1] - h.cen[1]; st.patches.push(newPatch([pt], Math.hypot(dx, dy) > 5 ? ang(dx, dy) : 180)); delete mode[id]; }
+    else if (!md.first) md.first = pt;
+    else { st.patches.push(newPatch([md.first, pt], outward(h, md.first, pt))); delete mode[id]; }
+    persist(); renderHold(id); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.mode) { if (mode[id]?.kind === b.dataset.mode) delete mode[id]; else mode[id] = {kind: b.dataset.mode}; renderHold(id); return; }
+  const pe = b.closest(".patch"); if (!pe) return; const k = +pe.dataset.k, p = st.patches[k];
+  if (b.dataset.del !== undefined) { if (confirm(`${k + 1}번 면을 지울까요?`)) st.patches.splice(k, 1); }
+  else if (b.dataset.psi) p.psi = +b.dataset.psi;
+  else if (b.dataset.taup) p.tau = +b.dataset.taup;
+  else if (b.dataset.depth) p.depth = b.dataset.depth;
+  else if (b.dataset.width) p.width = b.dataset.width;
+  persist(); renderHold(id);
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "cmp") { S.cmp = t.checked; persist(); render(); return; }
+  const sec = t.closest(".hold"); if (!sec) return; const id = +sec.dataset.h, st = H(id), pe = t.closest(".patch"), p = pe && st.patches[+pe.dataset.k];
+  if (t.matches("[data-done]")) st.done = t.checked;
+  else if (t.matches("[data-conf]")) p.confirmed = t.checked;
+  else if (t.matches("[data-psideg]")) p.psi = ((Math.round(+t.value) % 360) + 360) % 360;
+  else if (t.matches("[data-taur], [data-taun]")) p.tau = Math.min(150, Math.max(0, Math.round(+t.value)));
+  else return;
+  persist(); renderHold(id);
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.p) { const v = parseFloat(t.value); if (isNaN(v)) return; const path = t.dataset.p.split("."); let o = S.coef, d = COEF0;
+    for (let i = 0; i < path.length - 1; i++) { o = o[path[i]]; d = d[path[i]]; } o[path.at(-1)] = Math.min(+t.max, Math.max(+t.min, v)); t.classList.toggle("chg", o[path.at(-1)] !== d[path.at(-1)]);
+    if (S.coef.amin > S.coef.amax) S.coef.amax = S.coef.amin; persist(); DATA.holds.forEach(h => renderHold(h.id)); return; }
+  if (t.matches("[data-taur]")) { const pe = t.closest(".patch"), box = pe.querySelector("[data-taun]"); box.value = t.value; return; }   // 끄는 동안 숫자만, 놓으면 계산
+  const sec = t.closest(".hold"); if (!sec) return; const st = H(+sec.dataset.h);
+  if (t.matches("[data-hmemo]")) st.memo = t.value; else if (t.matches("[data-memo]")) st.patches[+t.closest(".patch").dataset.k].memo = t.value; else return;
+  persist();
+});
+$("#coefReset").onclick = () => { if (confirm("계수를 기본값으로 되돌릴까요? (면 표시는 그대로)")) { S.coef = structuredClone(COEF0); persist(); renderCoef(); render(); } };
+$("#save").onclick = () => {
+  const r3 = v => Math.round(v * 1000) / 1000, o = a => Object.fromEntries(DIR.map((d, i) => [d, r3(a[i])]));
+  const out = {problem: DATA.problem, image: DATA.image, source: DATA.source, outline_result: DATA.outline_result, excluded: DATA.excluded, saved_at: new Date().toISOString(), method: "3d_face_v2",
+    angle: "화면 기준 0=D 90=L 180=U 270=R, psi = 면이 바라보는 쪽, tau = 벽 기준 기울기(0 정면, 90 옆면, >90 인컷), 8방향 = 손·발이 거는 힘",
+    formula: "면 값 = 맞음 정도(3D 마찰 원뿔, 몸 각도 α 중 최대) × 깊이 계수 × 폭 계수, 홀드 값 = 면 중 최대, 중력 반영 = × ⑤", coef: S.coef, coef_default: COEF0, defaults: DATA.defaults,
+    holds: DATA.holds.map(h => { const st = H(h.id), pr = profile(h);
+      return {id: h.id, hold_type: h.type, done: st.done, memo: st.memo || "", pull8: o(pr.pull), push8: o(pr.push), pull8_gravity: o(pr.pullG), push8_gravity: o(pr.pushG),
+        outline_pull8: h.outline_pull, outline_push8: h.outline_push,
+        patches: st.patches.map(p => ({pts_image: p.pts.map(q => [Math.round((q[0] / h.scale + h.crop[0]) * 10) / 10, Math.round((q[1] / h.scale + h.crop[1]) * 10) / 10]),
+          kind: p.kind === "h" ? "걸림면" : p.kind === "f" ? "마찰면" : "사람 추가", psi: p.psi, tau: p.tau, tau_name: tauName(p.tau), depth: p.depth, width: p.width, confirmed: p.confirmed, memo: p.memo || ""}))}; })};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type: "application/json"}));
+  a.download = `3D면힘방향_${DATA.problem}_${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#reset").onclick = () => { if (confirm("면 표시와 계수를 모두 처음 상태로 되돌릴까요?")) { S = {coef: structuredClone(COEF0), view: "cap", cmp: true, holds: {}}; persist(); renderCoef(); render(); } };
+renderCoef(); render();
+</script>
+</body>
+</html>

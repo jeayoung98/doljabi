@@ -61,3 +61,10 @@
 | `results/run_log_hold.txt` |
 | `results/holdcheck_1_rh_홀드위.jpg` |
 | `results/holdcheck_3_lh_놓침.jpg` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/holdcheck_0_lh_홀드위.jpg` | 홀드 위치 확인: 왼손이 홀드 위 |
+| `figures/holdcheck_2_rf_홀드위.jpg` | 홀드 위치 확인: 오른발이 홀드 위 |

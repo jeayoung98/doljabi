@@ -12,3 +12,10 @@
 | `scripts/force_dir/face3d_template.html` |
 | `scripts/force_dir/sketch3d_build.py` |
 | `scripts/force_dir/sketch3d_template.html` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `viewers/보라_3D면힘방향_라벨링.html` | 3D 면 힘 방향 라벨링 화면 (보류한 방식) |
+| `viewers/보라_3D겨냥도_라벨링.html` | 3D 겨냥도 라벨링 화면 (보류한 방식) |
