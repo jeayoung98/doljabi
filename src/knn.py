@@ -44,6 +44,13 @@ def load():
         mt = np.array([r["move_type"] for r in m])[ok]
         D["test"] = np.isin(vid, v2.read_text().split()) & (mt != "prep")          # prep moves are not scored
         D["train"] = ~np.isin(vid, pathlib.Path("test_v2_excluded.txt").read_text().split())
+        # 11/13 (469): test v3 (test_v3_videos.txt) and training videos dropped for another reason (train_dropped.txt:
+        # no problem-hold clicks, so an overlap with a test problem cannot be ruled out). Both files are optional;
+        # without them nothing changes. D["test3"] is not scored by any script yet: once, after everything is frozen.
+        v3, dr = pathlib.Path("test_v3_videos.txt"), pathlib.Path("train_dropped.txt")
+        D["test3"] = np.isin(vid, v3.read_text().split()) & (mt != "prep") if v3.exists() else np.zeros(len(vid), bool)
+        for f in (v3, dr):
+            if f.exists(): D["train"] &= ~np.isin(vid, f.read_text().split())
     # hold points of each attempt: every clicked limb point with contact H, from all rows (ok or not), in pixels
     att = np.array([r["attempt_id"] for r in m]); arm, com = d["arm_px"], d["com_a_px"]
     px = {}
