@@ -41,14 +41,16 @@ def hold_shapes(holds: list[dict]) -> tuple[list[str], list[np.ndarray], np.ndar
 
 
 def gap_to_holds(x: float, y: float, contours: list, boxes: np.ndarray, limit_px: float) -> tuple[int, float]:
-    """Nearest hold index and gap in px (0 inside the outline); (-1, inf) if none within limit."""
+    """Nearest hold index and gap in px (0 inside the outline); (-1, inf) if none within limit.
+    Inside several outlines (a hold on a volume, overlapping outlines) the smallest outline wins (11/12)."""
     dx = np.maximum(np.maximum(boxes[:, 0] - x, 0), x - boxes[:, 2])
     dy = np.maximum(np.maximum(boxes[:, 1] - y, 0), y - boxes[:, 3])
-    best, best_gap = -1, np.inf
+    best, best_gap, best_area = -1, np.inf, np.inf
     for i in np.flatnonzero(np.hypot(dx, dy) <= limit_px):
         gap = max(0.0, -cv2.pointPolygonTest(contours[i], (float(x), float(y)), True))
-        if gap < best_gap:
-            best, best_gap = int(i), gap
+        area = cv2.contourArea(contours[i]) if gap == 0 else np.inf
+        if gap < best_gap or (gap == 0 and area < best_area):
+            best, best_gap, best_area = int(i), gap, area
     return best, best_gap
 
 

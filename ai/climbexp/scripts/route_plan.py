@@ -75,15 +75,82 @@ def video_stances(bundle: Path, hv: dict, segments: np.ndarray | None = None) ->
     return start, set(n[n >= TOP_MIN_FRAMES].index)
 
 
-def route_holds(hv: dict, col: dict, start: tuple, top: str, rule: str = "hue") -> list:
+VOL_RATIO, NOTCH_FILL, NOTCH_SHARE, TOUCH, VOL_MIN = 2.0, 0.5, 0.3, 0.25, 4.0
+
+
+def carried(hs: list) -> dict:
+    """Outline id -> ids of the holds on it, for outlines carrying any: the volumes (11/12, user: an outline carrying
+    other holds is a volume; size alone is not, big holds pass 1% of the frame). h is on V (V >= VOL_RATIO x h's area):
+      inside: h's centre is in V's outline. A big hold detected twice (whole + a piece) passes too; harmless for
+              the route: the piece is the big hold's colour, so either both are on the route or neither (a same-colour
+              guard dropped 4 of 19 true volumes for 8 such pieces on the labelled frames, 11/12);
+      edge:   a hold on V's edge is a separate mask that cuts a notch into V's outline. The notches (V's convex hull
+              minus V) h lies in are >= NOTCH_FILL covered by holds, >= NOTCH_SHARE of h's area is in them and >= TOUCH
+              of h's boundary lies next to V. A big concave hold's hollow is mostly bare wall: it fails the fill.
+    Outlines under VOL_MIN x the median outline area of the video are not volumes (small pieces carrying smaller ones;
+    on the labelled frames 4 kept 18 of 19 true volumes and dropped 6 of 13 false, 11/12).
+    ponytail: polygons only (holes of the masks are gone); a volume carrying no detected hold stays a hold."""
+    import cv2
+    P = {h["hold_id"]: np.asarray(h["polygon_px"], np.float32) for h in hs if h.get("polygon_px") and len(h["polygon_px"]) >= 3}
+    area = {k: cv2.contourArea(p) for k, p in P.items()}
+    floor = VOL_MIN * np.median(list(area.values())) if area else 0.0
+    lo = {k: p.min(0) for k, p in P.items()}; hi = {k: p.max(0) for k, p in P.items()}
+    out = {}
+    for v, pv in P.items():
+        if area[v] < floor:
+            continue
+        d = max(3.0, 0.03 * np.sqrt(area[v]))
+        o, end = lo[v] - d, hi[v] + d
+        cand = [k for k in P if k != v and area[k] * VOL_RATIO <= area[v] and (lo[k] <= end).all() and (hi[k] >= o).all()]
+        if not cand:
+            continue
+        shape = tuple(np.ceil(end - o).astype(int)[::-1] + 1)
+        fill = lambda p: cv2.fillPoly(np.zeros(shape, np.uint8), [np.round(p - o).astype(np.int32)], 1).astype(bool)
+        vm = fill(pv)
+        notch = fill(cv2.convexHull(pv)[:, 0]) & ~vm
+        n, lab = cv2.connectedComponents(notch.astype(np.uint8))
+        masks = {k: fill(P[k]) for k in cand}
+        held = np.bincount(lab[np.logical_or.reduce(list(masks.values())) & notch], minlength=n)
+        good = held >= NOTCH_FILL * np.bincount(lab.ravel(), minlength=n)
+        good[0] = False
+        near = cv2.dilate(vm.astype(np.uint8), np.ones((2 * int(d) + 1,) * 2, np.uint8)).astype(bool)
+        on = set()
+        for k in cand:
+            m = masks[k]
+            if cv2.pointPolygonTest(pv, tuple(map(float, P[k].mean(0))), False) >= 0:
+                on.add(k)
+            elif m.any() and (good[lab] & m).sum() >= NOTCH_SHARE * m.sum():
+                edge = cv2.polylines(np.zeros(shape, np.uint8), [np.round(P[k] - o).astype(np.int32)], True, 1).astype(bool)
+                if (edge & near).sum() >= TOUCH * edge.sum():
+                    on.add(k)
+        if on:
+            out[v] = on
+    return out
+
+
+def volumes_of(bundle: Path) -> dict:
+    """volume id -> ids of the holds on it (carried, on holds.json)."""
+    return carried(json.loads((bundle / "holds.json").read_text(encoding="utf-8")))
+
+
+def route_holds(hv: dict, col: dict, start: tuple, top: str, rule: str = "hue", volumes: dict | None = None,
+                colour_top: bool = True) -> list:
+    """The route: start, top and the holds of their colour; plus (11/12, user) every volume carrying one of those
+    holds whatever its own colour (volumes: volumes_of). colour_top=False (11/13): the colour from the start holds only
+    (mid-climb the top is not known; the top hold stays in the route as the goal)."""
     if rule == "lab8":
         ref = [col[h] for h in start if h in col]
         match = lambda k: min(np.linalg.norm(np.subtract(col[k], r)) for r in ref) < ROUTE_LAB
     else:  # the top hold as a reference too: start holds are often hidden by the body when their colour is read
-        ref = [col[h] for h in (*start, top) if h in col]
+        ref = [col[h] for h in ((*start, top) if colour_top else start) if h in col]
+        # A reference no other one agrees with is dropped when some do agree: a start hold read under a hand or
+        # chalk comes out grey and would let every grey, black and white hold into a red route.
+        agree = [r for i, r in enumerate(ref) if any(same_colour(r, o) for j, o in enumerate(ref) if j != i)]
+        ref = agree or ref
         match = lambda k: any(same_colour(col[k], r) for r in ref)
-    keep = [k for k in hv if k in col and ref and match(k)]
-    return sorted(set(keep) | set(start) | {top})
+    keep = {k for k in hv if k in col and ref and match(k)} | set(start) | {top}
+    keep |= {v for v, on in (volumes or {}).items() if v in hv and on & keep}
+    return sorted(keep)
 
 
 def dijkstra(start: tuple, top: str, moves) -> list | None:
@@ -105,29 +172,34 @@ def dijkstra(start: tuple, top: str, moves) -> list | None:
     return None
 
 
-def layered(start: tuple, top: str, moves, n_max: int) -> dict:
+def layered(start: tuple, top: str, moves, n_max: int, no_return: bool = False) -> dict:
     """n -> (cost, the cheapest state path with exactly n moves that reaches top at its last move), states holding
-    top ending a path, for every n <= n_max that has one."""
-    layer, hist, best = {start: (0.0, None)}, [{start: (0.0, None)}], {}
+    top ending a path, for every n <= n_max that has one. no_return: a move may not lead back to the state before
+    the last one (a hand straight back to the hold it just left); the DP then runs over (previous, current) pairs."""
+    key0 = (None, start)
+    layer, hist, best = {key0: (0.0, None)}, [{key0: (0.0, None)}], {}
     for n in range(1, n_max + 1):
         nxt = {}
-        for s, (c, _) in layer.items():
+        for (p, s), (c, _) in layer.items():
             if top in s:
                 continue
             for w, ns in moves(s):
-                if c + w < nxt.get(ns, (np.inf,))[0]:
-                    nxt[ns] = (c + w, s)
+                if no_return and ns == p:
+                    continue
+                key = (s if no_return else None, ns)
+                if c + w < nxt.get(key, (np.inf,))[0]:
+                    nxt[key] = (c + w, (p, s))
         if not nxt:
             break
         hist.append(nxt)
         layer = nxt
-        ends = [s for s in nxt if top in s]
+        ends = [k for k in nxt if top in k[1]]
         if ends:
-            path = [min(ends, key=lambda s: nxt[s][0])]
+            path = [min(ends, key=lambda k: nxt[k][0])]
             cost = nxt[path[0]][0]
             for k in range(n, 0, -1):
                 path.append(hist[k][path[-1]][1])
-            best[n] = (cost, path[::-1])
+            best[n] = (cost, [k[1] for k in path[::-1]])
     return best
 
 

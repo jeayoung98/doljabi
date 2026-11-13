@@ -231,3 +231,76 @@ def test_layered_dp():
     best = layered(("a", "x"), "T", lambda s: edges.get(s, []), 5)
     assert set(best) == {1, 3} and [s[0] for s in best[3][1]] == ["a", "b", "c", "T"] and best[3][0] == 3.0
     assert len(best[1][1]) == 2 and best[1][0] == 10.0
+    # cheap a<->b shuffle pads n: allowed by default, banned with no_return (only the dear 3-move plan a-b-c-T is left)
+    edges[("b", "x")] = [(0.1, ("a", "x")), (5.0, ("c", "x"))]
+    best = layered(("a", "x"), "T", lambda s: edges.get(s, []), 5)
+    assert [s[0] for s in best[5][1]] == ["a", "b", "a", "b", "c", "T"]
+    best = layered(("a", "x"), "T", lambda s: edges.get(s, []), 5, no_return=True)
+    assert set(best) == {1, 3} and best[3][0] == 7.0
+
+
+def test_route_feet_helpers():
+    from route_feet import FREE, Wall, edit, feet_between
+    assert edit(["a", "b", "c"], ["a", "c"]) == 1 / 3 and edit([], []) == 0.0
+    assert feet_between([("LH", 1), ("LF", 2), ("RF", 3), ("RH", 4), ("RH", 5)]) == [2, 0]
+    hv = {"A": [0.0, -1.0, 0.1, 0.1, 0.9], "B": [0.3, -1.0, 0.1, 0.1, 0.9], "C": [0.1, 0.0, 0.1, 0.1, 0.9], "D": [0.2, -1.5, 0.1, 0.1, 0.9]}
+    w = Wall(hv, {})
+    s = (0, 1, 2, FREE)
+    r = w.b_rows(s)
+    assert r.shape == (4, 4, 25) and r[3, 0, 7] == 1.0  # RF is FREE
+    assert np.allclose(w.pos(s)[3], w.xy[[0, 1]].mean(0) - (0, 1.1))
+    assert w.foot_rows((0, 1), 3, (2, FREE)).shape == (2, 5, 19)
+
+
+def test_b_score():
+    from route_feet import b_score
+    p = np.log(np.array([0.3, 0.1, 0.1, 0.05, 0.05, 0.4]))  # limb 0: 2 holds, limb 2: 4 holds
+    limb = np.array([0, 0, 2, 2, 2, 2])
+    s = b_score(p, limb, "limbnorm", 0.0)
+    assert np.isclose(s[0], np.log(0.4)) and np.isclose(s[5], np.log(0.6))  # best hold of a limb scores log p(limb)
+    assert np.allclose(b_score(p, limb, "joint", 1.0), p + np.array([0, 0, 1, 1, 1, 1]))
+
+
+def test_route_holds_drops_odd_reference():
+    import cv2
+    from route_plan import route_holds
+    lab = lambda bgr: cv2.cvtColor(np.uint8([[bgr]]), cv2.COLOR_BGR2LAB)[0, 0].astype(float).tolist()
+    col = {"s1": lab([60, 60, 200]), "s2": lab([150, 150, 150]), "top": lab([50, 50, 210]),  # red, grey (washed out), red
+           "red": lab([45, 45, 190]), "black": lab([40, 40, 40]), "white": lab([170, 170, 170])}
+    hv = {h: [0.0, 0.0, 0.1, 0.1, 0.9] for h in col}
+    assert set(route_holds(hv, col, ("s1", "s2"), "top")) == {"s1", "s2", "top", "red"}
+
+
+def test_auc():
+    from route_feet import auc
+    assert auc(np.array([3.0, 2.0, 1.0]), np.array([True, False, False])) == 1.0
+    assert auc(np.array([1.0, 1.0]), np.array([True, False])) == 0.5
+    assert np.isnan(auc(np.array([1.0, 2.0]), np.array([False, False])))
+
+
+def test_route_takes_volumes_carrying_route_holds():
+    from route_plan import route_holds
+    red, grey, green = [120, 190, 170], [128, 128, 128], [150, 90, 150]
+    hv = {k: None for k in ("r1", "r2", "v1", "v2", "g")}
+    col = {"r1": red, "r2": red, "v1": grey, "v2": grey, "g": green}
+    vols = {"v1": {"r2"}, "v2": {"g"}}  # v1 carries a route hold, v2 another colour's
+    assert set(route_holds(hv, col, ("r1", "r1"), "r2", volumes=vols)) == {"r1", "r2", "v1"}
+    assert set(route_holds(hv, col, ("r1", "r1"), "r2")) == {"r1", "r2"}
+
+
+def test_volumes_are_outlines_carrying_holds():
+    from route_plan import carried
+    box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    shift = lambda p, dx: [[x + dx, y] for x, y in p]
+    vol = [[0, 0], [40, 0], [40, 20], [60, 20], [60, 0], [100, 0], [100, 100], [0, 100]]  # bitten by the edge hold
+    crescent = shift([[0, 0], [100, 0], [100, 30], [30, 30], [30, 70], [100, 70], [100, 100], [0, 100]], 300)
+    hs = [{"hold_id": k, "polygon_px": p} for k, p in {
+        "V": vol, "edge": box(40, -5, 60, 20), "in": box(70, 70, 80, 80), "piece": box(10, 60, 25, 75),
+        "beside": box(100, 40, 115, 60), "C": crescent, "hollow": shift(box(30, 40, 42, 60), 300),
+        "small": box(500, 0, 520, 20), "tiny": box(505, 5, 510, 10)}.items()]
+    # the edge hold fills the notch it cuts; a hold in a big hold's hollow or beside a volume is not on it
+    assert carried(hs) == {"V": {"edge", "in", "piece"}}  # 'small' carries 'tiny' but is under VOL_MIN x median
+    import route_plan
+    floor, route_plan.VOL_MIN = route_plan.VOL_MIN, 0.0
+    assert carried(hs)["small"] == {"tiny"}
+    route_plan.VOL_MIN = floor

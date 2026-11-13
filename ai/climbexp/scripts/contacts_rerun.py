@@ -26,6 +26,8 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=ROOT / "configs/default.yaml")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--params", default='{"occlusion": true}', help="contact parameters as JSON")
+    ap.add_argument("--holds-from", type=Path, help="take holds.json from this processed root instead (e.g. the "
+                    "fine-tuned holds of data/processed_lab_seg); bundles it lacks are skipped")
     ap.add_argument("--part", default="0/1", help="k/n: this worker takes every n-th bundle from k")
     a = ap.parse_args()
     k, n = map(int, a.part.split("/"))
@@ -39,10 +41,17 @@ def main() -> None:
         src, target = bundle.resolve(), out / bundle.name
         if (target / "experiments/contacts/moves.csv").exists() or not (src / "experiments/com/com.parquet").exists():
             continue
+        if a.holds_from and not (a.holds_from / bundle.name / "holds.json").exists():
+            print(bundle.name, "skipped: no holds in --holds-from", flush=True)
+            continue
         for name in LINKED:
-            if (src / name).exists() and not (target / name).exists():
+            if a.holds_from and name == "holds.json":
+                src_file = (a.holds_from / bundle.name / name).resolve()
+            else:
+                src_file = src / name
+            if src_file.exists() and not (target / name).exists():
                 (target / name).parent.mkdir(parents=True, exist_ok=True)
-                os.link(src / name, target / name)
+                os.link(src_file, target / name)
         s = run_contact_experiment(target, params=params, plot=False)
         print(bundle.name, s.get("status"), s.get("n_moves"), flush=True)
 
