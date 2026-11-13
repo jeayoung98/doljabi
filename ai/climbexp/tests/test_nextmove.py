@@ -304,3 +304,11 @@ def test_volumes_are_outlines_carrying_holds():
     floor, route_plan.VOL_MIN = route_plan.VOL_MIN, 0.0
     assert carried(hs)["small"] == {"tiny"}
     route_plan.VOL_MIN = floor
+
+
+def test_scorer_default_is_first_version():
+    """--hp leaves the default MLP exactly as the first version (64-64, dropout after the first layer)."""
+    from torch import nn
+    from nextmove_holdmodel import scorer
+    old = nn.Sequential(nn.Linear(25, 64), nn.ReLU(), nn.Dropout(0.1), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))
+    assert str(scorer(25, False)) == str(old)
