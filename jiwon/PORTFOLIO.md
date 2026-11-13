@@ -3,7 +3,7 @@
 포트폴리오·발표 자료에 바로 가져다 쓸 수 있도록 **문제 → 한 일 → 숫자 → 그림 위치**를 한 줄씩 모았습니다.
 자세한 과정은 각 날짜 폴더 `README.md` 에 있습니다.
 
-데이터 탐색(EDA) 그림 7장과 숫자는 [eda/README.md](eda/README.md) 에 따로 모았습니다.
+데이터 탐색(EDA) 그림 7장과 숫자는 [eda/README.md](eda/README.md), 직접 만든 도구 24개와 대표화면은 [tools/README.md](tools/README.md) 에 따로 모았습니다.
 
 ## 한눈에 보는 흐름
 

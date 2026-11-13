@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 메모</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --panel: #ffffff;
+    --text: #1d1d1f;
+    --muted: #6b6b70;
+    --border: #e2e2e0;
+    --accent: #e5484d;
+    --accent-ring: rgba(229, 72, 77, 0.35);
+    --tip-bg: #1d1d1f;
+    --tip-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618;
+      --panel: #222225;
+      --text: #ededef;
+      --muted: #9a9aa0;
+      --border: #34343a;
+      --tip-bg: #f2f2f2;
+      --tip-text: #111;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    position: sticky; top: 0; z-index: 20;
+  }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; }
+  button, .btn {
+    font: inherit; font-size: 14px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel); color: var(--text);
+    cursor: pointer;
+  }
+  button:hover, .btn:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--accent); }
+  input[type=file] { display: none; }
+
+  main { flex: 1; min-height: 0; padding: 16px; display: flex; justify-content: center; align-items: flex-start; }
+
+  #drop {
+    width: min(720px, 100%);
+    min-height: 320px;
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    color: var(--muted);
+    text-align: center; padding: 24px;
+    cursor: pointer;
+  }
+  #drop.over { border-color: var(--accent); color: var(--text); }
+
+  /* viewport: 보이는 영역, stage: 확대/이동되는 사진 + 점 */
+  #viewport {
+    display: none; position: relative;
+    width: 100%; height: 100%; min-height: 300px;
+    overflow: hidden;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: var(--panel);
+    touch-action: none; user-select: none;
+    cursor: grab;
+  }
+  #viewport.dragging { cursor: grabbing; }
+  #stage {
+    position: absolute; left: 0; top: 0;
+    width: max-content; line-height: 0;
+    transform-origin: 0 0;
+    --inv: 1;
+  }
+  #stage img { display: block; max-width: none; cursor: crosshair; -webkit-user-drag: none; }
+  #viewport.dragging #stage img { cursor: grabbing; }
+
+  /* 점은 확대해도 같은 크기로 보이도록 역배율 */
+  .dot {
+    position: absolute;
+    width: 18px; height: 18px;
+    margin: -9px 0 0 -9px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 3px var(--accent-ring), 0 1px 4px rgba(0,0,0,.4);
+    cursor: pointer;
+    font: 600 10px/14px system-ui, sans-serif; color: #fff; text-align: center;
+    transform: scale(var(--inv));
+  }
+  .dot:hover, .dot.active { transform: scale(calc(var(--inv) * 1.2)); z-index: 5; }
+
+  #zoomCtl {
+    position: absolute; right: 12px; bottom: 12px; z-index: 15;
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px;
+    background: var(--panel);
+    border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    line-height: normal; cursor: default;
+  }
+  #zoomCtl button { padding: 4px 10px; min-width: 32px; }
+  #zoomLabel { min-width: 48px; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .tip {
+    position: absolute;
+    left: 50%; bottom: calc(100% + 10px);
+    transform: translateX(-50%);
+    background: var(--tip-bg); color: var(--tip-text);
+    padding: 7px 10px; border-radius: 8px;
+    font: 400 13px/1.45 system-ui, "Malgun Gothic", sans-serif;
+    width: max-content; max-width: 240px;
+    white-space: pre-wrap; word-break: break-word; text-align: left;
+    pointer-events: none;
+    opacity: 0; visibility: hidden; transition: opacity .12s;
+  }
+  .dot:hover .tip { opacity: 1; visibility: visible; }
+  .dot.below .tip { bottom: auto; top: calc(100% + 10px); }
+
+  #editor {
+    position: absolute; z-index: 10;
+    width: 240px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    line-height: normal;
+    display: none;
+  }
+  #editor textarea {
+    width: 100%; height: 80px; resize: vertical;
+    font: inherit; font-size: 14px;
+    padding: 8px; border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg); color: var(--text);
+  }
+  #editor .row { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+  #editor .row .danger { margin-right: auto; }
+  #hint { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>사진 메모</h1>
+  <span id="hint"></span>
+  <label class="btn" for="file">사진 업로드</label>
+  <input id="file" type="file" accept="image/*">
+  <button id="clear" hidden>점 모두 지우기</button>
+  <button id="exportPng" hidden>PNG로 저장</button>
+  <button id="exportHtml" hidden>HTML로 저장</button>
+</header>
+
+<main>
+  <div id="drop">
+    <strong>사진을 여기로 끌어오거나 클릭해서 업로드</strong>
+    <span>사진을 클릭하면 점이 찍히고 메모를 쓸 수 있어요</span>
+  </div>
+  <div id="viewport">
+    <div id="stage">
+      <img id="img" alt="업로드한 사진" draggable="false">
+    </div>
+    <div id="zoomCtl">
+      <button id="zoomOut" title="축소 (-)">−</button>
+      <span id="zoomLabel">100%</span>
+      <button id="zoomIn" title="확대 (+)">+</button>
+      <button id="zoomFit" title="화면에 맞춤 (0)">맞춤</button>
+    </div>
+    <div id="editor">
+      <textarea id="text" placeholder="메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)"></textarea>
+      <div class="row">
+        <button id="del" class="danger">삭제</button>
+        <button id="cancel">취소</button>
+        <button id="save" class="primary">저장</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fileInput = $('file'), drop = $('drop'), stage = $('stage'), img = $('img'), viewport = $('viewport');
+const editor = $('editor'), text = $('text'), hint = $('hint');
+const STORE_KEY = 'image-notes-v1';
+
+let points = [];      // { id, x, y, text }  x/y 는 이미지 대비 % 좌표
+let editing = null;   // 편집 중인 point
+let isNew = false;
+let baseName = 'image-notes';  // 내보낼 파일 이름
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved && saved.src) { points = saved.points || []; baseName = saved.name || baseName; showImage(saved.src); }
+  } catch (e) {}
+}
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ src: img.src, name: baseName, points })); } catch (e) {}
+}
+
+function readFile(file) {
+  if (!file) return;
+  // 일부 환경에서는 type 이 비어 있어서 확장자로도 확인
+  if (!file.type.startsWith('image/') && !/\.(jpe?g|png|gif|webp|bmp|svg|avif|heic|heif)$/i.test(file.name)) {
+    alert('이미지 파일만 올릴 수 있어요.');
+    return;
+  }
+  baseName = (file.name || '').replace(/\.[^.]+$/, '') || 'image-notes';
+  const reader = new FileReader();
+  reader.onload = () => { points = []; closeEditor(); showImage(reader.result); persist(); };
+  reader.readAsDataURL(file);
+}
+
+function showImage(src) {
+  img.src = src;
+  drop.style.display = 'none';
+  viewport.style.display = 'block';
+  $('clear').hidden = $('exportPng').hidden = $('exportHtml').hidden = false;
+  render();
+}
+
+function render() {
+  stage.querySelectorAll('.dot').forEach(d => d.remove());
+  points.forEach((p, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (editing === p ? ' active' : '');
+    dot.style.left = p.x + '%';
+    dot.style.top = p.y + '%';
+    dot.textContent = i + 1;
+    if (p.text) {
+      const tip = document.createElement('div');
+      tip.className = 'tip';
+      tip.textContent = p.text;
+      dot.appendChild(tip);
+    }
+    dot.addEventListener('click', e => { e.stopPropagation(); openEditor(p, false); });
+    // 화면 위쪽에 가까우면 메모를 아래로 띄움
+    dot.addEventListener('mouseenter', () => {
+      dot.classList.toggle('below', dot.getBoundingClientRect().top - viewport.getBoundingClientRect().top < 90);
+    });
+    stage.appendChild(dot);
+  });
+  hint.textContent = points.length
+    ? `점 ${points.length}개 · 점에 마우스를 올리면 메모 · 휠로 확대 · 드래그로 이동`
+    : '휠로 확대 · 드래그로 이동';
+}
+
+function openEditor(p, fresh) {
+  if (editing && isNew && editing !== p) points = points.filter(q => q !== editing);
+  editing = p; isNew = fresh;
+  text.value = p.text || '';
+  $('del').style.visibility = fresh ? 'hidden' : 'visible';
+  editor.style.display = 'block';
+  positionEditor();
+  render();
+  text.focus();
+}
+
+// 점 옆에 편집창 배치 (보이는 영역 밖으로 나가지 않게)
+function positionEditor() {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const px = tx + editing.x / 100 * img.naturalWidth * z;
+  const py = ty + editing.y / 100 * img.naturalHeight * z;
+  const ew = editor.offsetWidth, eh = editor.offsetHeight;
+  let left = px + 16, top = py - 10;
+  if (left + ew > vw - 8) left = px - ew - 16;
+  editor.style.left = Math.max(8, Math.min(left, vw - ew - 8)) + 'px';
+  editor.style.top = Math.max(8, Math.min(top, vh - eh - 8)) + 'px';
+}
+
+function closeEditor() {
+  if (editing && isNew) points = points.filter(q => q !== editing);
+  editing = null; isNew = false;
+  editor.style.display = 'none';
+  render();
+}
+
+function addPoint(clientX, clientY) {
+  const r = img.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const p = {
+    id: Date.now(),
+    x: (clientX - r.left) / r.width * 100,
+    y: (clientY - r.top) / r.height * 100,
+    text: ''
+  };
+  if (editing && isNew) points = points.filter(q => q !== editing);
+  points.push(p);
+  openEditor(p, true);
+}
+
+// ---------- 확대 / 이동 ----------
+const MAX_Z = 8;
+let z = 1, tx = 0, ty = 0, fitZ = 1;
+const pointers = new Map();
+let drag = null;   // 한 손가락/마우스 드래그
+let pinch = null;  // 두 손가락 핀치
+
+const clampZ = v => Math.min(MAX_Z, Math.max(fitZ * 0.5, v));
+
+function applyTransform() {
+  stage.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+  stage.style.setProperty('--inv', 1 / z);
+  $('zoomLabel').textContent = Math.round(z * 100) + '%';
+  if (editing) positionEditor();
+}
+
+function fit() {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H) return;
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  fitZ = z = Math.min(vw / W, vh / H, 1);  // 작은 사진은 원본 크기로
+  tx = (vw - W * z) / 2;
+  ty = (vh - H * z) / 2;
+  applyTransform();
+}
+
+// (mx, my) 지점을 고정한 채로 확대/축소
+function zoomAt(nz, mx, my) {
+  nz = clampZ(nz);
+  tx = mx - (mx - tx) * nz / z;
+  ty = my - (my - ty) * nz / z;
+  z = nz;
+  applyTransform();
+}
+const zoomCenter = factor => zoomAt(z * factor, viewport.clientWidth / 2, viewport.clientHeight / 2);
+
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 30 : 1);
+  const r = viewport.getBoundingClientRect();
+  zoomAt(z * Math.exp(-dy * 0.0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  const r = viewport.getBoundingClientRect();
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+}
+
+viewport.addEventListener('pointerdown', e => {
+  if (e.target.closest('#editor, #zoomCtl, .dot')) return;
+  if (e.pointerType === 'mouse' && e.button > 1) return;
+  viewport.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false, onImg: e.target === img && e.button === 0 };
+  } else if (pointers.size === 2) {
+    drag = null;
+    pinch = { ...pinchState(), z, tx, ty };
+  }
+});
+
+viewport.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) {
+    const s = pinchState();
+    const nz = clampZ(pinch.z * s.d / pinch.d);
+    tx = s.mx - (pinch.mx - pinch.tx) * nz / pinch.z;
+    ty = s.my - (pinch.my - pinch.ty) * nz / pinch.z;
+    z = nz;
+    applyTransform();
+    return;
+  }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;  // 살짝 흔들린 건 클릭으로 처리
+  drag.moved = true;
+  viewport.classList.add('dragging');
+  tx = drag.tx + dx;
+  ty = drag.ty + dy;
+  applyTransform();
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (drag && !drag.moved && drag.onImg && e.type === 'pointerup') addPoint(e.clientX, e.clientY);
+  drag = null;
+  if (pointers.size < 2) pinch = null;
+  viewport.classList.remove('dragging');
+}
+viewport.addEventListener('pointerup', endPointer);
+viewport.addEventListener('pointercancel', endPointer);
+
+$('zoomIn').onclick = () => zoomCenter(1.25);
+$('zoomOut').onclick = () => zoomCenter(1 / 1.25);
+$('zoomFit').onclick = fit;
+img.addEventListener('load', fit);
+img.addEventListener('error', () => {
+  if (img.getAttribute('src')) alert('이 사진 형식은 브라우저에서 열 수 없어요 (예: 아이폰 HEIC).\nJPG나 PNG로 바꿔서 올려 주세요.');
+});
+window.addEventListener('resize', fit);
+
+document.addEventListener('keydown', e => {
+  if (viewport.style.display !== 'block' || e.target.closest('textarea, input')) return;
+  if (e.key === '+' || e.key === '=') zoomCenter(1.25);
+  else if (e.key === '-') zoomCenter(1 / 1.25);
+  else if (e.key === '0') fit();
+});
+
+$('save').onclick = () => {
+  if (!editing) return;
+  editing.text = text.value.trim();
+  isNew = false;
+  persist();
+  closeEditor();
+};
+$('cancel').onclick = closeEditor;
+$('del').onclick = () => {
+  points = points.filter(q => q !== editing);
+  isNew = false; persist(); closeEditor();
+};
+text.addEventListener('keydown', e => {
+  // Enter: 저장, Shift+Enter: 줄바꿈 (한글 조합 중 Enter 는 무시)
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    $('save').click();
+  }
+  if (e.key === 'Escape') closeEditor();
+});
+editor.addEventListener('click', e => e.stopPropagation());
+
+$('clear').onclick = () => {
+  if (!points.length || !confirm('모든 점을 지울까요?')) return;
+  points = []; closeEditor(); persist();
+};
+
+// ---------- 내보내기 ----------
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// 폭에 맞춰 줄바꿈 (가능하면 띄어쓰기에서 끊음)
+function wrapLines(ctx, str, maxW) {
+  const out = [];
+  for (const para of str.split('\n')) {
+    let line = '';
+    for (const ch of para) {
+      if (line && ctx.measureText(line + ch).width > maxW) {
+        const sp = line.lastIndexOf(' ');
+        if (sp > 0 && ch !== ' ') { out.push(line.slice(0, sp)); line = line.slice(sp + 1); }
+        else { out.push(line); line = ''; }
+        if (ch === ' ' && !line) continue;
+      }
+      line += ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+// 원본 해상도 사진 + 번호 점 + 아래쪽에 메모 목록
+function exportPng() {
+  closeEditor();
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const u = Math.max(1, Math.max(W, H) / 700);
+  const r = 10 * u, fontPx = 15 * u, pad = 20 * u, lh = fontPx * 1.5, gap = 8 * u;
+  const font = `${fontPx}px system-ui, "Malgun Gothic", sans-serif`;
+  const textX = pad + r * 2 + 10 * u;
+
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  ctx.font = font;
+  const notes = points.map(p => p.text ? wrapLines(ctx, p.text, W - textX - pad) : ['(메모 없음)']);
+  const legendH = notes.length ? pad * 2 + notes.reduce((s, l) => s + l.length * lh, 0) + gap * (notes.length - 1) : 0;
+
+  c.width = W; c.height = H + legendH;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0, W, H);
+
+  const badge = (x, y, n) => {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#e5484d'; ctx.fill();
+    ctx.lineWidth = 2.5 * u; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `600 ${r * 1.1}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n, x, y + 0.5);
+  };
+  points.forEach((p, i) => badge(p.x / 100 * W, p.y / 100 * H, i + 1));
+
+  let y = H + pad;
+  notes.forEach((lines, i) => {
+    badge(pad + r, y + lh / 2, i + 1);
+    ctx.font = font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = points[i].text ? '#1d1d1f' : '#8a8a90';
+    lines.forEach((line, j) => ctx.fillText(line, textX, y + lh * j + lh / 2));
+    y += lines.length * lh + gap;
+  });
+
+  c.toBlob(b => download(b, baseName + '-notes.png'), 'image/png');
+}
+
+// 사진이 들어 있는 단독 HTML (호버로 메모 보기)
+function exportHtml() {
+  closeEditor();
+  const data = JSON.stringify({ src: img.src, points }).replace(/</g, '\\u003c');
+  const title = baseName.replace(/[<>&"]/g, '');
+  const html = `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #f6f6f4; color: #1d1d1f;
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  .wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .viewport { position: relative; width: 100%; height: calc(100vh - 32px); height: calc(100dvh - 32px); min-height: 300px;
+    overflow: hidden; border: 1px solid #e2e2e0; border-radius: 12px; background: #fff;
+    touch-action: none; user-select: none; cursor: grab; }
+  .viewport.dragging { cursor: grabbing; }
+  .stage { position: absolute; left: 0; top: 0; width: max-content; line-height: 0; transform-origin: 0 0; --inv: 1; }
+  .stage img { display: block; max-width: none; -webkit-user-drag: none; }
+  .dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: #e5484d; border: 2px solid #fff; cursor: default;
+    box-shadow: 0 0 0 3px rgba(229,72,77,.35), 0 1px 4px rgba(0,0,0,.4);
+    font: 600 10px/14px system-ui, sans-serif; color: #fff; text-align: center;
+    transform: scale(var(--inv)); }
+  .dot:hover { transform: scale(calc(var(--inv) * 1.2)); z-index: 5; }
+  .zoom { position: absolute; right: 12px; bottom: 12px; z-index: 15; display: flex; align-items: center; gap: 4px;
+    padding: 4px; background: #fff; border: 1px solid #e2e2e0; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12); line-height: normal; cursor: default; }
+  .zoom button { font: inherit; font-size: 14px; padding: 4px 10px; min-width: 32px;
+    border: 1px solid #e2e2e0; border-radius: 8px; background: #fff; color: #1d1d1f; cursor: pointer; }
+  .zoom span { min-width: 48px; text-align: center; font-size: 13px; color: #6b6b70; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
+    background: #1d1d1f; color: #fff; padding: 7px 10px; border-radius: 8px;
+    font: 400 13px/1.45 system-ui, "Malgun Gothic", sans-serif;
+    width: max-content; max-width: 240px; white-space: pre-wrap; word-break: break-word; text-align: left;
+    pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s; }
+  .dot:hover .tip { opacity: 1; visibility: visible; }
+  .dot.below .tip { bottom: auto; top: calc(100% + 10px); }
+  ol { width: min(720px, 100%); margin: 0; padding-left: 28px; line-height: 1.6; }
+  li { white-space: pre-wrap; word-break: break-word; margin-bottom: 4px; }
+<\/style>
+<\/head>
+<body>
+<div class="wrap">
+  <div class="viewport" id="viewport">
+    <div class="stage" id="stage"><img id="img" alt="" draggable="false"></div>
+    <div class="zoom">
+      <button id="zoomOut" title="축소 (-)">−</button>
+      <span id="zoomLabel">100%</span>
+      <button id="zoomIn" title="확대 (+)">+</button>
+      <button id="zoomFit" title="화면에 맞춤 (0)">맞춤</button>
+    </div>
+  </div>
+  <ol id="list"></ol>
+</div>
+<script>
+const data = ${data};
+const $ = id => document.getElementById(id);
+const viewport = $('viewport'), stage = $('stage'), img = $('img'), list = $('list');
+img.src = data.src;
+data.points.forEach((p, i) => {
+  const dot = document.createElement('div');
+  dot.className = 'dot';
+  dot.style.left = p.x + '%'; dot.style.top = p.y + '%';
+  dot.textContent = i + 1;
+  if (p.text) {
+    const tip = document.createElement('div');
+    tip.className = 'tip'; tip.textContent = p.text;
+    dot.appendChild(tip);
+  }
+  dot.addEventListener('mouseenter', () => {
+    dot.classList.toggle('below', dot.getBoundingClientRect().top - viewport.getBoundingClientRect().top < 90);
+  });
+  stage.appendChild(dot);
+  const li = document.createElement('li');
+  li.textContent = p.text || '(메모 없음)';
+  list.appendChild(li);
+});
+
+// 확대 / 이동
+const MAX_Z = 8;
+let z = 1, tx = 0, ty = 0, fitZ = 1, drag = null, pinch = null;
+const pointers = new Map();
+const clampZ = v => Math.min(MAX_Z, Math.max(fitZ * 0.5, v));
+
+function apply() {
+  stage.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + z + ')';
+  stage.style.setProperty('--inv', 1 / z);
+  $('zoomLabel').textContent = Math.round(z * 100) + '%';
+}
+function fit() {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H) return;
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  fitZ = z = Math.min(vw / W, vh / H, 1);
+  tx = (vw - W * z) / 2; ty = (vh - H * z) / 2;
+  apply();
+}
+function zoomAt(nz, mx, my) {
+  nz = clampZ(nz);
+  tx = mx - (mx - tx) * nz / z; ty = my - (my - ty) * nz / z; z = nz;
+  apply();
+}
+const zoomCenter = f => zoomAt(z * f, viewport.clientWidth / 2, viewport.clientHeight / 2);
+
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 30 : 1);
+  const r = viewport.getBoundingClientRect();
+  zoomAt(z * Math.exp(-dy * 0.0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  const r = viewport.getBoundingClientRect();
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+}
+viewport.addEventListener('pointerdown', e => {
+  if (e.target.closest('.zoom')) return;
+  if (e.pointerType === 'mouse' && e.button > 1) return;
+  viewport.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, tx, ty };
+  else if (pointers.size === 2) { drag = null; pinch = Object.assign(pinchState(), { z, tx, ty }); }
+});
+viewport.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) {
+    const s = pinchState(), nz = clampZ(pinch.z * s.d / pinch.d);
+    tx = s.mx - (pinch.mx - pinch.tx) * nz / pinch.z;
+    ty = s.my - (pinch.my - pinch.ty) * nz / pinch.z;
+    z = nz; apply();
+    return;
+  }
+  if (!drag) return;
+  viewport.classList.add('dragging');
+  tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y;
+  apply();
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  drag = null;
+  if (pointers.size < 2) pinch = null;
+  viewport.classList.remove('dragging');
+}
+viewport.addEventListener('pointerup', endPointer);
+viewport.addEventListener('pointercancel', endPointer);
+
+$('zoomIn').onclick = () => zoomCenter(1.25);
+$('zoomOut').onclick = () => zoomCenter(1 / 1.25);
+$('zoomFit').onclick = fit;
+document.addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') zoomCenter(1.25);
+  else if (e.key === '-') zoomCenter(1 / 1.25);
+  else if (e.key === '0') fit();
+});
+img.addEventListener('load', fit);
+window.addEventListener('resize', fit);
+if (img.complete) fit();
+<\/script>
+<\/body>
+<\/html>
+`;
+  download(new Blob([html], { type: 'text/html' }), baseName + '-notes.html');
+}
+
+$('exportPng').onclick = exportPng;
+$('exportHtml').onclick = exportHtml;
+
+fileInput.addEventListener('change', () => { readFile(fileInput.files[0]); fileInput.value = ''; });
+drop.addEventListener('click', () => fileInput.click());
+['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+document.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+document.addEventListener('paste', e => {
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+  if (item) readFile(item.getAsFile());
+});
+
+load();
+</script>
+</body>
+</html>
