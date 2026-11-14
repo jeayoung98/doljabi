@@ -80,7 +80,7 @@ def right(c, mvj, ebj, cbj, reg, same_spot, tol):
     return False
 
 
-def build(hyps, holds, reg, back, ca, ea, variant, knn):
+def build(hyps, holds, reg, back, ca, ea, variant, knn, cap=10):
     """hyps = [(mv, tgt, ct, p)] best first -> the first 10 candidates [(mv, tgt, ct)] of a variant."""
     dd, order, air, wall = variant
     c = knn.snap([h[:3] for h in hyps], holds) if len(holds) else [h[:3] for h in hyps]
@@ -105,7 +105,7 @@ def build(hyps, holds, reg, back, ca, ea, variant, knn):
             if ca[f] < 2 and not any(m.sum() == 1 and m[f] and c2[f] == 2 for m, _, c2 in out[:int(air)]):
                 mv = np.zeros(4, bool); mv[f] = True; ct = ca.copy(); ct[f] = 2
                 out = [x for x in out if not (x[0].sum() == 1 and x[0][f] and x[2][f] == 2)]; out.insert(min(int(air), len(out)), (mv, ea.copy(), ct))
-    return knn.back_last(out, back)[:10]
+    return knn.back_last(out, back)[:cap]
 
 
 if __name__ == "__main__":
@@ -198,6 +198,29 @@ if __name__ == "__main__":
             assert len(Hs) == len(rows); H.append(Hs)
         old = [T.rank_split(D, i, c, hold=True) for i, c in zip(rows, lists(rows, H[0], ("old", "first", "-", "-")))]
         P(f"  check: the old list by the old hold rule, seed 0: @3 {np.mean(np.array(old) < 3):.3f} @5 {np.mean(np.array(old) < 5):.3f} @10 {np.mean(np.array(old) < 10):.3f} (final_eval val, 3 seeds: 0.566 0.671 0.765)")
+        if os.environ.get("OWN"):                                            # what the net itself says about wall and air (no inserted candidate)
+            auc = lambda sc, pos: float(np.mean((sc[pos][:, None] > sc[~pos][None]) + 0.5 * (sc[pos][:, None] == sc[~pos][None])))
+            kinds = np.array([T.kind(D, i) for i in rows]); P("\n== the net's own wall / air predictions (validation, next move only, contact rule) ==")
+            own = [[build(h, D["holds"][i], D["regions"][i], D["back"][i], D["ca"][i], D["ea"][i], ("contact", "mass", "-", "-"), knn, cap=10 ** 6) for i, h in zip(rows, Hs)] for Hs in H]
+            R1 = [np.array([hit_rank(i, c, 1) for i, c in zip(rows, Cs)]) for Cs in own]
+            P(f"  the net's own merged list, not cut at 10 ({np.mean([[len(c) for c in Cs] for Cs in own]):.1f} candidates a row). Share of rows whose real next move is in the first k:")
+            for kd in ("single -> hold", "single -> wall", "single -> air"):
+                m = kinds == kd; P(f"    {kd:15s}{m.sum():5d} rows   " + "   ".join(f"@{k} {np.mean([(r < k)[m].mean() for r in R1]):.3f}" for k in (3, 5, 10, 20)) + f"   anywhere {np.mean([(r < np.inf)[m].mean() for r in R1]):.3f}")
+            for name, c, pos in (("wall", 1, np.array([bool((D["mv"][i] & (D["cb"][i] == 1)).any()) for i in rows])), ("air", 2, np.array([bool((D["mv"][i] & (D["cb"][i] == 2)).any()) for i in rows]))):
+                M = np.mean([[sum(h[3] for h in hy if (h[0] & (h[2] == c)).any()) for hy in Hs] for Hs in H], 0)
+                top = np.mean([[bool((hy[0][0] & (hy[0][2] == c)).any()) for hy in Hs] for Hs in H], 0)
+                P(f"  {name}: confidence the net puts on 'a limb goes to the {name}' (sum over its 40 hypotheses): rows with a real {name} arrival ({pos.sum()}) mean {M[pos].mean():.3f}, median {np.median(M[pos]):.3f}; "
+                  f"the other rows ({(~pos).sum()}) mean {M[~pos].mean():.3f}, median {np.median(M[~pos]):.3f}; AUC {auc(M, pos):.3f}. "
+                  f"Its most confident hypothesis is a {name} move on {top[pos].mean():.3f} of the real {name} rows and {top[~pos].mean():.3f} of the others")
+            wl = [(n, i, int(np.where(D["mv"][i])[0][0])) for n, i in enumerate(rows) if kinds[n] == "single -> wall"]; dy, none = [], 0
+            for n, i, l in wl:
+                for Hs in H:
+                    c = [h for h in Hs[n] if h[0][l] and h[2][l] == 1]
+                    if c: dy.append(abs(c[0][1][l][1] - D["eb"][i][l][1]))
+                    else: none += 1
+            base = np.array([abs(D["ea"][i][l][1] - D["eb"][i][l][1]) for _, i, l in wl])
+            P(f"  wall height (single -> wall, {len(wl)} rows x {len(H)} seeds): the net has a wall hypothesis for the real limb on {len(dy) / (len(dy) + none):.3f}; its first one is "
+              f"{np.median(dy):.2f} arm from the real height (median), within 0.3 arm on {np.mean(np.array(dy) <= 0.3):.3f}. 'The limb stays at its height': median {np.median(base):.2f}, within 0.3 on {np.mean(base <= 0.3):.3f}\n")
         head(rows); line("old,first,-,-", rows, [lists(rows, Hs, ("old", "first", "-", "-")) for Hs in H], prob[rows])
         for v in [tuple(VARIANT.split(","))] if os.environ.get("ONE") else itertools.product(("contact",), ("mass",), ("7",), ("-", "g5", "g7", "g8")):
             line(",".join(v), rows, [lists(rows, Hs, v) for Hs in H], prob[rows])
