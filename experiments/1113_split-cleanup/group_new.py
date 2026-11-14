@@ -6,7 +6,7 @@ import sys, json, pathlib, numpy as np, cv2
 sys.path.insert(0, ".")
 from group_problems import DIRS, MIN_INLIERS, SAME_FRAC, features, match, hold_overlap
 
-NEW = pathlib.Path("holdclick_noprob")
+NEW = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "holdclick_noprob")       # 11/13: also holdclick_v3new (the 18 new test v3 videos)
 R = json.loads(pathlib.Path("run/holds_route.json").read_text(encoding="utf-8"))
 P = json.loads(pathlib.Path("run/problems.json").read_text(encoding="utf-8"))["videos"]
 S = json.loads((NEW / "holds_route.json").read_text(encoding="utf-8"))
@@ -44,4 +44,4 @@ for i, a in enumerate(vs):
         if n < MIN_INLIERS: continue
         ov = min(hold_overlap(hn[a], hn[b], H), hold_overlap(hn[b], hn[a], np.linalg.inv(H)))
         print(f"  {a} ~ {b}: same wall (inliers {n}), overlap {ov:.2f}, colours {col(S[a])!r} {col(S[b])!r}" + (" -> SAME PROBLEM" if ov >= SAME_FRAC and col(S[a]) == col(S[b]) else ""))
-json.dump(res, open("run/group_new_noprob.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump(res, open(f"run/group_new_{NEW.name.split(chr(95))[-1]}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
