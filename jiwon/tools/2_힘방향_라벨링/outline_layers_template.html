@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>외곽선 힘방향 단계 계수</title>
+<style>
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#5f6670; --line:#e1ddd5; --pull:#e53935; --push:#1e88e5; --chip:#f0ede6; --ok:#2e7d32; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; } }
+:root[data-theme="dark"] { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+.top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+h1 { font-size:18px; margin:0 8px 0 0; }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:6px; padding:3px 10px; }
+button.primary, button.on { background:var(--ink); color:var(--card); border-color:var(--ink); }
+input, textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+input.chg { border-color:#f9a825; background:rgba(249,168,37,.12); }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+nav a { text-decoration:none; color:var(--ink); background:var(--chip); border:2px solid transparent; border-radius:14px; padding:1px 9px; font-size:13px; }
+nav a.marked { border-color:var(--ok); }
+main { max-width:1220px; margin:0 auto; padding:16px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:14px; }
+.box p { margin:4px 0; color:var(--sub); } .box b { color:var(--ink); }
+.box h3 { margin:12px 0 4px; font-size:15px; }
+.coefs { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+table.c { border-collapse:collapse; font-size:13px; }
+table.c th, table.c td { padding:2px 6px; border-bottom:1px solid var(--line); text-align:center; }
+table.c input { width:56px; text-align:right; }
+.scroll { overflow-x:auto; max-width:100%; }
+.hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; scroll-margin-top:110px; }
+.hhead { display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; margin-bottom:8px; }
+.hhead h2 { margin:0; font-size:20px; }
+.small { font-size:12.5px; color:var(--sub); }
+.grid { display:grid; grid-template-columns:minmax(0,480px) minmax(0,1fr); gap:18px; }
+@media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
+.picwrap { align-self:start; }
+.tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
+.pic { position:relative; width:100%; }
+.pic img { width:100%; display:block; border-radius:8px; }
+.pic svg { position:absolute; inset:0; width:100%; height:100%; }
+.pic svg .hit { stroke:transparent; stroke-width:16; cursor:pointer; }
+.side { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.chart { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+table.v { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+table.v td, table.v th { padding:3px 7px; text-align:right; border-bottom:1px solid var(--line); }
+table.v th:first-child, table.v td:first-child { text-align:left; white-space:nowrap; }
+table.v tr.main td { font-weight:bold; }
+textarea { width:100%; min-height:36px; resize:vertical; }
+.tag { font-size:12px; padding:1px 8px; border-radius:10px; }
+.tag.ai { background:#fff3c4; color:#6d5300; } .tag.ed { background:#e3f2fd; color:#0d47a1; }
+.okbox { font-size:14px; margin-left:auto; }
+.why { font-size:13.5px; background:var(--chip); border-radius:6px; padding:6px 10px; margin-bottom:6px; }
+nav a.ok { border-color:var(--ok); background:rgba(46,125,50,.12); } nav a.ed { border-color:#1e88e5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>외곽선 힘방향 단계 계수 — <span id="prob"></span></h1>
+    <span class="small">그래프:</span><button data-view="cap">홀드 능력</button><button data-view="grav">중력 반영</button>
+    <span class="small">변 클릭 =</span><button data-mark="f">마찰면</button><button data-mark="h">걸림면</button>
+    <b id="prog"></b>
+    <button class="primary" id="save">결과 저장 (JSON)</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="box">
+    <p><b>홀드 능력 = ① 기하 × ② 면 역할 × ③ 면 품질 × ④ 크기</b>, <b>중력 반영 = 홀드 능력 × ⑤ 중력 방향</b>. 모든 계수가 0~1 이라 1.0 은 "좋은 쓰는 부분을 정방향으로, 충분한 크기로" 쓸 때뿐이에요.
+      방향 = 손·발이 홀드에 거는 힘(화면 기준, D=아래). 그래프 바깥 원은 항상 1.0.</p>
+    <p><b>① 기하</b> θ 방향 힘을 받는 외곽선 변(그 반대쪽을 보는 변)의 길이 비율. <b>② 면 역할</b> 사진에서 <b>쓰는 부분</b>(저그 입구, 크림프 엣지, 포켓 입구, 슬로퍼 주 마찰면, 볼륨 큰 면, 칩 위 면)의 변을 클릭해 표시 → 그 변 1, 나머지 몸통 0.2. 아무것도 표시 안 한 홀드는 모든 변 0.5(모름).
+      <b>③ 면 품질</b> 유형별 pull·push. <b>④ 크기</b> √(중간 홀드 대비 넓이 ÷ 기준), 최대 1. <b>⑤ 중력</b> 방향별 고정값(몸 위치는 안 봄).
+      <b>⑥ 걸림</b> 쓰는 부분을 <b style="color:#e53935">마찰면</b>(빨강, 유형 품질 그대로)이나 <b style="color:#8e24aa">걸림면</b>(보라, 손가락이 걸림 → pull 품질 = 유형 값과 걸림 계수 중 큰 값)으로 표시. 위쪽 "변 클릭 =" 버튼으로 고른 종류로 표시돼요.</p>
+    <p><b>클릭한 변이 바라보는 쪽의 반대 방향</b>으로 힘이 커져요. 예) C 모양(입구가 오른쪽)의 안쪽 오목한 변은 오른쪽을 보니 L 이 커지고, 바깥 왼쪽 변을 클릭하면 R 이 커져요.</p>
+    <p>계수 칸을 고치면 바로 다시 계산돼요(노란 칸 = 기본값에서 바꾼 것). 표시와 계수는 이 브라우저에 저장되고 JSON 에도 같이 저장돼요.</p>
+    <div class="coefs">
+      <div><h3>③ 면 품질 · 버티는 폭 β</h3><div class="scroll"><table class="c" id="cq"></table></div></div>
+      <div><h3>② 면 역할</h3><table class="c" id="cr"></table><h3>④ 크기 기준 넓이</h3><table class="c" id="cs"></table><h3>⑥ 걸림</h3><table class="c" id="ch"></table></div>
+      <div><h3>⑤ 중력 방향</h3><div class="scroll"><table class="c" id="cg"></table></div></div>
+    </div>
+    <p style="margin-top:8px"><button id="coefReset">계수 기본값으로</button></p>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const DIR = ["D","DL","L","UL","U","UR","R","DR"], MODES = ["pull", "push"];
+const KEY = "outline_layers_" + DATA.problem + "_v1";
+const $ = s => document.querySelector(s);
+let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+S.coef ??= structuredClone(DATA.coef); S.roles ??= {}; S.memo ??= {}; S.view ??= "cap"; S.mark ??= "f";
+S.coef.hook ??= structuredClone(DATA.coef.hook);
+for (const id in S.roles) if (Array.isArray(S.roles[id])) S.roles[id] = Object.fromEntries(S.roles[id].map(k => [k, "f"]));   // 예전 저장(배열) → {변: 종류}
+S.ok ??= {};
+const SUG = Object.fromEntries(DATA.holds.map(h => [h.id, h.suggest || {}]));
+const R = id => S.roles[id] ?? SUG[id];                   // 사람이 고치기 전에는 1차 판단(제안)
+const edited = id => S.roles[id] !== undefined;
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
+const last = {};   // 홀드별 마지막으로 누른 변 (Shift 이어 선택)
+
+function calc(h) {
+  const C = S.coef, q = C.quality[h.type], b = C.beta[h.type], rl = R(h.id), any = Object.keys(rl).length > 0;
+  const w = h.edges.map((e, k) => any ? (rl[k] ? C.role.used : C.role.body) : C.role.unknown);
+  const qe = [h.edges.map((e, k) => rl[k] === "h" ? Math.max(q[0], C.hook.pull) : q[0]), h.edges.map(() => q[1])];   // ③ × ⑥ (변마다)
+  const size = Math.min(1, Math.sqrt((h.rel_area ?? C.size_ref) / C.size_ref));
+  const out = {size, q, any, hooked: Object.values(rl).includes("h")};
+  const bin8 = (arr, mx) => DIR.map((_, k) => { let s = 0; for (let j = -22; j <= 22; j++) s += arr[((k * 45 + j) % 360 + 360) % 360] / mx; return s / 45; });
+  MODES.forEach((m, mi) => {
+    const beta = b[mi], geo = new Array(360).fill(0), num = new Array(360).fill(0), den = new Array(360).fill(0);
+    h.edges.forEach((e, k) => { for (let t = 0; t < 360; t++) { const d = wrap(e.psi + 180 - t); if (Math.abs(d) < beta) { const v = e.L * Math.cos(Math.PI / 2 * d / beta); geo[t] += v * w[k]; num[t] += v * w[k] * qe[mi][k]; den[t] += v; } } });
+    const mx = Math.max(...den) || 1;
+    out[m + "Geo"] = bin8(geo, mx); out[m] = bin8(num, mx).map(v => v * size); out[m + "G"] = out[m].map((v, i) => v * C.gravity[m][i]);
+  });
+  return out;
+}
+function polar(a, b) {
+  const R = 78, c = 92, mx = Math.max(1, ...a, ...b);
+  let s = `<svg viewBox="0 0 184 184" width="184" height="184">`;
+  [0.5, 1].forEach(f => s += `<circle cx="${c}" cy="${c}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += `<line x1="${c}" y1="${c}" x2="${c - Math.sin(t) * R}" y2="${c + Math.cos(t) * R}" stroke="var(--line)"/><text x="${c - Math.sin(t) * (R + 9)}" y="${c + Math.cos(t) * (R + 9) + 4}" font-size="10" text-anchor="middle" fill="var(--sub)">${d}</text>`; });
+  const bar = (v, t, col) => { if (!(v > 0.005)) return ""; const r = 4 + (R - 4) * v / mx, w = 0.15, p = (aa, rr) => `${c - Math.sin(aa) * rr},${c + Math.cos(aa) * rr}`;
+    return `<polygon points="${p(t - w, 4)} ${p(t - w, r)} ${p(t + w, r)} ${p(t + w, 4)}" fill="${col}" opacity=".85"/>`; };
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += bar(a[i], t - 0.17, "var(--pull)") + bar(b[i], t + 0.17, "var(--push)"); });
+  return s + `<text x="4" y="12" font-size="9" fill="var(--sub)">바깥 원 = ${mx.toFixed(1)}</text></svg>`;
+}
+function picture(h) {
+  const rl = R(h.id);
+  let s = `<svg viewBox="0 0 ${h.W} ${h.H}" preserveAspectRatio="none">`;
+  h.edges.forEach((e, k) => { const L = `x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}"`;
+    s += rl[k] ? `<line ${L} stroke="#fff" stroke-width="10" stroke-linecap="round"/><line ${L} stroke="${rl[k] === "h" ? "#8e24aa" : "#e53935"}" stroke-width="6" stroke-linecap="round"/>`
+               : `<line ${L} stroke="#ffeb3b" stroke-width="2.5" stroke-linecap="round"/>`;
+    s += `<line class="hit" data-k="${k}" ${L}/>`; });
+  return s + "</svg>";
+}
+function holdHTML(h) {
+  const r = calc(h), f = v => v.toFixed(2), row = (lab, arr, cls = "", col = "") => `<tr class="${cls}"><td style="${col}">${lab}</td>${arr.map(v => `<td>${f(v)}</td>`).join("")}</tr>`;
+  const vs = Object.values(R(h.id)), n = vs.length, nh = vs.filter(v => v === "h").length, grav = S.view === "grav";
+  return `<div class="hhead"><h2>${h.id}번 · ${h.type}</h2>${h.note ? `<span class="small">노트 "${h.note}"</span>` : ""}
+      <span class="tag ${edited(h.id) ? "ed" : "ai"}">${edited(h.id) ? "사람이 고침" : "1차 판단 (확신 " + (h.suggest_conf || "?") + ")"}</span>
+      <label class="okbox"><input type="checkbox" data-ok ${S.ok[h.id] ? "checked" : ""}> 검수 완료</label>
+      <span class="small">③ 품질 pull ${r.q[0]} · push ${r.q[1]}${r.hooked ? ` · ⑥ 걸림면 pull ${Math.max(r.q[0], S.coef.hook.pull)}` : ""} · ④ 크기 ${r.size.toFixed(2)} (넓이 ${h.rel_area ?? "?"}배)</span></div>
+    <div class="grid"><div class="picwrap">
+      ${h.suggest_why ? `<div class="why"><b>1차 판단 근거</b> ${h.suggest_why}</div>` : ""}
+      <div class="tools"><span class="small">${n ? `쓰는 부분 변 ${n}개 (마찰면 ${n - nh} · 걸림면 ${nh})` : "쓰는 부분 표시 없음 → 모든 변 0.5(모름)"}</span><span style="flex:1"></span>
+        ${edited(h.id) ? `<button data-revert>1차 판단으로 되돌리기</button>` : ""}${n ? `<button data-clear>표시 지우기</button>` : ""}</div>
+      <div class="pic"><img src="${h.img}" alt="${h.id}번 홀드">${picture(h)}</div>
+      <div class="small">외곽선 변을 클릭 = 위에서 고른 종류(<b style="color:${S.mark === "h" ? "#8e24aa" : "#e53935"}">${S.mark === "h" ? "걸림면" : "마찰면"}</b>)로 표시, 같은 종류를 다시 누르면 끄기 · Shift+클릭 = 앞에 누른 변부터 이어서</div></div>
+      <div class="side"><div class="chart">${polar(grav ? r.pullG : r.pull, grav ? r.pushG : r.push)}
+        <div class="scroll"><table class="v"><tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>
+          ${row("①×② 면 비율", r.pullGeo, "", "color:var(--sub)")}
+          ${row("pull 능력", r.pull, grav ? "" : "main", "color:var(--pull)")}${row("push 능력", r.push, grav ? "" : "main", "color:var(--push)")}
+          ${row("pull × 중력", r.pullG, grav ? "main" : "", "color:var(--pull)")}${row("push × 중력", r.pushG, grav ? "main" : "", "color:var(--push)")}</table></div></div>
+        <label class="small">메모<textarea data-memo="${h.id}" placeholder="쓰는 부분을 이렇게 본 이유, 나중 단계에 넣을 정보">${S.memo[h.id] || ""}</textarea></label>
+      </div></div>`;
+}
+const inp = (path, v, def, step, min, max) => `<input type="number" data-p="${path}" value="${v}" step="${step}" min="${min}" max="${max}" class="${v !== def ? "chg" : ""}">`;
+function renderCoef() {
+  const C = S.coef, D0 = DATA.coef;
+  $("#cq").innerHTML = `<tr><th>유형</th><th>pull 품질</th><th>push 품질</th><th>pull β°</th><th>push β°</th></tr>` + Object.keys(D0.quality).map(t => `<tr><td>${t}</td>` +
+    [0, 1].map(i => `<td>${inp(`quality.${t}.${i}`, C.quality[t][i], D0.quality[t][i], 0.05, 0, 1)}</td>`).join("") +
+    [0, 1].map(i => `<td>${inp(`beta.${t}.${i}`, C.beta[t][i], D0.beta[t][i], 5, 5, 90)}</td>`).join("") + `</tr>`).join("");
+  $("#cr").innerHTML = [["used", "쓰는 부분"], ["body", "몸통"], ["unknown", "표시 없음(모름)"]].map(([k, l]) => `<tr><td>${l}</td><td>${inp(`role.${k}`, C.role[k], D0.role[k], 0.05, 0, 1)}</td></tr>`).join("");
+  $("#cs").innerHTML = `<tr><td>기준 넓이(배)</td><td>${inp("size_ref", C.size_ref, D0.size_ref, 0.1, 0.05, 20)}</td></tr>`;
+  $("#ch").innerHTML = `<tr><td>걸림면 pull 품질</td><td>${inp("hook.pull", C.hook.pull, D0.hook.pull, 0.05, 0, 1)}</td></tr>`;
+  $("#cg").innerHTML = `<tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>` + MODES.map(m => `<tr><td>${m}</td>${DIR.map((d, i) => `<td>${inp(`gravity.${m}.${i}`, C.gravity[m][i], D0.gravity[m][i], 0.05, 0, 1)}</td>`).join("")}</tr>`).join("");
+}
+function renderHold(id) { const h = DATA.holds.find(x => x.id === id); document.getElementById("h" + id).innerHTML = holdHTML(h); }
+function renderAll() {
+  $("#prob").textContent = `${DATA.problem} (${DATA.image}, 홀드 ${DATA.holds.length}개)`;
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view));
+  document.querySelectorAll("[data-mark]").forEach(b => b.classList.toggle("on", b.dataset.mark === S.mark));
+  $("#list").innerHTML = DATA.holds.map(h => `<section class="hold" id="h${h.id}" data-h="${h.id}"></section>`).join("");
+  DATA.holds.forEach(h => renderHold(h.id)); nav();
+}
+function nav() {
+  const m = DATA.holds.filter(h => S.ok[h.id]).length;
+  $("#nav").innerHTML = DATA.holds.map(h => `<a href="#h${h.id}" class="${S.ok[h.id] ? "ok" : edited(h.id) ? "ed" : ""}">${h.id} ${h.type}</a>`).join("");
+  $("#prog").textContent = `검수 완료 ${m} / ${DATA.holds.length} 홀드`;
+}
+document.addEventListener("click", e => {
+  const vb = e.target.closest("[data-view]"); if (vb) { S.view = vb.dataset.view; persist(); renderAll(); return; }
+  const mb = e.target.closest("[data-mark]"); if (mb) { S.mark = mb.dataset.mark; persist(); renderAll(); return; }
+  const sec = e.target.closest(".hold"); if (!sec) return; const id = +sec.dataset.h, h = DATA.holds.find(x => x.id === id);
+  if (e.target.closest("[data-clear]")) { S.roles[id] = {}; delete last[id]; persist(); renderHold(id); nav(); return; }
+  if (e.target.closest("[data-revert]")) { delete S.roles[id]; delete last[id]; persist(); renderHold(id); nav(); return; }
+  if (e.target.matches("[data-ok]")) { S.ok[id] = e.target.checked; persist(); nav(); return; }
+  const hit = e.target.closest(".hit"); if (!hit) return;
+  const k = +hit.dataset.k, rl = {...R(id)}, n = h.edges.length;
+  if (e.shiftKey && last[id]) {                         // 앞에 누른 변부터 짧은 쪽으로 이어서 같은 상태로
+    const a = last[id].k, fwd = (k - a + n) % n, back = (a - k + n) % n, step = fwd <= back ? 1 : -1;
+    for (let j = a; ; j = (j + step + n) % n) { last[id].v ? rl[j] = last[id].v : delete rl[j]; if (j === k) break; }
+  } else { rl[k] === S.mark ? delete rl[k] : rl[k] = S.mark; last[id] = {k, v: rl[k]}; }
+  S.roles[id] = rl;
+  persist(); renderHold(id); nav();
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.p) { const v = parseFloat(t.value); if (isNaN(v)) return; const p = t.dataset.p.split("."); let o = S.coef, d = DATA.coef;
+    for (let i = 0; i < p.length - 1; i++) { o = o[p[i]]; d = d[p[i]]; } o[p.at(-1)] = Math.min(+t.max, Math.max(+t.min, v)); t.classList.toggle("chg", o[p.at(-1)] !== d[p.at(-1)]);
+    persist(); DATA.holds.forEach(h => renderHold(h.id)); }
+  else if (t.dataset.memo) { S.memo[t.dataset.memo] = t.value; persist(); }
+});
+$("#coefReset").onclick = () => { if (confirm("계수를 기본값으로 되돌릴까요? (쓰는 부분 표시는 그대로)")) { S.coef = structuredClone(DATA.coef); persist(); renderCoef(); renderAll(); } };
+$("#save").onclick = () => {
+  const r2 = v => Math.round(v * 1000) / 1000, o = a => Object.fromEntries(DIR.map((d, i) => [d, r2(a[i])]));
+  const out = {problem: DATA.problem, image: DATA.image, source: DATA.source, excluded: DATA.excluded, method: DATA.method, angle: DATA.angle, saved_at: new Date().toISOString(),
+    formula: "능력 = ①기하 × ②면역할 × (③면품질, 걸림면 pull 은 max(③, ⑥걸림)) × ④크기, 중력반영 = 능력 × ⑤중력", coef: S.coef, coef_default: DATA.coef,
+    holds: DATA.holds.map(h => { const r = calc(h), rl = R(h.id), ks = Object.keys(rl).map(Number).sort((x, y) => x - y);
+      return {id: h.id, hold_type: h.type, rel_area: h.rel_area, size: r2(r.size), quality: r.q, reviewed: !!S.ok[h.id], edited_by_human: edited(h.id),
+        suggested_edges: SUG[h.id], suggest_why: h.suggest_why,
+        used_edges: ks.map(k => ({edge: k, kind: rl[k] === "h" ? "걸림면" : "마찰면",
+          image: [h.edges[k].a, h.edges[k].b].map(p => [Math.round((p[0] / h.scale + h.crop[0]) * 10) / 10, Math.round((p[1] / h.scale + h.crop[1]) * 10) / 10])})),
+        geo_role8_pull: o(r.pullGeo), geo_role8_push: o(r.pushGeo), pull8: o(r.pull), push8: o(r.push), pull8_gravity: o(r.pullG), push8_gravity: o(r.pushG), memo: S.memo[h.id] || ""}; })};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type: "application/json"}));
+  a.download = `외곽선힘방향_단계계수_${DATA.problem}_${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+renderCoef(); renderAll();
+</script>
+</body>
+</html>

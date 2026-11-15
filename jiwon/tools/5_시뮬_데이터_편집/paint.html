@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>조각 칠하기</title>
+<!-- 받은 3D 조각 하나를 크게 띄워 놓고, 어디가 볼륨이고 어디가 어느 홀드인지 사용자가 직접 칠한다 (11/12 사용자: 자동으로 자른 것이 계속 틀려서 '내가 어떻게 자를지 칠하게 해라').
+     자료: /tripo/paint/p<조각>.bin·json (paint_export.py), 저장: POST /api/save_paint?piece= → tripo/paint/paint_<조각>.json, 적용: POST /api/apply_paint?piece= (그 조각만 다시 자름) -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1d21; color: #e8e8ea; font: 14px/1.4 "Malgun Gothic", sans-serif; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; background: #26272d; border-bottom: 1px solid #3a3b42; }
+  #bar b { font-size: 15px; }
+  .sw { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 2px solid transparent; border-radius: 7px; background: #33343b; cursor: pointer; user-select: none; }
+  .sw.on { border-color: #fff; }
+  .sw i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+  button, .btn { padding: 5px 11px; border: 1px solid #55565e; border-radius: 7px; background: #3a3b43; color: #e8e8ea; cursor: pointer; font: inherit; text-decoration: none; }
+  button.on { background: #2f6fed; border-color: #2f6fed; }
+  button.go { background: #1f8f4e; border-color: #1f8f4e; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  #help { position: fixed; left: 12px; bottom: 10px; z-index: 5; pointer-events: none; padding: 8px 12px; background: rgba(38,39,45,.9); border-radius: 8px; color: #c9cad1; font-size: 13px; max-width: min(560px, 70vw); }
+  #st { position: fixed; right: 12px; top: 112px; z-index: 5; padding: 8px 12px; background: rgba(38,39,45,.9); border-radius: 8px; max-width: 460px; white-space: pre-wrap; font-size: 13px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js"}}</script>
+</head>
+<body>
+<div id="bar">
+  <b id="ttl">조각 칠하기</b>
+  <a class="btn" href="?piece=121">조각 21</a><a class="btn" href="?piece=126">조각 26</a><a class="btn" href="?piece=58">H133 (왼쪽 58)</a>
+  <span id="pal"></span>
+  <button id="tBrush" class="on">붓 (B)</button><button id="tFill">통째로 채우기 (F)</button><button id="tRot">돌리기 (R)</button>
+  <label>붓 크기 <input id="rad" type="range" min="0.3" max="8" step="0.1" value="1.5" style="vertical-align:middle;width:120px"> <span id="radv">1.5</span>cm</label>
+  <button id="undo">되돌리기 (Ctrl+Z)</button>
+  <button id="plain">색 끄고 모양만 (V)</button>
+  <button id="apply" class="go">이대로 자르기</button>
+</div>
+<div id="help">
+  <b>칠하는 법</b> — 위에서 색을 고르고 왼쪽 버튼으로 문지르면 그 색이 됩니다. <b>회색(0) = 볼륨</b>, <b>색 하나 = 홀드 하나</b>.<br>
+  오른쪽 버튼 끌기 = 돌리기 · 휠 = 확대 · 가운데 버튼 끌기 = 옮기기 · 숫자 0~8 = 색 고르기 · [ ] = 붓 크기<br>
+  통째로 채우기 = 누른 곳과 이어진 같은 색 덩이를 한 번에 바꿈. 칠할 때마다 자동 저장됩니다.
+</div>
+<div id="st">불러오는 중…</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
+const $ = (s) => document.querySelector(s), st = (t) => { $("#st").textContent = t; };
+const pc = parseInt(new URLSearchParams(location.search).get("piece") || "121"), nc = "?t=" + Date.now();
+const PAL = [[150, 150, 155], [235, 120, 40], [60, 190, 60], [200, 90, 220], [235, 200, 40], [40, 200, 220], [230, 70, 70], [90, 110, 240], [245, 245, 245]], NAME = ["0 볼륨", "1", "2", "3", "4", "5", "6", "7", "8"];
+const J = await (await fetch("/tripo/paint/p" + pc + ".json" + nc)).json(), buf = await (await fetch("/tripo/paint/p" + pc + ".bin" + nc)).arrayBuffer();
+const nv = J.nv, nf = J.nf, P = new Float32Array(buf, 0, nv * 3), F = new Uint32Array(buf, nv * 12, nf * 3), lab = new Uint8Array(buf.slice(nv * 12 + nf * 12, nv * 12 + nf * 12 + nv));
+$("#ttl").textContent = J.name + " 칠하기"; document.title = J.name + " 칠하기";
+try { const r = await fetch("/tripo/paint/paint_" + pc + ".json" + nc); if (r.ok) { const sv = await r.json(); if (sv.labels && sv.labels.length === nv) { for (let i = 0; i < nv; i++) lab[i] = sv.labels.charCodeAt(i) - 48; st("저장해 둔 칠을 불러왔습니다 (" + (sv.saved_at || "") + ")"); } } } catch (e) {}
+/* ---- 장면 */
+const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.appendChild(ren.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c1d21);
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 5000), ctl = new OrbitControls(cam, ren.domElement); ctl.enableDamping = false; ctl.zoomSpeed = 1.4;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.1)); const sun = new THREE.DirectionalLight(0xffffff, 1.9); scene.add(sun); scene.add(sun.target);
+const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setIndex(new THREE.BufferAttribute(F, 1)); geo.computeVertexNormals();
+const col = new Float32Array(nv * 3), cattr = new THREE.BufferAttribute(col, 3); geo.setAttribute("color", cattr); geo.computeBoundsTree();
+let plain = false;
+const setC = (i) => { const c = plain ? PAL[0] : PAL[lab[i]]; col[3 * i] = (c[0] / 255) ** 2.2; col[3 * i + 1] = (c[1] / 255) ** 2.2; col[3 * i + 2] = (c[2] / 255) ** 2.2; };
+const recolor = () => { for (let i = 0; i < nv; i++) setC(i); cattr.needsUpdate = true; }; recolor();
+const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide })); scene.add(mesh);
+geo.computeBoundingBox(); const ctr = geo.boundingBox.getCenter(new THREE.Vector3()), size = geo.boundingBox.getSize(new THREE.Vector3()).length();
+const view = new THREE.Vector3(...J.view).normalize(); cam.up.set(...J.up); cam.position.copy(ctr).addScaledVector(view, size * 1.9); ctl.target.copy(ctr); ctl.update();
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.9 })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
+const fit = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener("resize", fit); fit();
+/* ---- 이웃 꼭짓점 (붓이 겉면을 따라서만 번지게) */
+const deg = new Int32Array(nv + 1); for (let i = 0; i < nf * 3; i++) deg[F[i] + 1] += 2; for (let i = 0; i < nv; i++) deg[i + 1] += deg[i];
+const adj = new Int32Array(nf * 6), fillp = deg.slice(0, nv); for (let f = 0; f < nf; f++) { const a = F[3 * f], b = F[3 * f + 1], c = F[3 * f + 2]; adj[fillp[a]++] = b; adj[fillp[a]++] = c; adj[fillp[b]++] = a; adj[fillp[b]++] = c; adj[fillp[c]++] = a; adj[fillp[c]++] = b; }
+/* ---- 칠하기 */
+let cur = 1, tool = "brush", rad = 1.5, stroke = null, lastXY = null, saveT = null, dirty = false; const undo = [], seen = new Int32Array(nv), old = new Int16Array(nv).fill(-1); let stamp = 0;
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true; const m2 = new THREE.Vector2();
+const hitAt = (x, y) => { const r = ren.domElement.getBoundingClientRect(); m2.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(m2, cam); return ray.intersectObject(mesh, false)[0] || null; };
+const put = (i) => { if (lab[i] === cur) return; if (old[i] < 0) { old[i] = lab[i]; stroke.push(i); } lab[i] = cur; setC(i); };
+function spread(h, same) {                                         /* 맞은 삼각형에서 이웃을 따라 번짐. same < 0: 붓(반지름 안), same >= 0: 그 색으로 이어진 덩이 전부 */
+  stamp++; const q = [h.face.a, h.face.b, h.face.c], px = h.point.x, py = h.point.y, pz = h.point.z, r2 = rad * rad; for (const v of q) seen[v] = stamp;
+  while (q.length) { const v = q.pop(); if (same < 0) { const dx = P[3 * v] - px, dy = P[3 * v + 1] - py, dz = P[3 * v + 2] - pz; if (dx * dx + dy * dy + dz * dz > r2) continue; } else if (lab[v] !== same && old[v] !== same) continue;
+    put(v); for (let k = deg[v]; k < deg[v + 1]; k++) { const u = adj[k]; if (seen[u] !== stamp) { seen[u] = stamp; q.push(u); } } }
+  cattr.needsUpdate = true;
+}
+function paintTo(x, y) {
+  const n = lastXY ? Math.min(40, Math.ceil(Math.hypot(x - lastXY[0], y - lastXY[1]) / 5)) : 1;
+  for (let s = 1; s <= n; s++) { const h = hitAt(lastXY ? lastXY[0] + (x - lastXY[0]) * s / n : x, lastXY ? lastXY[1] + (y - lastXY[1]) * s / n : y); if (h) spread(h, -1); }
+  lastXY = [x, y];
+}
+function endStroke() { if (!stroke) return; if (stroke.length) { undo.push({ idx: Int32Array.from(stroke), old: Uint8Array.from(stroke, (i) => old[i]) }); if (undo.length > 80) undo.shift(); for (const i of stroke) old[i] = -1; dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); } stroke = null; lastXY = null; }
+function doUndo() { const u = undo.pop(); if (!u) return; for (let k = 0; k < u.idx.length; k++) { lab[u.idx[k]] = u.old[k]; setC(u.idx[k]); } cattr.needsUpdate = true; dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); }
+async function save() {
+  let s = ""; for (let i = 0; i < nv; i += 8192) s += String.fromCharCode.apply(null, lab.subarray(i, Math.min(nv, i + 8192)).map((x) => x + 48));
+  try { const r = await fetch("/api/save_paint?piece=" + pc, { method: "POST", body: JSON.stringify({ piece: pc, nv, labels: s }) }); if (!r.ok) throw new Error(r.status); dirty = false; st("저장됨 " + new Date().toLocaleTimeString()); return true; } catch (e) { st("저장 실패: " + e.message + "\n(서버가 꺼져 있을 수 있음)"); return false; }
+}
+const cv = ren.domElement; cv.addEventListener("contextmenu", (e) => e.preventDefault());
+cv.addEventListener("pointerdown", (e) => { if (e.button !== 0 || tool === "rot") return; const h = hitAt(e.clientX, e.clientY); if (!h) return; stroke = []; cv.setPointerCapture(e.pointerId);
+  if (tool === "fill") { const a = h.face.a, b = h.face.b, c = h.face.c, s0 = lab[a] === lab[b] || lab[a] === lab[c] ? lab[a] : lab[b]; if (s0 !== cur) spread(h, s0); endStroke(); } else { lastXY = null; paintTo(e.clientX, e.clientY); } });
+cv.addEventListener("pointermove", (e) => { if (stroke && tool === "brush") paintTo(e.clientX, e.clientY); const h = tool === "rot" ? null : hitAt(e.clientX, e.clientY); ring.visible = !!h && tool === "brush"; if (h && tool === "brush") { ring.position.copy(h.point); ring.scale.setScalar(rad); ring.lookAt(h.point.clone().add(h.face.normal)); } });
+addEventListener("pointerup", endStroke);
+/* ---- 도구 막대 */
+const palEl = $("#pal"); PAL.forEach((c, i) => { const d = document.createElement("span"); d.className = "sw" + (i === cur ? " on" : ""); d.innerHTML = '<i style="background:rgb(' + c.join(",") + ')"></i>' + NAME[i]; d.onclick = () => pick(i); palEl.appendChild(d); });
+function pick(i) { cur = i; [...palEl.children].forEach((d, k) => d.classList.toggle("on", k === i)); ring.material.color.setRGB(PAL[i][0] / 255, PAL[i][1] / 255, PAL[i][2] / 255); if (tool === "rot") setTool("brush"); }
+function setTool(t) { tool = t; $("#tBrush").classList.toggle("on", t === "brush"); $("#tFill").classList.toggle("on", t === "fill"); $("#tRot").classList.toggle("on", t === "rot"); ctl.mouseButtons = { LEFT: t === "rot" ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }; ring.visible = false; cv.style.cursor = t === "rot" ? "grab" : "crosshair"; }
+function setRad(v) { rad = Math.max(0.3, Math.min(8, v)); $("#rad").value = rad; $("#radv").textContent = rad.toFixed(1); }
+$("#tBrush").onclick = () => setTool("brush"); $("#tFill").onclick = () => setTool("fill"); $("#tRot").onclick = () => setTool("rot"); $("#rad").oninput = (e) => setRad(parseFloat(e.target.value)); $("#undo").onclick = doUndo;
+$("#plain").onclick = () => { plain = !plain; $("#plain").classList.toggle("on", plain); recolor(); };
+addEventListener("keydown", (e) => { if (e.ctrlKey && e.code === "KeyZ") { e.preventDefault(); doUndo(); return; } if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (/^(Digit|Numpad)[0-8]$/.test(e.code)) pick(parseInt(e.code.slice(-1))); else if (e.code === "KeyB") setTool("brush"); else if (e.code === "KeyF") setTool("fill"); else if (e.code === "KeyR") setTool("rot"); else if (e.code === "KeyV") $("#plain").click(); else if (e.code === "BracketLeft") setRad(rad / 1.25); else if (e.code === "BracketRight") setRad(rad * 1.25); });
+setTool("brush"); pick(1); addEventListener("beforeunload", (e) => { if (dirty) { save(); e.preventDefault(); } });
+/* ---- 이대로 자르기: 서버가 이 조각만 다시 자름 (5~10분) */
+let pollT = null;
+async function poll() { try { const j = await (await fetch("/api/apply_paint?t=" + Date.now())).json(); if (j.running) { $("#apply").disabled = true; st("조각 " + (j.piece % 100) + " 다시 자르는 중… " + Math.floor(j.sec / 60) + "분 " + (j.sec % 60) + "초 지남 (보통 5~10분)\n칠은 계속 고쳐도 되지만, 고친 것은 다시 [이대로 자르기] 를 눌러야 반영됩니다."); pollT = setTimeout(poll, 4000); } else { $("#apply").disabled = false; if (pollT !== null || j.code !== null) { if (j.code === 0) st("다 잘랐습니다. [벽 만들기] 화면을 새로고침하면 보입니다."); else if (j.code !== null) st("자르다가 오류가 났습니다 (Claude 에게 알려 주세요):\n" + j.tail.slice(-250)); } pollT = null; } } catch (e) {} }
+$("#apply").onclick = async () => { $("#apply").disabled = true; clearTimeout(saveT); if (!(await save())) { $("#apply").disabled = false; return; } try { const r = await fetch("/api/apply_paint?piece=" + pc, { method: "POST", body: "{}" }); const j = await r.json(); if (!r.ok) { st("시작 못 함: " + (j.error || r.status)); $("#apply").disabled = false; } } catch (e) { st("시작 못 함: " + e.message); $("#apply").disabled = false; return; } pollT = setTimeout(poll, 1500); };
+poll(); if ($("#st").textContent === "불러오는 중…") st("준비됨. 지금 색은 자동으로 자른 것이니 틀린 곳만 고쳐 칠하면 됩니다.");
+window.__p = { lab, cam, ctl, hitAt, spread, save, undo, pick: (i) => pick(i), setTool };
+(function loop() { requestAnimationFrame(loop); ctl.update(); sun.position.copy(cam.position); sun.target.position.copy(ctl.target); ren.render(scene, cam); })();
+</script>
+</body>
+</html>

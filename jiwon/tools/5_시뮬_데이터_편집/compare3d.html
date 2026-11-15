@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>홀드 모양 고르기 (2분할)</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #f4f3ef; color: #22211e; font: 14px/1.4 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; overflow: hidden; }
+  #bar button { white-space: nowrap; }
+  #bar { position: absolute; left: 0; right: 0; top: 0; height: 42px; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #fff; border-bottom: 1px solid #d9d6cd; z-index: 2; }
+  #bar b { font-size: 15px; white-space: nowrap; }
+  #bar label { white-space: nowrap; cursor: pointer; }
+  #bar .hint { color: #77736a; font-size: 12px; flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #saved { color: #77736a; font-size: 12px; white-space: nowrap; }
+  button { font: inherit; border: 1px solid #d9d6cd; background: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  button:hover { border-color: #c2410c; }
+  canvas { position: absolute; left: 150px; top: 42px; width: calc(100% - 150px); height: calc(100% - 88px); display: block; }
+  #ev { position: absolute; left: 150px; top: 42px; width: calc(100% - 150px); height: calc(100% - 88px); touch-action: none; }
+  #tabs { position: absolute; left: 0; top: 42px; bottom: 46px; width: 150px; box-sizing: border-box; padding: 8px 6px; background: #fff; border-right: 1px solid #d9d6cd; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; z-index: 2; }   /* 왼쪽 탭: 어느 모델(GLB)에서 고를지 */
+  #tabs .th { color: #77736a; font-size: 12px; padding: 2px 4px 4px; }
+  #tabs button { text-align: left; padding: 6px 8px; line-height: 1.3; }
+  #tabs button small { display: block; color: #77736a; font-size: 11px; }
+  #tabs button.on { background: #22211e; color: #fff; border-color: #22211e; }
+  #tabs button.on small { color: #d9d6cd; }      /* 마우스를 받는 투명한 판 (4번 칸은 그 안의 #ev4 가 조작 도구용으로 따로 받음) */
+  #ev4 { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; }
+  #panel .seg button.on { background: #22211e; color: #fff; border-color: #22211e; }
+  #bigbtn.on { background: #c2410c; color: #fff; border-color: #c2410c; }
+  body.big .tag:not(#tag4), body.big .ln { display: none; }       /* 4번만 크게: 다른 칸의 이름표·구분선을 숨기고 4번이 화면 전체를 씀 */
+  body.big #tag4 { left: 160px !important; top: 52px !important; }
+  body.big #ev4 { left: 0; top: 0; width: 100%; height: 100%; }
+  #chkbtn.on { background: #c2410c; color: #fff; border-color: #c2410c; }
+  #chk { position: absolute; left: 160px; top: 92px; width: 290px; max-height: calc(100% - 150px); overflow-y: auto; background: rgba(255,255,255,.96); border: 1px solid #d9d6cd; border-radius: 8px; padding: 6px; z-index: 3; display: none; font-size: 12px; }   /* 확인할 것 목록 (11/13 사용자: '내가 확인해야 하는 애들로 포커싱해 주는 버튼') */
+  #chk .it { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 5px 7px; border-radius: 6px; }
+  #chk .it b { display: block; font-size: 13px; }
+  #chk .it.on { border-color: #c2410c; background: #fff4ec; }
+  #probbtn.on { background: #2f6fdb; color: #fff; border-color: #2f6fdb; }
+  #prob { position: absolute; left: 160px; top: 92px; width: 300px; max-height: calc(100% - 150px); overflow-y: auto; background: rgba(255,255,255,.97); border: 1px solid #d9d6cd; border-radius: 8px; padding: 8px; z-index: 3; display: none; font-size: 12px; }   /* 문제 묶기 (11/13 사용자: '문제끼리 내가 묶을 수 있게') */
+  #prob .row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid #e6e3da; border-radius: 6px; margin: 3px 0; cursor: pointer; }
+  #prob .row.on { border-color: #2f6fdb; background: #eef4ff; }
+  #prob .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid #999; }
+  #prob .row small { color: #77736a; margin-left: auto; white-space: nowrap; }
+  #prob .seg button.on { background: #22211e; color: #fff; border-color: #22211e; }
+  #prob .seg { display: flex; gap: 4px; margin: 6px 0; }
+  #cnt { flex: 1; text-align: right; white-space: nowrap; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  .tag { position: absolute; background: rgba(255,255,255,.92); border: 1px solid #d9d6cd; border-radius: 6px; padding: 3px 9px; font-weight: 700; pointer-events: none; z-index: 1; }
+  .ln { position: absolute; background: #b5b1a6; z-index: 1; pointer-events: none; }
+  #msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border: 1px solid #d9d6cd; border-radius: 8px; padding: 10px 16px; z-index: 3; }
+  #panel { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border-top: 1px solid #d9d6cd; z-index: 2; white-space: nowrap; overflow-x: auto; box-sizing: border-box; }   /* 고른 홀드의 조작 띠: 어느 칸도 가리지 않게 맨 아래 한 줄 */
+  #panel b { font-size: 15px; }
+  #panel .mute { color: #77736a; font-size: 12px; }
+  #panel .seg { display: flex; gap: 4px; }
+  #panel .sep { width: 1px; height: 22px; background: #d9d6cd; flex: none; }
+  #panel .sw button { width: 20px; height: 20px; padding: 0; border-radius: 50%; flex: none; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js"}}</script>
+</head>
+<body>
+<div id="bar">
+  <b>벽 만들기</b>
+  <label><input type="radio" name="col" value="flat" checked> 홀드 색</label>
+  <label><input type="radio" name="col" value="clay"> 모양만</label>
+  <button id="bigbtn" title="4번 벽만 크게 보기 ↔ 2분할 (숫자 4 키)">4번만 크게</button>
+  <button id="front">정면</button>
+  <label><input type="checkbox" id="wall" checked> 벽</label>
+  <label title="실제 벽 사진을 4번 위에 반투명으로 겹쳐 봄 (켠 채로 홀드를 고르고 옮길 수 있어요)"><input type="checkbox" id="ph"> 사진</label><select id="phsel" title="막대의 사진 조작(켜기·진하기·잠금·자동·정면·옮기기)이 적용될 사진"></select><input type="range" id="phop" min="0.05" max="1" step="0.05" value="0.5" style="width:70px" title="사진 진하기"><button id="phauto" title="사진을 왼쪽 벽 면에 자동으로 맞춘 자리로 (원근 보정한 사진)">사진 자동</button><button id="phfront" title="사진 면(왼쪽 벽)을 정면에서 보기">사진 정면</button><label title="잠금을 풀면 4번 칸에서: 끌기 = 사진 옮기기, 휠 = 크기, Shift+휠 = 돌리기, Alt+휠 = 세로만 늘이기"><input type="checkbox" id="phlock"> 사진 잠금</label>
+  <button id="probbtn" title="문제마다 홀드를 묶어요 — 켜면 4번에서 누르는 홀드가 지금 문제에 들어가고/빠져요">문제 묶기</button><button id="chkbtn" title="Claude 가 확인해 보라고 한 홀드 목록 — 누르면 그 홀드로 화면이 가고 깜빡여요">확인할 것</button><button id="undo" title="Ctrl+Z">되돌리기</button><button id="fill" title="짝이 맞춰진 홀드를 받은 홀드로 한꺼번에 넣어요 (이미 고른 것은 그대로)">자동 채우기</button><button id="resetall" title="벽에 넣은 것과 손 조정을 전부 지워요 (Ctrl+Z 로 되살릴 수 있어요)">전부 비우기</button>
+  <span id="cnt"></span>
+  <span id="saved"></span>
+</div>
+<div id="tabs"></div>
+<div class="tag" style="left: 160px; top: 52px" id="tagA"></div>
+<div class="tag" style="left: calc(150px + (100% - 150px) / 2 + 10px); top: 52px" id="tag4">4. 내가 만드는 벽</div>
+<div class="ln" style="left: calc(150px + (100% - 150px) / 2); top: 42px; bottom: 46px; width: 1px"></div>
+<div id="msg">불러오는 중…</div>
+<div id="panel"></div>
+<canvas id="c"></canvas>
+<div id="chk"></div>
+<div id="prob"></div>
+<div id="ev"><div id="ev4"></div></div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+import { TransformControls } from "three/addons/controls/TransformControls.js";
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+const ev = document.getElementById("ev"), ev4 = document.getElementById("ev4");
+const nc = "?t=" + Date.now(), canvas = document.getElementById("c"), msg = document.getElementById("msg"), panel = document.getElementById("panel"), $ = id => document.getElementById(id);
+const lin = v => Math.pow(Math.min(255, Math.max(0, v)) / 255, 2.2), SRCNAME = { O: "1. 우리 3D", L: "2. 왼쪽 벽", R: "3. 오른쪽 벽", M: "새로 만든 모양", G: "GLB 3번", G2: "GLB 2번", G4: "GLB 4번" }   // M: model_hold.py 로 다시 모델링한 것 (4번에서 홀드를 누르고 아래 띠에서 고름);
+const lights = sc => { sc.background = new THREE.Color(0xe9e7e0); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.0)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-150, 220, 400); sc.add(dl); const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(250, -100, 250); sc.add(d2); return sc; };
+const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+let mode = "flat", big = false, tabCur = "O";                                 // big: 4번(내가 만드는 벽)만 화면 전체에 크게
+
+async function loadMesh(nm, glb) {                             // pos f32 | idx u32 | col u8 | lab u16 (홀드 번호, 받은 3D 는 짝지어진 우리 홀드 번호)
+  const j = await (await fetch("composite/" + nm + ".json" + nc)).json(), buf = await (await fetch("composite/" + nm + ".bin" + nc)).arrayBuffer();
+  let o = 0; const pos = new Float32Array(buf, o, j.n * 3); o += j.n * 12; const idx = new Uint32Array(buf, o, j.m * 3); o += j.m * 12; const col = new Uint8Array(buf, o, j.n * 3); o += j.n * 3 + (j.n * 3) % 2; const lab = new Uint16Array(buf, o, j.n);
+  const sum = new Map(); for (let i = 0; i < j.n; i++) { const k = lab[i]; if (!k) continue; let s = sum.get(k); if (!s) sum.set(k, s = [0, 0, 0, 0]); s[0] += col[3 * i]; s[1] += col[3 * i + 1]; s[2] += col[3 * i + 2]; s[3]++; }
+  const cols = { flat: new Float32Array(j.n * 3), clay: new Float32Array(j.n * 3) };
+  for (let i = 0; i < j.n; i++) { const k = lab[i], s = k ? sum.get(k) : null; for (let c = 0; c < 3; c++) { cols.flat[3 * i + c] = s ? lin(s[c] / s[3] * 1.1 + 12) : lin(glb ? col[3 * i + c] + 24 : 196); cols.clay[3 * i + c] = k ? lin([214, 150, 96][c]) : lin(200); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setAttribute("color", new THREE.BufferAttribute(cols.flat.slice(), 3)); geo.computeVertexNormals(); geo.computeBoundsTree();
+  const mesh = new THREE.Mesh(geo, MAT); mesh.raycast = acceleratedRaycast; const scene = lights(new THREE.Scene()); scene.add(mesh); return { geo, cols, scene, mesh, lab, idx };
+}
+const S = [];                                                   // 칸: 0 우리, 1 왼쪽 벽, 2 오른쪽 벽, 3 최종본
+for (const [i, [nm, glb]] of [["ours", false], ["glbL", true], ["glbR", true]].entries()) { msg.textContent = `불러오는 중… ${i + 1}/4`; try { S.push(await loadMesh(nm, glb)); } catch (e) { console.error(e); S.push(null); } }
+msg.textContent = "불러오는 중… 4/4";
+// ---- 최종본: 짝 있는 홀드 자리를 눌러 편 우리 벽(base) + 홀드마다 후보 모양을 가중치대로 섞은 것
+const BASE = await loadMesh("base", false), CD = await (await fetch("composite/cand.json" + nc)).json();
+const CV = new Float32Array(await (await fetch("composite/cand_v.bin" + nc)).arrayBuffer()), CF = new Uint32Array(await (await fetch("composite/cand_f.bin" + nc)).arrayBuffer()), CC = new Uint8Array(await (await fetch("composite/cand_c.bin" + nc)).arrayBuffer());
+const SI = new Uint32Array(await (await fetch("composite/skirt_i.bin" + nc)).arrayBuffer()), SP = new Float32Array(await (await fetch("composite/skirt_p.bin" + nc)).arrayBuffer()), BFLAT = BASE.geo.attributes.position.array.slice(); let baseDirty = false;   // 홀드 둘레 벽 자락: 꼭짓점 번호, 펴기 전 자리, 편 자리
+for (const h of CD.holds) { h.old = h.id; h.id = "H" + String(h.k).padStart(3, "0"); }   /* 11/13 사용자 '이름 체계 하나로': 모든 홀드 = H + 자리 번호, 예전 이름은 h.old (설명으로만 띠에 보임) */
+const HOLD = new Map(CD.holds.map(h => [h.k, h])), GRP = new Map(); for (const g of CD.groups) for (const k of g.ks) GRP.set(k, g.ks.filter(x => HOLD.has(x)));
+// ---- 왼쪽 탭 (11/12 사용자: 4분할 대신 2분할 — 왼쪽 칸 = 탭에서 고른 모델(받은 3D·GLB 여러 개), 오른쪽 칸 = 4번. 왼쪽 칸에서 누르면 그 모양이 4번에 들어감)
+// O·L·R 은 원래 통째 3D, 나머지(GLB 2·3번, 새로 만든 모양)는 그 출처 후보를 모두 원래 자리(손 조정 없이)에 모아 그린 장면 + 벽
+const TABS = [{ key: "O", name: "1. 우리 3D", s: S[0] }, { key: "L", name: "2. 받은 3D · 왼쪽 벽", s: S[1] }, { key: "R", name: "3. 받은 3D · 오른쪽 벽", s: S[2] }, { key: "G2", name: "GLB 2번", sub: "climbing holds 3d model (2)" }, { key: "G", name: "GLB 3번", sub: "climbing holds 3d model (3)" }, { key: "G4", name: "GLB 4번", sub: "rock climbing holds 3d model (2) · 오른쪽 부분" }, { key: "M", name: "새로 만든 모양", sub: "점 구름으로 다시 만든 것" }];
+function candScene(key) {
+  const hs = CD.holds.filter(h => h.cands[key]); let nv = 0, nf = 0; for (const h of hs) { nv += h.cands[key].nv; nf += h.cands[key].nf; }
+  const pos = new Float32Array(nv * 3), lab = new Uint32Array(nv), idx = new Uint32Array(nf * 3), cols = { flat: new Float32Array(nv * 3), clay: new Float32Array(nv * 3) }; let v = 0, f = 0;
+  for (const h of hs) {
+    const c = h.cands[key];
+    for (let i = 0; i < c.nv; i++, v++) {
+      const j = c.v0 + i, a = CV[3 * j], b = CV[3 * j + 1], hh = CV[3 * j + 2], own = CC[3 * j] || CC[3 * j + 1] || CC[3 * j + 2]; lab[v] = h.k;
+      for (let d = 0; d < 3; d++) { pos[3 * v + d] = h.o[d] + a * h.e1[d] + b * h.e2[d] + hh * h.n[d]; cols.flat[3 * v + d] = lin(own ? CC[3 * j + d] * 1.1 + 12 : h.rgb[d] * 1.1 + 12); cols.clay[3 * v + d] = lin([214, 150, 96][d]); }
+    }
+    const v0 = v - c.nv; for (let i = 0; i < c.nf * 3; i++) idx[f * 3 + i] = CF[c.f0 * 3 + i] + v0; f += c.nf;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setAttribute("color", new THREE.BufferAttribute(cols[mode].slice(), 3)); geo.computeVertexNormals(); geo.computeBoundsTree();
+  const mesh = new THREE.Mesh(geo, MAT); mesh.raycast = acceleratedRaycast; const scene = lights(new THREE.Scene()); scene.add(mesh); scene.add(new THREE.Mesh(BASE.geo, MAT)); return { geo, cols, scene, mesh, lab, idx, n: hs.length };
+}
+const tabOf = key => TABS.find(t => t.key === key), tabScene = t => (t.s === undefined ? (t.s = candScene(t.key)) : t.s);
+let W = {}, XF = {}, COL = {}, MIGD = [], migChanged = false;   // W: 벽에 넣은 것, XF: 손 조정 {p 이동(cm), q 회전, s 크기}, COL: 손으로 바꾼 색 {자리: [r, g, b]}, MIGD: 이미 반영한 '덩어리 쪼갬'
+try { const sv = await (await fetch("/api/load_pairs" + nc)).json(); W = sv.picks || {}; XF = sv.xforms || {}; COL = sv.colors || {}; MIGD = sv.migrated || []; window.__PR = sv.problems4 || null; } catch (e) {}
+const PARTS = new Map(), PRIMOF = new Map();                    /* 덩어리(볼륨) → 거기서 떼어 낸 부분들, 부분 → 덩어리 */
+for (const m of CD.migrate || []) { PARTS.set(m.prim, m); for (const k of m.parts) PRIMOF.set(k, m.prim); }
+function rideXf(prim, k) {                                      /* 덩어리의 손 조정을 부분에 그대로 옮긴 값 (받은 3D 에서의 서로 자리 그대로). 덩어리에 조정이 없으면 null */
+  const hp = HOLD.get(prim), hk = HOLD.get(k), xp = XF[prim]; if (!xp || !hp || !hk) return null;
+  const q = new THREE.Quaternion(...(xp.q || [0, 0, 0, 1])), sc = xp.s || [1, 1, 1], v = new THREE.Vector3(hk.o[0] - hp.o[0], hk.o[1] - hp.o[1], hk.o[2] - hp.o[2]).multiply(new THREE.Vector3(...sc)).applyQuaternion(q), pp = xp.p || [0, 0, 0];
+  return { p: [hp.o[0] + pp[0] + v.x - hk.o[0], hp.o[1] + pp[1] + v.y - hk.o[1], hp.o[2] + pp[2] + v.z - hk.o[2]].map(x => +x.toFixed(3)), q: xp.q || [0, 0, 0, 1], s: sc };
+}
+for (const m of CD.migrate || []) {                             /* 조각을 다시 잘랐으면(칠하기 등, id 에 #): 부분들의 예전 손 조정은 예전 모양에 맞춘 것이라 버리고 덩어리를 따라 원래 자리에 (11/12 사용자: '왜 원래 위치·크기로 안 나오냐') */
+  if (!m.id.includes("#") || MIGD.includes(m.id)) continue; MIGD.push(m.id); migChanged = true; if (m.noreset) continue; if (m.resetPrim) delete XF[m.prim];      /* resetPrim: 덩어리 자체의 손 조정도 틀린 자리를 메우려던 것이라 같이 버림 (11/12 조각 21) */
+  for (const k of m.parts) { const x = rideXf(m.prim, k); if (x) XF[k] = x; else delete XF[k]; }
+}
+try { for (const pt of await (await fetch("xf_patches.json" + nc)).json()) {      /* Claude 가 계산해 둔 자리 맞춤(tripo/xf_patches.json)을 한 번만 적용. 사용자가 그 뒤에 손으로 고치면 그 값이 남음 */
+  if (MIGD.includes("xfp:" + pt.id)) continue; MIGD.push("xfp:" + pt.id); migChanged = true; for (const [k, x] of Object.entries(pt.xf || {})) if (HOLD.get(+k)) XF[k] = x; for (const [k, s] of Object.entries(pt.picks || {})) if (HOLD.get(+k) && HOLD.get(+k).cands[s]) W[k] = s; for (const [k, c] of Object.entries(pt.colors || {})) if (HOLD.get(+k)) COL[k] = c; for (const k of pt.out || []) { delete W[k]; delete XF[k]; }      /* out: 벽에서 뺄 자리 (11/12 오른쪽 벽 새로 구성) */ for (const [k, d] of Object.entries(pt.dp || {})) if (HOLD.get(+k)) { const x = XF[k] || { p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }, p0 = x.p || [0, 0, 0]; XF[k] = { p: [p0[0] + d[0], p0[1] + d[1], p0[2] + d[2]].map(v => +v.toFixed(3)), q: x.q || [0, 0, 0, 1], s: x.s || [1, 1, 1] }; } for (const [k, m] of Object.entries(pt.sim || {})) { const h = HOLD.get(+k); if (!h) continue; const x = XF[k] || { p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }, p0 = x.p || [0, 0, 0], s0 = x.s || [1, 1, 1]; XF[k] = { p: [0, 1, 2].map(d => +(p0[d] + (1 - m.s) * (m.c[d] - h.o[d] - p0[d]) + m.t[d]).toFixed(3)), q: x.q || [0, 0, 0, 1], s: s0.map(v => +(v * m.s).toFixed(4)) }; } } } catch (e) {}      /* dp: 지금 손 조정에 더하는 이동, sim: 점 c 를 중심으로 s 배 한 뒤 t 만큼 이동 */
+for (const m of CD.migrate || []) {                             // 덩어리 조각이 홀드별로 쪼개졌으면: 그 덩어리를 넣어 둔 벽에는 쪼개진 부분들도 같이 넣어 모양이 그대로이게 (부분마다 한 번만. 손 조정도 같은 움직임으로 옮김)
+  const base = m.id.split("#")[0], seen = MIGD.some(x => x.split("#")[0] === base), partRec = MIGD.some(x => x.startsWith(base + "|")), hp = HOLD.get(m.prim), xp = XF[m.prim];
+  for (const k of m.parts) {
+    const pk = base + "|" + k; if (MIGD.includes(pk)) continue; MIGD.push(pk); migChanged = true;
+    if (seen && !partRec && !(m.new || []).includes(k)) continue;               // 전에 이미 이어 넣었던 부분(사용자가 뺐을 수도 있음)은 다시 넣지 않고, 이번에 새로 생긴 부분만
+    if (W[m.prim] !== m.key) continue;
+    const hk = HOLD.get(k); if (!hk || !hk.cands[m.key] || W[k]) continue; W[k] = m.key;
+    if (xp && hp && !XF[k]) { const q = new THREE.Quaternion(...(xp.q || [0, 0, 0, 1])), sc = xp.s || [1, 1, 1], v = new THREE.Vector3(hk.o[0] - hp.o[0], hk.o[1] - hp.o[1], hk.o[2] - hp.o[2]).multiply(new THREE.Vector3(...sc)).applyQuaternion(q), pp = xp.p || [0, 0, 0];
+      XF[k] = { p: [hp.o[0] + pp[0] + v.x - hk.o[0], hp.o[1] + pp[1] + v.y - hk.o[1], hp.o[2] + pp[2] + v.z - hk.o[2]].map(x => +x.toFixed(3)), q: xp.q || [0, 0, 0, 1], s: sc }; }
+    if (COL[m.prim] && !COL[k] && !(HOLD.get(k) && !HOLD.get(k).virtual)) COL[k] = COL[m.prim];      // 새로 떨어진 이름 없는 부분은 원래 덩어리에 지정해 둔 색을 물려받음
+  }
+  if (!seen) { MIGD.push(base); migChanged = true; }
+  if (W[m.prim] === m.key && (!hp || !hp.cands[m.key])) delete W[m.prim];
+}
+
+// W: 벽에 넣은 것 {자리(홀드 번호, 짝 없는 받은 조각은 5000+조각 번호): "O" 우리 3D | "L" 왼쪽 벽 | "R" 오른쪽 벽}. 없으면 그 자리는 빈 벽
+const srcOf = h => { const s = W[h.k]; return s && h.cands[s] ? s : null; };
+const FIN = lights(new THREE.Scene()); FIN.add(BASE.mesh); const PIECE = new Map(); let tc = null, sel = null;
+function build(h) {                                             // 그 자리에 고른 모양을 그림 (안 골랐으면 지움)
+  const car = srcOf(h), c = car ? h.cands[car] : null;
+  if (h.skirt && h.skirt[1]) {                                  // 둘레 벽: 우리 홀드를 넣었으면 우리 3D 그대로(홀드와 이어짐), 받은 홀드나 빈 자리면 편 벽. 짝 없는 받은 조각은 넣었을 때만 그 밑을 폄
+    const P = BASE.geo.attributes.position.array, [i0, cnt] = h.skirt, orig = h.virtual ? car == null : car === "O";
+    for (let i = i0; i < i0 + cnt; i++) { const v = SI[i]; for (let d = 0; d < 3; d++) P[3 * v + d] = orig ? SP[3 * i + d] : BFLAT[3 * v + d]; }
+    baseDirty = true;
+  }
+  let m = PIECE.get(h.k); if (m) { if (tc && tc.object === m) tc.detach(); FIN.remove(m); m.geometry.dispose(); PIECE.delete(h.k); }
+  if (!c) return;
+  const pos = new Float32Array(c.nv * 3), col = new Float32Array(c.nv * 3), e1 = h.e1, e2 = h.e2, n = h.n, rgb = mode === "clay" ? [214, 150, 96] : (COL[h.k] || h.rgb).map(v => v * 1.1 + 12);
+  for (let i = 0; i < c.nv; i++) {
+    const a = CV[3 * (c.v0 + i)], b = CV[3 * (c.v0 + i) + 1], hh = CV[3 * (c.v0 + i) + 2];
+    const own = mode !== "clay" && !COL[h.k] && (CC[3 * (c.v0 + i)] || CC[3 * (c.v0 + i) + 1] || CC[3 * (c.v0 + i) + 2]);   // 덩어리 안의 홀드별 색 (손으로 색을 골랐으면 그 색이 이김 — 11/13 사용자 '색상 변경은 못 하나': GLB 후보는 꼭짓점 색 때문에 색 버튼이 안 먹었음)
+    for (let d = 0; d < 3; d++) { pos[3 * i + d] = a * e1[d] + b * e2[d] + hh * n[d]; col[3 * i + d] = lin(own ? CC[3 * (c.v0 + i) + d] * 1.1 + 12 : rgb[d]); }      // 자리의 바닥 가운데(o)를 원점으로 → 그 점을 축으로 옮기고 돌림
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(CF.slice(c.f0 * 3, (c.f0 + c.nf) * 3), 1)); geo.computeVertexNormals();
+  m = new THREE.Mesh(geo, MAT); m.userData.k = h.k; PIECE.set(h.k, m); FIN.add(m); place(h); if (window.__probRefresh) window.__probRefresh(h.k);
+  if (tc && sel === h.k) tc.attach(m);
+}
+function paint() {                                              // 1·2·3번 칸에서 이미 벽에 넣은 것은 어둡게, 머리줄에 개수
+  const al = CD.alias || {};
+  for (const t of TABS) {
+    const s = t.s; if (!s) continue; const src = t.key, base = s.cols[mode], arr = s.geo.attributes.color.array, lab = s.lab;
+    for (let v = 0; v < lab.length; v++) { let k = lab[v]; if (src === "O" && k) k = al[k] ?? k; const f = k && W[k] === src ? 0.22 : 1; arr[3 * v] = base[3 * v] * f; arr[3 * v + 1] = base[3 * v + 1] * f; arr[3 * v + 2] = base[3 * v + 2] * f; }
+    s.geo.attributes.color.needsUpdate = true;
+  }
+  const c = { O: 0, L: 0, R: 0, M: 0, G: 0, G2: 0, G4: 0 }, nc_ = { O: 0, L: 0, R: 0, M: 0, G: 0, G2: 0, G4: 0 }; for (const h of CD.holds) { const x = srcOf(h); if (x) c[x]++; for (const k in h.cands) nc_[k] = (nc_[k] || 0) + 1; }
+  $("tag4").textContent = `4. 내가 만드는 벽 · 넣은 것 ${Object.values(c).reduce((a, b) => a + b, 0)}개 (우리 ${c.O} · 왼쪽 ${c.L} · 오른쪽 ${c.R}${c.M ? " · 새로 만든 것 " + c.M : ""}${c.G ? " · GLB 3번 " + c.G : ""}${c.G2 ? " · GLB 2번 " + c.G2 : ""}${c.G4 ? " · GLB 4번 " + c.G4 : ""})`;
+  const T = tabOf(tabCur); $("tagA").textContent = T.name + " — 누르면 4번에 들어가요 (넣은 것은 어둡게)";
+  $("tabs").innerHTML = `<div class="th">어디서 고를까</div>` + TABS.map(t => `<button data-t="${t.key}" class="${t.key === tabCur ? "on" : ""}">${t.name}<small>${t.sub ? t.sub + "<br>" : ""}4번에 ${c[t.key] || 0} / 고를 수 있는 자리 ${nc_[t.key] || 0}</small></button>`).join("");
+  for (const b of $("tabs").querySelectorAll("button")) b.onclick = () => setTab(b.dataset.t);
+}
+function place(h) {                                             // 손으로 한 조정을 적용
+  const m = PIECE.get(h.k), x = XF[h.k] || {}, p = x.p || [0, 0, 0], q = x.q || [0, 0, 0, 1], sc = x.s || [1, 1, 1];
+  m.position.set(h.o[0] + p[0], h.o[1] + p[1], h.o[2] + p[2]); m.quaternion.set(q[0], q[1], q[2], q[3]); m.scale.set(sc[0], sc[1], sc[2]);
+}
+for (const h of CD.holds) build(h);
+function setTab(key) { if (!tabOf(key)) key = "O"; tabCur = key; tabScene(tabOf(key)); if (big) setBig(false); paint(); try { localStorage.setItem("wallTab", key); } catch (e) {} }
+try { tabCur = localStorage.getItem("wallTab") || "O"; } catch (e) {} if (!tabOf(tabCur)) tabCur = "O"; tabScene(tabOf(tabCur));
+paint(); msg.remove(); show();
+// ---- 화면
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setScissorTest(true);
+const cam = new THREE.PerspectiveCamera(32, 1, 5, 6000), ctl = new OrbitControls(cam, ev); ctl.enableDamping = true; ctl.screenSpacePanning = true;
+const front = () => { ctl.target.set(0, 15, 0); cam.position.set(0, 15, 1050); cam.up.set(0, 1, 0); ctl.update(); }; front(); $("front").onclick = front;
+window.__v = { cam, ctl, HOLD, PIECE, pick: k => pick(k), snapDown: k => snapDown(k), xf: k => XF[k], look(k, d = 70, dir = [0.4, -0.5, 1]) { const h = HOLD.get(k), l = Math.hypot(...dir); ctl.target.set(h.o[0], h.o[1], h.o[2]); cam.position.set(h.o[0] + dir[0] / l * d, h.o[1] + dir[1] / l * d, h.o[2] + dir[2] / l * d); ctl.update(); return h.id; } };   // 확인용: 홀드 하나를 가까이서 봄
+for (const r of document.querySelectorAll("input[name=col]")) r.onchange = () => { mode = r.value; for (const s of [...TABS.map(t => t.s), BASE]) if (s) { s.geo.attributes.color.array.set(s.cols[mode]); s.geo.attributes.color.needsUpdate = true; } for (const h of CD.holds) build(h); paint(); };
+function frame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+  ctl.update(); cam.aspect = big ? w / h : (w / 2) / h; cam.updateProjectionMatrix();
+  if (baseDirty) { baseDirty = false; BASE.geo.attributes.position.needsUpdate = true; BASE.geo.computeVertexNormals(); }
+  if (big) { renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.render(FIN, cam); }
+  else for (let i = 0; i < 2; i++) { const T = tabOf(tabCur), sc = i ? FIN : (T && T.s && T.s.scene); if (!sc) continue; const x = i * w / 2; renderer.setViewport(x, 0, w / 2, h); renderer.setScissor(x, 0, w / 2, h); renderer.render(sc, cam); }      /* 왼쪽 = 탭에서 고른 모델, 오른쪽 = 4번 */
+  requestAnimationFrame(frame);
+}
+frame();
+// ---- 4번 칸의 조작 도구: 고른 홀드를 축 방향으로 옮기고(화살표), 돌리고(고리), 크기를 바꿈
+const UNDO = [];                                                // 되돌리기 기록: 바꾸기 직전의 [홀드, 가중치, 손 조정] 묶음
+const snap = ks => { UNDO.push(ks.map(k => [k, JSON.stringify(W[k] ?? null), JSON.stringify(XF[k] ?? null), JSON.stringify(COL[k] ?? null)])); if (UNDO.length > 300) UNDO.shift(); };
+const SWATCH = [["빨강", [200, 52, 48]], ["검정", [48, 48, 52]], ["파랑", [62, 104, 188]], ["보라", [140, 90, 190]], ["노랑", [236, 196, 60]], ["주황", [236, 140, 50]], ["초록", [98, 150, 80]], ["하늘", [120, 200, 190]], ["분홍", [236, 140, 170]], ["회색", [128, 128, 132]], ["흰색", [232, 232, 226]]];
+function setCol(k, rgb) { snap([k]); if (rgb) COL[k] = rgb; else delete COL[k]; build(HOLD.get(k)); changed(); }                    // 홀드 색을 손으로 바꿈 (rgb 없으면 원래 색)
+tc = new TransformControls(cam, ev4); tc.setSpace("world"); tc.setSize(0.9); FIN.add(tc); let tcDrag = false, tcUsed = false;
+tc.addEventListener("dragging-changed", e => {
+  ctl.enabled = !e.value; tcDrag = e.value; if (e.value) { tcUsed = true; snap([sel]); return; }
+  const m = PIECE.get(sel), h = HOLD.get(sel); XF[sel] = { p: [m.position.x - h.o[0], m.position.y - h.o[1], m.position.z - h.o[2]].map(v => +v.toFixed(3)), q: m.quaternion.toArray().map(v => +v.toFixed(5)), s: m.scale.toArray().map(v => +v.toFixed(4)) }; changed();
+});
+$("wall").onchange = () => { BASE.mesh.visible = $("wall").checked; };
+function setBig(v) { big = v; document.body.classList.toggle("big", big); $("bigbtn").classList.toggle("on", big); $("bigbtn").textContent = big ? "2분할로" : "4번만 크게"; try { localStorage.setItem("wallBig", big ? "1" : ""); } catch (e) {} }
+$("bigbtn").onclick = () => setBig(!big); try { if (localStorage.getItem("wallBig")) setBig(true); } catch (e) {}
+$("undo").onclick = () => undo();
+// ---- 문제 묶기: PR = { defs: [{id, name, color}], members: {자리: [문제 id…]}, start: {문제 id: [자리]}, top: {문제 id: [자리]} } — pairs.json 의 problems4 로 저장
+let PR = window.__PR, probOn = false, probCur = null, probTool = "m", probDelArm = false;
+const MAT_DIM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, transparent: true, opacity: 0.18, depthWrite: false });
+const MAT_START = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: 0x15a34a, emissiveIntensity: 0.55 });
+const MAT_TOP = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: 0xdc2626, emissiveIntensity: 0.55 });
+async function probInit() {
+  if (PR) return;
+  PR = { defs: [], members: {}, start: {}, top: {} };
+  try {
+    const o = await (await fetch("/api/load" + nc)).json(), hk = id => { const k = parseInt(String(id).replace(/^H/, ""), 10); return HOLD.has(k) ? k : null; };
+    for (const d of o.problem_defs || []) { PR.defs.push({ id: d.problem_id, name: d.name, color: d.display_color || "#888" }); PR.start[d.problem_id] = (d.start_hold_ids || []).map(hk).filter(x => x != null); PR.top[d.problem_id] = (d.top_hold_ids || []).map(hk).filter(x => x != null); }
+    for (const r of o.problems || []) { const k = hk(r.hold_id); if (k != null && (r.problem_ids || []).length) PR.members[k] = [...r.problem_ids]; }
+  } catch (e) {}
+}
+const inProb = (k, id) => (PR.members[k] || []).includes(id);
+function probMatFor(k) { const m = PIECE.get(k); if (!m) return; if (!probOn || !probCur) { m.material = MAT; return; } m.material = (PR.top[probCur] || []).includes(+k) ? MAT_TOP : (PR.start[probCur] || []).includes(+k) ? MAT_START : inProb(k, probCur) ? MAT : MAT_DIM; m.renderOrder = m.material === MAT_DIM ? 1 : 0; }
+window.__probRefresh = k => { if (PR) probMatFor(k); };
+function probAll() { for (const k of PIECE.keys()) probMatFor(k); }
+function probClick(k) {
+  if (!probCur) return flash("먼저 왼쪽 목록에서 문제를 고르세요.");
+  const id = probCur, nm = HOLD.get(k).id;
+  if (probTool === "m") { const a = PR.members[k] || []; if (a.includes(id)) { PR.members[k] = a.filter(x => x !== id); for (const t of ["start", "top"]) PR[t][id] = (PR[t][id] || []).filter(x => x !== +k); flash(nm + " 빼기"); } else { PR.members[k] = [...a, id]; flash(nm + " 넣기"); } }
+  else { const t = probTool === "s" ? "start" : "top", a = PR[t][id] || []; PR[t][id] = a.includes(+k) ? a.filter(x => x !== +k) : [...a, +k]; if (!inProb(k, id)) PR.members[k] = [...(PR.members[k] || []), id]; flash(nm + (a.includes(+k) ? " — " + (t === "start" ? "시작" : "탑") + " 해제" : " → " + (t === "start" ? "시작" : "탑"))); }
+  probMatFor(k); drawProb(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 600);
+}
+function drawProb() {
+  const cnt = id => Object.entries(PR.members).filter(([k, a]) => a.includes(id) && PIECE.has(+k)).length;
+  $("prob").innerHTML = `<div style="color:#77736a">문제를 고르고 4번에서 홀드를 누르세요. 안 묶인 홀드는 흐리게, <span style="color:#15a34a">시작 = 초록 빛</span>, <span style="color:#dc2626">탑 = 빨강 빛</span>.</div>` +
+    `<div class="seg"><button data-t="m" class="${probTool === "m" ? "on" : ""}">넣기·빼기</button><button data-t="s" class="${probTool === "s" ? "on" : ""}">시작 지정</button><button data-t="t" class="${probTool === "t" ? "on" : ""}">탑 지정</button></div>` +
+    PR.defs.map(d => `<div class="row ${d.id === probCur ? "on" : ""}" data-id="${d.id}"><span class="dot" style="background:${d.color}"></span><b>${d.name}</b><small>${cnt(d.id)}개 · 시작 ${(PR.start[d.id] || []).length} · 탑 ${(PR.top[d.id] || []).length}</small></div>`).join("") +
+    `<div style="margin-top:10px;border-top:1px solid #e6e3da;padding-top:8px"><div style="display:flex;gap:4px;align-items:center"><input id="pname" placeholder="문제 이름" style="flex:1;min-width:0;font:inherit;padding:3px 6px;border:1px solid #d9d6cd;border-radius:6px"><input id="pcol" type="color" value="#888888" title="문제 색" style="width:34px;height:26px;padding:0;border:1px solid #d9d6cd;border-radius:6px"></div>` +
+    `<div class="seg"><button data-a="new">+ 새 문제로 만들기</button><button data-a="ren" title="고른 문제의 이름·색을 위 칸 값으로">고른 문제 이름·색 바꾸기</button></div>` +
+    `<div class="seg"><button data-a="del" id="pdel" style="color:#b91c1c">${probDelArm ? "한 번 더 누르면 지워져요" : "고른 문제 지우기"}</button></div></div>`;
+  for (const b of $("prob").querySelectorAll(".seg button[data-t]")) b.onclick = () => { probTool = b.dataset.t; drawProb(); };
+  for (const r of $("prob").querySelectorAll(".row")) r.onclick = () => { probCur = r.dataset.id; probDelArm = false; drawProb(); probAll(); };
+  { const d = PR.defs.find(x => x.id === probCur); if (d) { $("pname").value = d.name; $("pcol").value = /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : "#888888"; } }
+  for (const b of $("prob").querySelectorAll(".seg button[data-a]")) b.onclick = () => {
+    const a = b.dataset.a, nm = $("pname").value.trim(), col = $("pcol").value;      /* 11/13 사용자 '지우기·새 문제가 안 됨': 앱 브라우저가 prompt/confirm 창을 막아서 → 패널 안 입력 칸·두 번 누르기로 */
+    if (a !== "del") probDelArm = false;
+    if (a === "new") { const id = "1102-01-N" + Date.now().toString(36); PR.defs.push({ id, name: nm && !PR.defs.some(x => x.name === nm) ? nm : "새 문제 " + (PR.defs.length + 1), color: col }); probCur = id; flash("새 문제를 만들었어요 — 4번에서 홀드를 눌러 넣으세요"); }
+    else if (!probCur) return flash("먼저 문제를 고르세요.");
+    else if (a === "ren") { const d = PR.defs.find(x => x.id === probCur); if (nm) d.name = nm; d.color = col; flash("이름·색을 바꿨어요"); }
+    else if (a === "del") { if (!probDelArm) { probDelArm = true; drawProb(); return; } probDelArm = false; const d = PR.defs.find(x => x.id === probCur); PR.defs = PR.defs.filter(x => x.id !== probCur); for (const k in PR.members) PR.members[k] = PR.members[k].filter(x => x !== probCur); delete PR.start[probCur]; delete PR.top[probCur]; probCur = PR.defs.length ? PR.defs[0].id : null; flash((d ? d.name : "") + " 문제를 지웠어요 (홀드는 그대로)"); }
+    drawProb(); probAll(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 600);
+  };
+}
+$("probbtn").onclick = async () => { await probInit(); probOn = !probOn; $("prob").style.display = probOn ? "block" : "none"; $("probbtn").classList.toggle("on", probOn); if (probOn) { $("chk").style.display = "none"; $("chkbtn").classList.remove("on"); if (!probCur && PR.defs.length) probCur = PR.defs[0].id; drawProb(); pick(null); } probAll(); };
+let CHK = []; fetch("check/focus_list.json" + nc).then(r => r.ok ? r.json() : []).then(j => { CHK = j; $("chkbtn").textContent = `확인할 것 (${CHK.length})`; drawChk(); }).catch(() => {});
+function drawChk() {
+  $("chk").innerHTML = `<div style="padding:2px 4px 6px;color:#77736a">누르면 그 홀드로 가서 깜빡여요 (아래 띠에서 바로 고칠 수 있어요)</div>` + CHK.map((c, i) => `<button class="it" data-i="${i}"><b>${i + 1}. ${HOLD.get(c.k) ? HOLD.get(c.k).id : c.k}</b>${c.what}</button>`).join("");
+  for (const b of $("chk").querySelectorAll(".it")) b.onclick = () => { for (const x of $("chk").querySelectorAll(".it")) x.classList.remove("on"); b.classList.add("on"); focusHold(CHK[+b.dataset.i].k); };
+}
+$("chkbtn").onclick = () => { const on = $("chk").style.display !== "block"; $("chk").style.display = on ? "block" : "none"; $("chkbtn").classList.toggle("on", on); };
+function focusHold(k) {                                         // 그 홀드로 화면을 옮기고 깜빡임 (4번에 없으면 받은 자리로)
+  const m = PIECE.get(k), h = HOLD.get(k); let c, r = 12;
+  if (m) { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); c = bb.getCenter(new THREE.Vector3()); r = Math.max(10, bb.getSize(new THREE.Vector3()).length() / 2); }
+  else if (h) { c = new THREE.Vector3(...h.o); flash(h.id + " 은(는) 4번에 없어요 — 자리만 보여 줘요"); } else return;
+  const d = new THREE.Vector3(0.12, -0.2, 1).normalize(); cam.up.set(0, 1, 0); ctl.target.copy(c); cam.position.copy(c).addScaledVector(d, Math.max(70, r * 5)); ctl.update();
+  if (m) { pick(k); let n = 0; const t = setInterval(() => { m.visible = !m.visible; if (++n >= 8) { clearInterval(t); m.visible = true; } }, 200); }
+} $("resetall").onclick = () => resetAll(); $("fill").onclick = () => fillAuto();
+// ---- 사진 겹쳐 보기 (11/12 사용자: 실제 벽 사진을 4번 위에 반투명으로 켜고 끄며, 옮기기·크기 조정·잠금, 켠 채로 뒤의 홀드 조정. 사진 여러 장 — 고른 사진에 막대 조작이 적용되고, 켠 사진은 같이 보임)
+// 사진은 한 면(fr: 가운데 o, 가로 e1, 세로 e2, 바깥 n — 없으면 벽 정면 z = 0) 위에 놓인 판으로 4번 장면에만 그리고, 깊이 검사를 안 해서 늘 홀드 위에 보임.
+// 누르기(raycast)는 사진을 지나쳐 홀드에 닿음. 자리는 사진마다 이 브라우저에 저장. '사진 자동' = photo_fit_left.py / photo_fit_plane.py 가 사진을 벽 면으로 편(원근 보정) 그림과 자리.
+const PHOTOS = [{ key: "0066", name: "사진 1 (왼쪽 벽)", img: "overlay/IMG_0066.jpg", fit: "overlay/IMG_0066_left.json" }, { key: "7208", name: "사진 2 (오른쪽 벽)", img: "overlay/IMG_7208.jpg", fit: "overlay/IMG_7208_right.json" }];
+const phTL = new THREE.TextureLoader(), PHS = {}; let phCur = "0066"; try { phCur = localStorage.getItem("wallPhotoSel") || "0066"; } catch (e) {}
+for (const d of PHOTOS) {
+  const st = { on: false, op: 0.5, lock: true, x: 0, y: 15, w: 330, sy: 1, rot: 0, img: d.img, fr: null }; try { Object.assign(st, JSON.parse(localStorage.getItem("wallPhoto:" + d.key) || (d.key === "0066" ? localStorage.getItem("wallPhoto") : null) || "{}")); } catch (e) {}
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); mesh.renderOrder = 999; mesh.raycast = () => {}; FIN.add(mesh);
+  PHS[d.key] = { d, st, mesh, asp: 4 / 3, img: null, fit: null };
+  fetch(d.fit, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { PHS[d.key].fit = j; if (j && !st.fitted) { Object.assign(st, j, { fitted: 1 }); phPlace(d.key); } }).catch(() => {});
+}
+if (!PHS[phCur]) phCur = "0066";
+const phSel = $("phsel"); for (const d of PHOTOS) { const o = document.createElement("option"); o.value = d.key; o.textContent = d.name; phSel.appendChild(o); } phSel.value = phCur;
+const phV = a => new THREE.Vector3(...a), phFr = k => { const st = PHS[k].st; return st.fr ? { o: phV(st.fr.o), e1: phV(st.fr.e1), e2: phV(st.fr.e2), n: phV(st.fr.n) } : { o: new THREE.Vector3(0, 0, 0), e1: new THREE.Vector3(1, 0, 0), e2: new THREE.Vector3(0, 1, 0), n: new THREE.Vector3(0, 0, 1) }; };
+function phPlace(k = phCur) {
+  const E = PHS[k], st = E.st, m = E.mesh;
+  if (E.img !== st.img) { E.img = st.img; const t = phTL.load(st.img, t => { E.asp = t.image.height / t.image.width; phPlace(k); }); t.colorSpace = THREE.SRGBColorSpace; m.material.map = t; m.material.needsUpdate = true; }
+  const F = phFr(k); m.position.copy(F.o).addScaledVector(F.e1, st.x).addScaledVector(F.e2, st.y);
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.e1, F.e2, F.n)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), st.rot));
+  m.scale.set(st.w, st.w * E.asp * st.sy, 1); m.material.opacity = st.op; m.visible = st.on;
+  if (k === phCur) { $("ph").checked = st.on; $("phop").value = st.op; $("phlock").checked = st.lock; }
+  try { localStorage.setItem("wallPhoto:" + k, JSON.stringify(st)); localStorage.setItem("wallPhotoSel", phCur); } catch (e) {}
+}
+const PH = new Proxy({}, { get: (_, p) => PHS[phCur].st[p], set: (_, p, v) => { PHS[phCur].st[p] = v; return true; } });      // 막대 조작은 고른 사진에
+for (const k in PHS) phPlace(k);
+phSel.onchange = () => { phCur = phSel.value; phPlace(); flash(PHS[phCur].d.name + " 을(를) 고름 — 켜기·진하기·잠금·자동·정면이 이 사진에 적용돼요"); };
+const phAuto = () => { const f = PHS[phCur].fit; if (!f) return flash("자동 맞춤 자료가 없어요."); Object.assign(PHS[phCur].st, f, { fitted: 1 }); phPlace(); };
+const phHelp = "사진 잠금 풀림: 4번 칸에서 끌기 = 옮기기, 휠 = 크기, Shift+휠 = 돌리기, Alt+휠 = 세로만";
+$("ph").onchange = () => { PH.on = $("ph").checked; phPlace(); flash(PH.on && !PH.lock ? phHelp : ""); };
+$("phop").oninput = () => { PH.op = +$("phop").value; phPlace(); }; $("phlock").onchange = () => { PH.lock = $("phlock").checked; phPlace(); flash(PH.lock ? "사진 잠금: 이제 4번 칸은 홀드 조정용" : phHelp); };
+$("phauto").onclick = () => { phAuto(); flash("사진을 벽 면에 자동으로 맞춘 자리로 되돌렸어요."); };
+$("phfront").onclick = () => { const F = phFr(phCur), c = F.o.clone().addScaledVector(F.e1, PH.x).addScaledVector(F.e2, PH.y); ctl.target.copy(c); cam.position.copy(c).addScaledVector(F.n, 1050); cam.up.copy(F.e2); ctl.update(); };
+const phEdit = e => PH.on && !PH.lock && ev.contains(e.target);
+const phRay = new THREE.Raycaster();
+function phHit(e) {                                              // 마우스 자리 → 고른 사진 면 위 좌표 (가로 e1, 세로 e2; 4번 칸 밖이면 null)
+  const r = ev.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let nd;
+  if (big) nd = new THREE.Vector2(px / r.width * 2 - 1, -(py / r.height * 2 - 1)); else if (px < r.width / 2) return null; else nd = new THREE.Vector2((px - r.width / 2) / (r.width / 2) * 2 - 1, -(py / r.height * 2 - 1));
+  const F = phFr(phCur); phRay.setFromCamera(nd, cam); const p = new THREE.Vector3(); if (!phRay.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(F.n, F.o), p)) return null; p.sub(F.o); return { x: p.dot(F.e1), y: p.dot(F.e2) };
+}
+let phDrag = null;                                               // 잠금을 풀었을 때만 4번 칸의 왼쪽 끌기·휠을 사진이 가져감 (오른쪽 끌기 = 화면 이동은 그대로)
+document.addEventListener("pointerdown", e => { if (!phEdit(e) || e.button !== 0) return; const p = phHit(e); if (!p) return; e.stopPropagation(); e.preventDefault(); phDrag = { p, x: PH.x, y: PH.y }; }, true);
+document.addEventListener("pointermove", e => { if (!phDrag) return; const p = phHit(e); e.stopPropagation(); if (!p) return; PH.x = phDrag.x + p.x - phDrag.p.x; PH.y = phDrag.y + p.y - phDrag.p.y; phPlace(); }, true);
+document.addEventListener("pointerup", e => { if (!phDrag) return; phDrag = null; e.stopPropagation(); }, true);
+document.addEventListener("wheel", e => {
+  if (!phEdit(e)) return; const p = phHit(e); if (!p) return; e.stopPropagation(); e.preventDefault(); const d = e.deltaY || e.deltaX, k = Math.exp(-d * 0.0007);
+  if (e.shiftKey) PH.rot += (d > 0 ? -1 : 1) * Math.PI / 360;                         // 0.5° 씩
+  else if (e.altKey) PH.sy *= k;                                                     // 세로만
+  else { PH.x = p.x + (PH.x - p.x) * k; PH.y = p.y + (PH.y - p.y) * k; PH.w *= k; }  // 마우스 자리를 중심으로 크기
+  phPlace();
+}, { capture: true, passive: false });
+window.__phs = PHS;
+window.__ph = PH;
+function setMode(md) { tc.setMode(md); show(); }
+function pick(k) { sel = k; if (k != null && PIECE.has(k)) tc.attach(PIECE.get(k)); else tc.detach(); show(); }
+// ---- 고르기: 1·2·3번 칸에서 누르면 그 출처에 가중치 +1, 4번 칸에서 누르면 그 홀드를 골라 가중치를 보고 손으로 조정
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true; let down = null, saveT = null;
+ev.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; tcUsed = false; });
+ev.addEventListener("pointerup", e => {
+  if (!down || tcUsed || Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 4 || e.button !== 0) { down = null; return; } down = null;
+  const r = ev.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, col = px < r.width / 2 ? 0 : 1, pane = big ? 1 : col;
+  if (big) ray.setFromCamera(new THREE.Vector2((px / r.width) * 2 - 1, -((py / r.height) * 2 - 1)), cam);
+  else ray.setFromCamera(new THREE.Vector2(((px - col * r.width / 2) / (r.width / 2)) * 2 - 1, -((py / r.height) * 2 - 1)), cam);
+  if (pane === 0) {
+    const T = tabOf(tabCur), s = T && T.s; if (!s) return; const src = T.key; const hit = ray.intersectObject(s.mesh, false)[0]; if (!hit) return; let k = s.lab[s.idx[3 * hit.faceIndex + 2]]; if (src === "O" && k) k = (CD.alias || {})[k] ?? k;
+    if (!k || !HOLD.has(k)) return flash(k || src === "O" ? "" : "이 조각은 우리 벽 위에 놓을 자리를 못 찾았어요.");
+    const h = HOLD.get(k); if (!h.cands[src]) return flash("이 자리에는 " + SRCNAME[src] + " 모양이 없어요.");
+    if (W[k] !== src) { snap([k]); W[k] = src; build(h); } pick(k); changed();
+  } else { const hit = ray.intersectObjects([...PIECE.values()], false)[0]; if (probOn) { if (hit) probClick(hit.object.userData.k); return; } pick(hit ? hit.object.userData.k : null); }
+});
+function flash(t) { if (!t) return; $("saved").textContent = t; }
+function only(k, src) { if (W[k] === src) return; snap([k]); W[k] = src; build(HOLD.get(k)); changed(); }
+function takeOut(k) { if (!W[k]) return; snap([k]); delete W[k]; build(HOLD.get(k)); pick(null); changed(); }                     // 벽에서 뺌
+function fillAuto() {                                           // 짝이 맞춰진 홀드를 받은 홀드로 한꺼번에 넣음 (이미 고른 자리는 그대로)
+  const ks = CD.holds.filter(h => h.auto && h.cands[h.auto] && !W[h.k]).map(h => h.k); if (!ks.length) return flash("더 채울 것이 없어요.");
+  snap(ks); for (const k of ks) { W[k] = HOLD.get(k).auto; build(HOLD.get(k)); } changed();
+}
+function snapDown(k) {                                           // 바닥 붙이기: 홀드의 가장 낮은 부분이 벽(볼륨 위에 얹힌 홀드면 그 볼륨)에 딱 닿도록 화면 깊이 방향으로만 옮김
+  const m = PIECE.get(k), h = HOLD.get(k); if (!m) return; m.updateMatrixWorld(true);
+  let tgt = BASE.mesh, on = "벽"; const par = h.base ? PIECE.get(h.base) : null;
+  if (par) { if (!par.geometry.boundsTree) { par.geometry.computeBoundsTree(); par.raycast = acceleratedRaycast; } par.updateMatrixWorld(true); tgt = par; on = HOLD.get(h.base).id; }
+  const pos = m.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 2500)), v = new THREE.Vector3(), rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, 0, -1), ds = []; rc.firstHitOnly = true;
+  for (let i = 0; i < pos.count; i += step) {
+    v.fromBufferAttribute(pos, i); if (v.x * h.n[0] + v.y * h.n[1] + v.z * h.n[2] < -1.0) continue;      // 밑동을 막느라 내려 둔 테두리는 뺌
+    v.applyMatrix4(m.matrixWorld); rc.set(new THREE.Vector3(v.x, v.y, v.z + 400), dn); const hit = rc.intersectObject(tgt, false)[0]; if (hit) ds.push(v.z - hit.point.z);
+  }
+  if (ds.length < 20) return flash("밑에 닿을 벽을 못 찾았어요.");
+  ds.sort((a, b) => a - b); const bottom = ds[Math.floor(ds.length * 0.02)]; snap([k]);
+  const x = XF[k] || { p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }; XF[k] = { p: [x.p[0], x.p[1], +(x.p[2] - bottom).toFixed(3)], q: x.q, s: x.s }; place(h); changed(); flash(`${h.id}: ${on}에 붙였어요 (${bottom > 0 ? "내림" : "올림"} ${Math.abs(bottom).toFixed(1)}cm)`);
+}
+function ride(prim, ks) { snap(ks); for (const k of ks) { if (!W[k]) continue; const x = rideXf(prim, k); if (x) XF[k] = x; else delete XF[k]; if (PIECE.has(k)) place(HOLD.get(k)); } changed(); }      /* 부분들을 덩어리(볼륨) 위 원래 자리로: 덩어리를 옮겼으면 같이 따라감 */
+function resetX(k) { snap([k]); delete XF[k]; if (PIECE.has(k)) place(HOLD.get(k)); changed(); }
+function undo() {                                               // 직전에 바꾼 것(가중치든 손 조정이든)을 되돌림
+  const u = UNDO.pop(); if (!u) return flash("되돌릴 것이 없어요.");
+  for (const [k, w, x, c] of u) { if (w === "null") delete W[k]; else W[k] = JSON.parse(w); if (x === "null") delete XF[k]; else XF[k] = JSON.parse(x); if (c === "null" || c == null) delete COL[k]; else COL[k] = JSON.parse(c); build(HOLD.get(k)); }
+  pick(u.length === 1 ? u[0][0] : sel); changed();
+}
+function resetAll() {                                           // 벽에 넣은 것·손 조정을 전부 지움 (Ctrl+Z 로 되살릴 수 있음)
+  const ks = [...new Set([...Object.keys(W), ...Object.keys(XF)].map(Number))].filter(k => HOLD.has(k)); if (!ks.length) return flash("이미 빈 벽이에요.");
+  snap(ks); W = {}; XF = {}; for (const k of ks) build(HOLD.get(k)); pick(null); changed();
+}
+function show() {                                               // 맨 아래 띠: 고른 자리의 모양 고르기·빼기·손 조정
+  if (sel == null || !HOLD.has(sel)) { panel.innerHTML = `<span class="mute">왼쪽 탭에서 모델을 고르고, 왼쪽 칸에서 홀드를 누르면 4번 벽에 들어가요 (넣은 것은 어둡게). 4번에서 누르면 옮기기·돌리기·빼기.</span>`; return; }
+  const h = HOLD.get(sel), x = XF[sel], cur = srcOf(h), order = ["O", "L", "R", "G2", "G", "G4", "M"].filter(k => h.cands[k]);
+  panel.innerHTML = `<b>${h.id}${h.old && h.old !== h.id ? " · " + h.old : ""}${h.src ? " · " + h.src : ""}</b><span class="mute">${cur ? "" : "(벽에 없음)"}</span>` +
+    `<span class="seg">` + order.map(k => `<button data-a="o" data-s="${k}" class="${cur === k ? "on" : ""}">${SRCNAME[k]}</button>`).join("") + `<button data-a="d" title="Delete">빼기</button></span><span class="sep"></span>` +
+    `<span class="mute">색</span><span class="seg sw">` + SWATCH.map(([nm, c], i) => `<button data-a="c" data-s="${i}" title="${nm}" style="background: rgb(${c.join(",")})"></button>`).join("") + `<button data-a="c" data-s="-1" title="원래 색으로" style="width: auto; padding: 0 6px; border-radius: 6px">원래</button></span><span class="sep"></span>` +
+    `<span class="seg"><button data-a="mt" class="${tc.mode === "translate" ? "on" : ""}">이동 (W)</button><button data-a="mr" class="${tc.mode === "rotate" ? "on" : ""}">회전 (E)</button><button data-a="ms" class="${tc.mode === "scale" ? "on" : ""}">크기 (R)</button></span>` +
+    `<button data-a="sn" title="홀드의 가장 낮은 부분이 벽(또는 밑의 볼륨)에 닿도록 깊이만 맞춰요">바닥 붙이기</button><button data-a="rx">조정 처음대로</button>${PARTS.has(sel) ? `<button data-a="fp" title="이 볼륨에서 떼어 낸 홀드들을 받은 3D 에서 붙어 있던 자리·크기 그대로 (볼륨을 옮겼으면 같이 따라옴)">붙은 홀드 원래 자리로</button>` : PRIMOF.has(sel) ? `<button data-a="fk" title="이 홀드를 받은 3D 에서 볼륨에 붙어 있던 자리·크기 그대로 (볼륨을 옮겼으면 따라감)">볼륨 위 원래 자리로</button>` : ""}${x ? `<span class="mute">이동 ${x.p.map(v => v.toFixed(1)).join(", ")}cm</span>` : ""}<span class="sep"></span><button data-a="x">닫기 (Esc)</button>`;
+  for (const b of panel.querySelectorAll("button")) b.onclick = () => { const a = b.dataset.a, s = b.dataset.s; if (a === "x") return pick(null); if (a === "d") return takeOut(sel); if (a === "sn") return snapDown(sel); if (a === "rx") return resetX(sel); if (a === "fp") return ride(sel, PARTS.get(sel).parts); if (a === "fk") return ride(PRIMOF.get(sel), [sel]); if (a[0] === "m" && a.length === 2) return setMode({ t: "translate", r: "rotate", s: "scale" }[a[1]]); if (a === "c") return setCol(sel, +s >= 0 ? SWATCH[+s][1] : null); if (a === "o") return only(sel, s); };
+}
+function changed() { show(); paint(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 600); }
+async function save() {                                         // 짝 파일(pairs.json)에 weights 로 같이 저장 (짝 맞추기 화면이 저장한 내용은 그대로 둠)
+  try { const cur = await (await fetch("/api/load_pairs?t=" + Date.now())).json(); cur.picks = W; cur.xforms = XF; cur.colors = COL; cur.migrated = MIGD; if (PR) cur.problems4 = PR; const r = await fetch("/api/save_pairs", { method: "POST", body: JSON.stringify(cur) }); if (!r.ok) throw 0; $("saved").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR"); }
+  catch (e) { $("saved").textContent = "저장 못 함 → 10초 뒤 다시"; saveT = setTimeout(save, 10000); }
+}
+window.addEventListener("keydown", e => {                       // e.code 로 봄: 한글 입력 상태에서는 e.key 가 "ㅋ" 등으로 와서 Ctrl+Z·W·E·R 을 못 알아봤음
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "Digit4" || e.code === "Numpad4") return setBig(!big);
+  if (e.code === "Escape") pick(null); else if ((e.code === "Delete" || e.code === "Backspace") && sel != null) takeOut(sel); else if (e.code === "KeyW") setMode("translate"); else if (e.code === "KeyE") setMode("rotate"); else if (e.code === "KeyR") setMode("scale");
+});
+if (migChanged) changed();                                      // 쪼갬을 반영했으면 저장
+</script>
+</body>
+</html>

@@ -1,0 +1,853 @@
+[
+ {
+  "hold": "H015",
+  "pieces": [
+   21
+  ],
+  "faces": 7769,
+  "group": null,
+  "trimmed": 14,
+  "how": "크기만",
+  "iou": 0.78,
+  "height_ours": 5.2,
+  "height_glb": 13.5,
+  "area_ratio": 0.46
+ },
+ {
+  "hold": "H088",
+  "pieces": [
+   25
+  ],
+  "faces": 9138,
+  "group": null,
+  "trimmed": 3,
+  "how": "크기만",
+  "iou": 0.83,
+  "height_ours": 6.7,
+  "height_glb": 16.1,
+  "area_ratio": 0.7
+ },
+ {
+  "hold": "H056",
+  "pieces": [
+   45
+  ],
+  "faces": 10116,
+  "group": null,
+  "trimmed": 286,
+  "how": "방향 +32°·늘림 0.82/0.92",
+  "iou": 0.77,
+  "height_ours": 9.1,
+  "height_glb": 18.8,
+  "area_ratio": 0.73
+ },
+ {
+  "hold": "H1001",
+  "pieces": [
+   3
+  ],
+  "faces": 3720,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 -6°·늘림 0.68/0.71",
+  "iou": 0.88,
+  "height_ours": 3.6,
+  "height_glb": 13.8,
+  "area_ratio": 0.49
+ },
+ {
+  "hold": "H055",
+  "pieces": [
+   11
+  ],
+  "faces": 5939,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 +0°·늘림 0.80/0.62",
+  "iou": 0.82,
+  "height_ours": 7.0,
+  "height_glb": 18.2,
+  "area_ratio": 0.48
+ },
+ {
+  "hold": "H018",
+  "pieces": [
+   40
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H120",
+  "pieces": [
+   10
+  ],
+  "faces": 5420,
+  "group": null,
+  "trimmed": 125,
+  "how": "방향 +15°·늘림 0.88/0.86",
+  "iou": 0.76,
+  "height_ours": 4.6,
+  "height_glb": 10.6,
+  "area_ratio": 0.86
+ },
+ {
+  "hold": "H051",
+  "pieces": [
+   66
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H032",
+  "pieces": [
+   69
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H041",
+  "pieces": [
+   69
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H061",
+  "pieces": [
+   67
+  ],
+  "faces": 43273,
+  "group": null,
+  "trimmed": 203,
+  "how": "방향 +3°·늘림 0.88/0.95",
+  "iou": 0.88,
+  "height_ours": 12.1,
+  "height_glb": 25.5,
+  "area_ratio": 0.78
+ },
+ {
+  "hold": "H130",
+  "pieces": [
+   57
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H137",
+  "pieces": [
+   47
+  ],
+  "faces": 15317,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 +17°·늘림 0.98/0.86",
+  "iou": 0.93,
+  "height_ours": 9.9,
+  "height_glb": 21.7,
+  "area_ratio": 0.84
+ },
+ {
+  "hold": "H131",
+  "pieces": [
+   16
+  ],
+  "faces": 6167,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 +20°·늘림 0.60/0.98",
+  "iou": 0.85,
+  "height_ours": 6.3,
+  "height_glb": 16.0,
+  "area_ratio": 0.57
+ },
+ {
+  "hold": "H108",
+  "pieces": [
+   48
+  ],
+  "faces": 14009,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 -2°·늘림 0.85/0.75",
+  "iou": 0.93,
+  "height_ours": 8.6,
+  "height_glb": 18.8,
+  "area_ratio": 0.63
+ },
+ {
+  "hold": "H097",
+  "pieces": [
+   24
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H110",
+  "pieces": [
+   8
+  ],
+  "faces": 4903,
+  "group": null,
+  "trimmed": 0,
+  "how": "크기만",
+  "iou": 0.8,
+  "height_ours": 5.8,
+  "height_glb": 12.2,
+  "area_ratio": 0.4
+ },
+ {
+  "hold": "H059",
+  "pieces": [
+   54
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H050",
+  "pieces": [
+   38
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H048",
+  "pieces": [
+   52
+  ],
+  "faces": 15807,
+  "group": null,
+  "trimmed": 256,
+  "how": "방향 -18°·늘림 0.69/0.82",
+  "iou": 0.82,
+  "height_ours": 8.7,
+  "height_glb": 20.0,
+  "area_ratio": 0.53
+ },
+ {
+  "hold": "H029",
+  "pieces": [
+   33
+  ],
+  "faces": 11755,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 +0°·늘림 0.71/0.68",
+  "iou": 0.87,
+  "height_ours": 7.4,
+  "height_glb": 15.7,
+  "area_ratio": 0.49
+ },
+ {
+  "hold": "H031",
+  "pieces": [
+   36
+  ],
+  "faces": 9342,
+  "group": null,
+  "trimmed": 3401,
+  "how": "크기만",
+  "iou": 0.53,
+  "height_ours": 10.2,
+  "height_glb": 19.0,
+  "area_ratio": 0.7
+ },
+ {
+  "hold": "H042",
+  "pieces": [
+   32
+  ],
+  "faces": 11475,
+  "group": null,
+  "trimmed": 308,
+  "how": "크기만",
+  "iou": 0.81,
+  "height_ours": 8.4,
+  "height_glb": 13.9,
+  "area_ratio": 0.8
+ },
+ {
+  "hold": "H053",
+  "pieces": [
+   26
+  ],
+  "faces": 9599,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 -10°·늘림 0.83/0.94",
+  "iou": 0.92,
+  "height_ours": 8.7,
+  "height_glb": 21.0,
+  "area_ratio": 0.78
+ },
+ {
+  "hold": "H1003",
+  "pieces": [
+   6
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H008",
+  "pieces": [
+   59
+  ],
+  "faces": 13854,
+  "group": null,
+  "trimmed": 4802,
+  "how": "방향 +3°·늘림 0.66/0.77",
+  "iou": 0.39,
+  "height_ours": 6.1,
+  "height_glb": 15.5,
+  "area_ratio": 0.28
+ },
+ {
+  "hold": "H034",
+  "pieces": [
+   39
+  ],
+  "faces": 16159,
+  "group": null,
+  "trimmed": 972,
+  "how": "방향 -4°·늘림 0.83/0.75",
+  "iou": 0.74,
+  "height_ours": 16.1,
+  "height_glb": 25.8,
+  "area_ratio": 0.5
+ },
+ {
+  "hold": "H020",
+  "pieces": [
+   15
+  ],
+  "faces": 5917,
+  "group": null,
+  "trimmed": 202,
+  "how": "크기만",
+  "iou": 0.75,
+  "height_ours": 5.1,
+  "height_glb": 16.0,
+  "area_ratio": 0.57
+ },
+ {
+  "hold": "H046",
+  "pieces": [
+   51
+  ],
+  "faces": 15341,
+  "group": null,
+  "trimmed": 1979,
+  "how": "크기만",
+  "iou": 0.77,
+  "height_ours": 10.2,
+  "height_glb": 21.4,
+  "area_ratio": 0.5
+ },
+ {
+  "hold": "H043",
+  "pieces": [
+   14
+  ],
+  "faces": 6054,
+  "group": null,
+  "trimmed": 0,
+  "how": "크기만",
+  "iou": 0.83,
+  "height_ours": 5.4,
+  "height_glb": 14.8,
+  "area_ratio": 0.52
+ },
+ {
+  "hold": "H133",
+  "pieces": [
+   58
+  ],
+  "faces": 28743,
+  "group": null,
+  "trimmed": 55,
+  "how": "방향 +6°·늘림 0.68/0.51",
+  "iou": 0.82,
+  "height_ours": 9.8,
+  "height_glb": 24.9,
+  "area_ratio": 0.35
+ },
+ {
+  "hold": "H094",
+  "pieces": [
+   62
+  ],
+  "faces": 19330,
+  "group": null,
+  "trimmed": 13677,
+  "how": "방향 +2°·늘림 1.02/0.68",
+  "iou": 0.51,
+  "height_ours": 7.9,
+  "height_glb": 23.6,
+  "area_ratio": 0.4
+ },
+ {
+  "hold": "H079",
+  "pieces": [
+   17
+  ],
+  "faces": 6173,
+  "group": null,
+  "trimmed": 0,
+  "how": "방향 -20°·늘림 0.63/0.69",
+  "iou": 0.8,
+  "height_ours": 6.3,
+  "height_glb": 13.3,
+  "area_ratio": 0.42
+ },
+ {
+  "hold": "H069",
+  "pieces": [
+   56
+  ],
+  "faces": 18481,
+  "group": null,
+  "trimmed": 4304,
+  "how": "크기만",
+  "iou": 0.61,
+  "height_ours": 6.7,
+  "height_glb": 13.9,
+  "area_ratio": 0.35
+ },
+ {
+  "hold": "H1004",
+  "pieces": [
+   7
+  ],
+  "faces": 3239,
+  "group": {
+   "trimmed": 739,
+   "how": "크기만",
+   "iou": 0.36,
+   "height_ours": 2.8,
+   "height_glb": 9.7,
+   "area_ratio": 0.3
+  },
+  "trimmed": 303,
+  "how": "방향 -38°·늘림 1.52/0.66",
+  "iou": 0.57,
+  "height_ours": 2.8,
+  "height_glb": 2.9,
+  "area_ratio": 0.86
+ },
+ {
+  "hold": "H1005",
+  "pieces": [
+   7
+  ],
+  "faces": 1133,
+  "group": {
+   "trimmed": 739,
+   "how": "크기만",
+   "iou": 0.36,
+   "height_ours": 2.8,
+   "height_glb": 9.7,
+   "area_ratio": 0.3
+  },
+  "trimmed": 0,
+  "how": "방향 -27°·늘림 0.86/1.43",
+  "iou": 0.73,
+  "height_ours": 0.9,
+  "height_glb": 2.9,
+  "area_ratio": 1.29
+ },
+ {
+  "hold": "H071",
+  "pieces": [
+   65
+  ],
+  "faces": 10478,
+  "group": {
+   "trimmed": 6329,
+   "how": "방향 -6°·늘림 1.08/0.87",
+   "iou": 0.65,
+   "height_ours": 7.3,
+   "height_glb": 19.0,
+   "area_ratio": 0.72
+  },
+  "trimmed": 121,
+  "how": "방향 +8°·늘림 0.90/0.73",
+  "iou": 0.83,
+  "height_ours": 6.6,
+  "height_glb": 5.4,
+  "area_ratio": 0.67
+ },
+ {
+  "hold": "H070",
+  "pieces": [
+   65
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H080",
+  "pieces": [
+   65
+  ],
+  "faces": 6039,
+  "group": {
+   "trimmed": 6329,
+   "how": "방향 -6°·늘림 1.08/0.87",
+   "iou": 0.65,
+   "height_ours": 7.3,
+   "height_glb": 19.0,
+   "area_ratio": 0.72
+  },
+  "trimmed": 1,
+  "how": "방향 -7°·늘림 0.74/0.80",
+  "iou": 0.88,
+  "height_ours": 7.1,
+  "height_glb": 8.0,
+  "area_ratio": 0.59
+ },
+ {
+  "hold": "H081",
+  "pieces": [
+   65
+  ],
+  "faces": 12129,
+  "group": {
+   "trimmed": 6329,
+   "how": "방향 -6°·늘림 1.08/0.87",
+   "iou": 0.65,
+   "height_ours": 7.3,
+   "height_glb": 19.0,
+   "area_ratio": 0.72
+  },
+  "trimmed": 478,
+  "how": "방향 -11°·늘림 0.87/0.92",
+  "iou": 0.81,
+  "height_ours": 7.6,
+  "height_glb": 6.6,
+  "area_ratio": 0.84
+ },
+ {
+  "hold": "H086",
+  "pieces": [
+   53
+  ],
+  "faces": 7872,
+  "group": {
+   "trimmed": 4055,
+   "how": "방향 -3°·늘림 1.17/0.80",
+   "iou": 0.7,
+   "height_ours": 7.1,
+   "height_glb": 23.1,
+   "area_ratio": 0.76
+  },
+  "trimmed": 1455,
+  "how": "크기만",
+  "iou": 0.65,
+  "height_ours": 7.0,
+  "height_glb": 7.0,
+  "area_ratio": 0.97
+ },
+ {
+  "hold": "H085",
+  "pieces": [
+   53
+  ],
+  "faces": 7362,
+  "group": {
+   "trimmed": 4055,
+   "how": "방향 -3°·늘림 1.17/0.80",
+   "iou": 0.7,
+   "height_ours": 7.1,
+   "height_glb": 23.1,
+   "area_ratio": 0.76
+  },
+  "trimmed": 0,
+  "how": "방향 -22°·늘림 0.70/0.70",
+  "iou": 0.78,
+  "height_ours": 4.5,
+  "height_glb": 7.8,
+  "area_ratio": 0.49
+ },
+ {
+  "hold": "H084",
+  "pieces": [
+   53
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H087",
+  "pieces": [
+   49,
+   105
+  ],
+  "faces": 43466,
+  "group": null,
+  "trimmed": 21,
+  "how": "방향 -4°·늘림 0.76/0.71",
+  "iou": 0.81,
+  "height_ours": 5.1,
+  "height_glb": 21.2,
+  "area_ratio": 0.57
+ },
+ {
+  "hold": "H099",
+  "pieces": [
+   37
+  ],
+  "faces": 11327,
+  "group": null,
+  "trimmed": 3448,
+  "how": "크기만",
+  "iou": 0.58,
+  "height_ours": 8.0,
+  "height_glb": 19.0,
+  "area_ratio": 0.37
+ },
+ {
+  "hold": "H123",
+  "pieces": [
+   64
+  ],
+  "faces": 6702,
+  "group": {
+   "trimmed": 415,
+   "how": "방향 +2°·늘림 0.84/0.85",
+   "iou": 0.95,
+   "height_ours": 15.0,
+   "height_glb": 22.1,
+   "area_ratio": 0.72
+  },
+  "trimmed": 0,
+  "how": "방향 -7°·늘림 0.89/0.75",
+  "iou": 0.81,
+  "height_ours": 6.6,
+  "height_glb": 12.2,
+  "area_ratio": 0.64
+ },
+ {
+  "hold": "H132",
+  "pieces": [
+   64
+  ],
+  "kept": "우리 것 그대로"
+ },
+ {
+  "hold": "H129",
+  "pieces": [
+   123
+  ],
+  "faces": 31902,
+  "group": null,
+  "trimmed": 2924,
+  "how": "방향 -23°·늘림 1.05/1.11",
+  "iou": 0.77,
+  "height_ours": 15.3,
+  "height_glb": 34.1,
+  "area_ratio": 1.14
+ },
+ {
+  "hold": "H1002",
+  "pieces": [
+   112,
+   120
+  ],
+  "faces": 33833,
+  "group": {
+   "trimmed": 69470,
+   "how": "방향 +6°·늘림 0.95/0.96",
+   "iou": 0.26,
+   "height_ours": 23.6,
+   "height_glb": 23.0,
+   "area_ratio": 0.55
+  },
+  "trimmed": 18327,
+  "how": "크기만",
+  "iou": 0.36,
+  "height_ours": 21.6,
+  "height_glb": 19.0,
+  "area_ratio": 0.61
+ },
+ {
+  "hold": "H064",
+  "pieces": [
+   112,
+   120
+  ],
+  "faces": 32191,
+  "group": {
+   "trimmed": 69470,
+   "how": "방향 +6°·늘림 0.95/0.96",
+   "iou": 0.26,
+   "height_ours": 23.6,
+   "height_glb": 23.0,
+   "area_ratio": 0.55
+  },
+  "trimmed": 5013,
+  "how": "방향 -1°·늘림 0.84/0.63",
+  "iou": 0.52,
+  "height_ours": 6.5,
+  "height_glb": 13.7,
+  "area_ratio": 0.49
+ },
+ {
+  "hold": "H141",
+  "pieces": [
+   112,
+   120
+  ],
+  "faces": 21491,
+  "group": {
+   "trimmed": 69470,
+   "how": "방향 +6°·늘림 0.95/0.96",
+   "iou": 0.26,
+   "height_ours": 23.6,
+   "height_glb": 23.0,
+   "area_ratio": 0.55
+  },
+  "trimmed": 3459,
+  "how": "크기만",
+  "iou": 0.62,
+  "height_ours": 9.7,
+  "height_glb": 10.5,
+  "area_ratio": 0.68
+ },
+ {
+  "hold": "H063",
+  "pieces": [
+   107
+  ],
+  "faces": 14329,
+  "group": {
+   "trimmed": 769,
+   "how": "방향 +13°·늘림 0.87/0.92",
+   "iou": 0.79,
+   "height_ours": 5.1,
+   "height_glb": 8.2,
+   "area_ratio": 0.75
+  },
+  "trimmed": 67,
+  "how": "방향 -9°·늘림 0.94/0.98",
+  "iou": 0.85,
+  "height_ours": 5.0,
+  "height_glb": 4.5,
+  "area_ratio": 0.94
+ },
+ {
+  "hold": "H062",
+  "pieces": [
+   107
+  ],
+  "faces": 15924,
+  "group": {
+   "trimmed": 769,
+   "how": "방향 +13°·늘림 0.87/0.92",
+   "iou": 0.79,
+   "height_ours": 5.1,
+   "height_glb": 8.2,
+   "area_ratio": 0.75
+  },
+  "trimmed": 0,
+  "how": "방향 -12°·늘림 0.88/0.97",
+  "iou": 0.87,
+  "height_ours": 5.1,
+  "height_glb": 5.2,
+  "area_ratio": 0.88
+ },
+ {
+  "hold": "H072",
+  "pieces": [
+   114
+  ],
+  "faces": 33820,
+  "group": null,
+  "trimmed": 8068,
+  "how": "방향 +11°·늘림 0.89/1.00",
+  "iou": 0.68,
+  "height_ours": 16.8,
+  "height_glb": 42.3,
+  "area_ratio": 0.8
+ },
+ {
+  "hold": "H065",
+  "pieces": [
+   128
+  ],
+  "faces": 19856,
+  "group": {
+   "trimmed": 8330,
+   "how": "방향 -3°·늘림 0.92/0.74",
+   "iou": 0.5,
+   "height_ours": 9.1,
+   "height_glb": 12.5,
+   "area_ratio": 0.57
+  },
+  "trimmed": 963,
+  "how": "방향 +2°·늘림 0.92/0.76",
+  "iou": 0.64,
+  "height_ours": 5.4,
+  "height_glb": 2.0,
+  "area_ratio": 0.75
+ },
+ {
+  "hold": "H073",
+  "pieces": [
+   128
+  ],
+  "faces": 30965,
+  "group": {
+   "trimmed": 8330,
+   "how": "방향 -3°·늘림 0.92/0.74",
+   "iou": 0.5,
+   "height_ours": 9.1,
+   "height_glb": 12.5,
+   "area_ratio": 0.57
+  },
+  "trimmed": 3210,
+  "how": "방향 +3°·늘림 0.84/1.01",
+  "iou": 0.55,
+  "height_ours": 9.2,
+  "height_glb": 9.2,
+  "area_ratio": 0.87
+ },
+ {
+  "hold": "H114",
+  "pieces": [
+   109
+  ],
+  "faces": 2771,
+  "group": {
+   "trimmed": 5184,
+   "how": "방향 -2°·늘림 0.98/1.15",
+   "iou": 0.51,
+   "height_ours": 9.9,
+   "height_glb": 18.7,
+   "area_ratio": 0.74
+  },
+  "trimmed": 0,
+  "how": "방향 +22°·늘림 0.63/1.48",
+  "iou": 0.67,
+  "height_ours": 4.3,
+  "height_glb": 0.6,
+  "area_ratio": 0.81
+ },
+ {
+  "hold": "H127",
+  "pieces": [
+   109
+  ],
+  "faces": 26498,
+  "group": {
+   "trimmed": 5184,
+   "how": "방향 -2°·늘림 0.98/1.15",
+   "iou": 0.51,
+   "height_ours": 9.9,
+   "height_glb": 18.7,
+   "area_ratio": 0.74
+  },
+  "trimmed": 3215,
+  "how": "방향 -4°·늘림 0.89/1.00",
+  "iou": 0.55,
+  "height_ours": 10.0,
+  "height_glb": 9.9,
+  "area_ratio": 0.63
+ }
+]

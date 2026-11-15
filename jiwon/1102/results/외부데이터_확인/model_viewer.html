@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D 모델 뷰어</title>
+<style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+select,button{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+button{cursor:pointer}
+#stage{flex:1;position:relative;min-height:300px}
+canvas{display:block}
+#info{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;max-width:320px}
+#info b{font-size:13px}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted);pointer-events:none}
+.hint{color:var(--muted);font-size:12px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <h1>3D 모델 뷰어</h1>
+  <select id="pick"></select>
+  <button id="wire">와이어프레임</button>
+  <button id="grid">1m 격자 on</button>
+  <span class="hint">드래그 회전 · 휠 줌 · 우클릭 이동</span>
+</header>
+<div id="stage"><div id="info"></div><div id="load">불러오는 중…</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+
+const W='../MakiAi_wall/Climbing-gym-soleil2-WallA/source/finalized/';
+const items=[{label:'MakiAi 벽 스캔 (FBX, 실제 암장 한 면)',kind:'fbx',url:W+'model.fbx',tex:W+'tex_u1_v1_diffuse.jpg'}];
+for(let i=1;i<=30;i++){const id=String(i).padStart(10,'0');items.push({label:`setrsoft 홀드 #${i}`,kind:'glb',url:`../setrsoft_climbing-holds/${id}/hold.glb`})}
+const pick=document.getElementById('pick');
+items.forEach((it,i)=>pick.add(new Option(it.label,i)));
+
+const stage=document.getElementById('stage'),info=document.getElementById('info'),load=document.getElementById('load');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e8e3');
+const cam=new THREE.PerspectiveCamera(45,1,0.01,100);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight('#ffffff','#888880',1.6));
+const sun=new THREE.DirectionalLight('#ffffff',1.6);sun.position.set(2,3,4);scene.add(sun);
+let grid=new THREE.GridHelper(10,10,'#999','#ccc');scene.add(grid);
+let current=null,wire=false;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+
+function stats(obj){let v=0,t=0;obj.traverse(o=>{if(o.isMesh){const g=o.geometry;v+=g.attributes.position.count;t+=g.index?g.index.count/3:g.attributes.position.count/3}});return{v,t}}
+function frame(obj){
+  const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+  grid.position.y=box.min.y;
+  // look along the thinnest axis, from the side opposite the mesh's mass (the open face of a wall / hold)
+  const ax=['x','y','z'].reduce((a,b)=>size[a]<=size[b]?a:b);
+  const mean=new THREE.Vector3();let n=0;
+  obj.traverse(o=>{if(o.isMesh){const p=o.geometry.attributes.position,v=new THREE.Vector3(),st=Math.max(1,Math.floor(p.count/5000));
+    for(let i=0;i<p.count;i+=st){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);mean.add(v);n++}}});
+  mean.divideScalar(n||1);
+  const dir=new THREE.Vector3();dir[ax]=mean[ax]>c[ax]?-1:1;
+  const r=Math.max(size.x,size.y,size.z)*1.3;
+  cam.position.copy(c).addScaledVector(dir,r);cam.position.y+=r*0.12;
+  if(ax==='y')cam.up.set(0,0,-1);else cam.up.set(0,1,0);
+  cam.near=r/500;cam.far=r*50;cam.updateProjectionMatrix();
+  ctl.target.copy(c);ctl.update();return size}
+
+async function show(i){
+  const it=items[i];load.style.display='flex';load.textContent='불러오는 중… (벽은 30MB라 몇 초 걸려요)';
+  if(current){scene.remove(current);current=null}
+  try{
+    let obj;
+    if(it.kind==='glb'){obj=(await new GLTFLoader().loadAsync(it.url)).scene}
+    else{
+      obj=await new FBXLoader().loadAsync(it.url);
+      const tex=await new THREE.TextureLoader().loadAsync(it.tex);tex.colorSpace=THREE.SRGBColorSpace;
+      obj.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({map:tex,roughness:0.9,side:THREE.DoubleSide})});
+    }
+    obj.traverse(o=>{if(o.isMesh){[].concat(o.material).forEach(m=>{m.side=THREE.DoubleSide;m.wireframe=wire})}});
+    scene.add(obj);current=obj;
+    const s=frame(obj),st=stats(obj);
+    info.innerHTML=`<b>${it.label}</b><br>파일: ${it.url.split('/').slice(-2).join('/')}<br>
+      정점 ${st.v.toLocaleString()} · 삼각형 ${Math.round(st.t).toLocaleString()}<br>
+      바운딩 박스: ${s.x.toFixed(2)} × ${s.y.toFixed(2)} × ${s.z.toFixed(2)} (파일 단위, 격자 한 칸 = 1)`;
+    load.style.display='none';
+  }catch(e){load.textContent='불러오기 실패: '+e.message;console.error(e)}
+}
+pick.onchange=()=>show(+pick.value);
+document.getElementById('wire').onclick=()=>{wire=!wire;current?.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>m.wireframe=wire)})};
+document.getElementById('grid').onclick=e=>{grid.visible=!grid.visible;e.target.textContent='1m 격자 '+(grid.visible?'on':'off')};
+show(0);
+</script>
+</body>
+</html>

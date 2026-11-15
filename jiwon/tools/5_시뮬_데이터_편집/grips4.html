@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>4번 벽 입구 긋기</title>
+<!-- (11/13: 문제 4개 — 검정 A · 빨강 · 검정 B · 파랑 — 의 홀드를 한 화면에. 위 막대의 문제 단추로 그 문제 홀드만 목록에 보임. 저장 파일은 그대로 paint_990004.json, 입구는 hold_id 로 묶임. 자료는 final_wall4_v3 에서 만듦)
+     4번 벽 빨강 문제 홀드에 '입구(손가락이 걸려 들어가는 턱) + 깊이'를 긋는 화면. 계수 정하는 방식은 (계수지정) 세션의 3D 문제 편집 화면(problem_viewer3d.html)과 같음:
+     사람은 입구가 어디인지(선)와 얼마나 깊은지(단계)만 지정 → apply_grips4.py 가 깊이 단계별 계수(0.3 / 0.5 / 0.75 / 1.0)와 방향으로 바꿔 시뮬 파일에 넣음.
+     자료: /tripo/grips4/data.json·bin (grips4_export.py), 저장: POST /api/save_paint?piece=990004 → tripo/paint/paint_990004.json (서버를 다시 띄우지 않으려고 칠하기 저장 주소를 같이 씀)
+     11/12 사용자 요청: Ctrl+Z, 움직이기(끌어서 돌리기·옮기기), 휠 확대, 입구 끝점 조정 → 조작을 벽 만들기 화면과 같게(왼쪽 끌기 = 돌리기, 오른쪽 끌기 = 옮기기), 확대는 휠 + 단추 + 키, 끝점·선은 손잡이를 끌어서 고침 -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1d21; color: #e8e8ea; font: 14px/1.45 "Malgun Gothic", sans-serif; }
+  #side { position: fixed; right: 0; top: 0; bottom: 0; width: 310px; z-index: 5; background: #26272d; border-left: 1px solid #3a3b42; overflow-y: auto; padding: 10px 12px; box-sizing: border-box; }
+  #side h3 { margin: 4px 0 8px; font-size: 15px; }
+  .hold { padding: 6px 8px; border: 2px solid transparent; border-radius: 8px; background: #33343b; margin-bottom: 5px; cursor: pointer; }
+  .hold.on { border-color: #fff; }
+  .hold .tag { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: #55565e; margin-left: 4px; }
+  .hold .cnt { float: right; color: #b9bac2; font-size: 13px; }
+  .grow { display: flex; align-items: center; gap: 6px; margin: 5px 0 0 4px; font-size: 13px; }
+  .grow i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  select, button { font: inherit; color: #e8e8ea; background: #3a3b43; border: 1px solid #55565e; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  button.on { background: #2f6fed; border-color: #2f6fed; }
+  #bar { position: fixed; left: 0; top: 0; right: 310px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 8px 12px; background: #26272d; border-bottom: 1px solid #3a3b42; }
+  #dbar { position: fixed; left: 12px; top: 96px; z-index: 5; padding: 6px 12px; background: rgba(47,111,237,.92); border-radius: 8px; display: none; }
+  #help { position: fixed; left: 12px; bottom: 10px; z-index: 5; padding: 8px 12px; background: rgba(38,39,45,.9); border-radius: 8px; color: #c9cad1; font-size: 13px; max-width: min(640px, 60vw); pointer-events: none; }
+  .mute { color: #a9aab2; font-size: 13px; }
+  .hold .d { display: block; color: #a9aab2; font-size: 12px; margin-top: 1px; }
+  .hold .warn { background: #c92a2a; color: #fff; }
+  #pf button i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; border: 1px solid #888; }
+  label.ng { display: block; margin: 6px 0 0 4px; font-size: 13px; color: #c9cad1; }
+  canvas { display: block; touch-action: none; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js"}}</script>
+</head>
+<body>
+<div id="bar"><b id="ttl">4번 벽 입구 긋기</b><span id="pf" style="display:flex;gap:4px"></span><button id="gNew">입구 긋기 (G)</button><button id="undo">되돌리기 (Ctrl+Z)</button><button id="zin" title="확대 (+ 키, 휠)">＋ 확대</button><button id="zout" title="축소 (− 키, 휠)">－ 축소</button><button id="front">정면 보기</button><button id="focus" title="고른 홀드를 가운데로 (F)">홀드 가까이 (F)</button><span id="saved" class="mute"></span></div>
+<div id="dbar"></div>
+<div id="side"><h3 id="lh">문제 홀드</h3><div id="list"></div>
+  <p class="mute" style="margin-top:14px">깊이별 계수(임시값): 손 전체 1.0 · 손가락 전체 0.9 · 두 마디 0.75 · 한 마디 0.5 · 한 마디 미만 0.3<br>다 그으면 Claude 에게 "입구 반영해 줘"라고 하면 시뮬 파일에 들어갑니다.</p></div>
+<div id="help"><b>쓰는 법</b> — 홀드를 클릭해 고르고, <b>입구 긋기(G)</b>를 누른 뒤 손가락이 걸리는 턱의 <b>양 끝 두 점</b>을 클릭합니다. 화살표가 당기는 방향이고, 반대면 오른쪽 목록의 ⇄ 로 뒤집습니다.<br>
+<b>고치기</b> — 고른 홀드의 입구에 흰 손잡이가 생깁니다. 끝의 손잡이를 끌면 끝점이, 가운데 손잡이를 끌면 선 전체가 움직입니다. Ctrl+Z 로 되돌립니다.<br>
+<b>보기</b> — 왼쪽 버튼 끌기 = 돌리기 · 오른쪽 버튼(또는 Shift+왼쪽) 끌기 = 옮기기 · 휠 또는 ＋／－ = 확대·축소 · F = 고른 홀드 가까이 · Esc = 긋기 그만</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
+const $ = (s) => document.getElementById(s), nc = "?t=" + Date.now(), SAVE_ID = +(new URLSearchParams(location.search).get("save") || 990004);      /* ?save=번호 는 시험용 (다른 파일에 저장) */
+const DEPTHS = [["hand", "손 전체"], ["finger", "손가락 전체"], ["two", "두 마디"], ["one", "한 마디"], ["half", "한 마디 미만"]], DCOL = { hand: "#7b2cbf", finger: "#d6336c", two: "#1971c2", one: "#2f9e44", half: "#f2c200" };      /* 깊은 것부터 (11/12 사용자: 손 전체 · 손가락 전체 · 두 마디 · 한 마디 · 한 마디 미만) */
+const D = await (await fetch("/tripo/grips4/data.json" + nc)).json(), buf = await (await fetch("/tripo/grips4/data.bin" + nc)).arrayBuffer();
+const PV = new Float32Array(buf, 0, D.nv * 3), PF = new Uint32Array(buf, D.nv * 12, D.nf * 3), WV = new Float32Array(buf, D.nv * 12 + D.nf * 12, D.wall.nv * 3), WF = new Uint32Array(buf, D.nv * 12 + D.nf * 12 + D.wall.nv * 12, D.wall.nf * 3);
+$("ttl").textContent = D.name + " — 입구 긋기"; document.title = D.name + " 입구 긋기";
+let GRIPS = [], NOGRIP = [], SEL = null, DRAW = null, lastDepth = "one", saveT = null; const UNDO = [];
+try { const r = await fetch("/tripo/paint/paint_" + SAVE_ID + ".json" + nc); if (r.ok) { const s = await r.json(); GRIPS = s.grips || []; NOGRIP = s.no_grip || []; $("saved").textContent = "저장해 둔 입구 " + GRIPS.length + "개를 불러옴"; } } catch (e) {}
+/* ---- 장면 */
+const W = () => innerWidth - 310, ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.appendChild(ren.domElement); const cv = ren.domElement;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c1d21); const cam = new THREE.PerspectiveCamera(32, 1, 1, 8000), ctl = new OrbitControls(cam, cv); ctl.enableDamping = false; ctl.enableZoom = false; ctl.screenSpacePanning = true;     /* 왼쪽 끌기 = 돌리기, 오른쪽 끌기 = 옮기기 (벽 만들기 화면과 같음). 확대는 아래에서 직접 */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.1)); const sun = new THREE.DirectionalLight(0xffffff, 1.8); scene.add(sun); scene.add(sun.target);
+const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.BufferAttribute(WV, 3)); wg.setIndex(new THREE.BufferAttribute(WF, 1)); wg.computeVertexNormals(); scene.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x4a4b52, roughness: 0.95, side: THREE.DoubleSide })));
+const MESH = new Map();
+for (const h of D.holds) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(PV.subarray(h.v0 * 3, (h.v0 + h.nv) * 3), 3)); g.setIndex(new THREE.BufferAttribute(PF.slice(h.f0 * 3, (h.f0 + h.nf) * 3), 1)); g.computeVertexNormals(); g.computeBoundsTree();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc23a34, roughness: 0.8, side: THREE.DoubleSide })); m.userData.id = h.hold_id; m.userData.base = new THREE.Color().setRGB(Math.max(0.13, h.rgb[0]), Math.max(0.13, h.rgb[1]), Math.max(0.14, h.rgb[2]), THREE.SRGBColorSpace); scene.add(m); MESH.set(h.hold_id, m); }
+const gripGroup = new THREE.Group(), handleGroup = new THREE.Group(); scene.add(gripGroup); scene.add(handleGroup); const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]), getH = (id) => D.holds.find(h => h.hold_id === id);
+let FILT = "all"; try { FILT = localStorage.getItem("grips4_filt") || "all"; } catch (e) {} if (FILT !== "all" && !D.problems.some(p => p.id === FILT)) FILT = "all";
+const inF = (h) => FILT === "all" || h.probs.includes(FILT), WHITE = new THREE.Color(1, 1, 1);
+const ctr = new THREE.Vector3(); function setCtr() { const hs = D.holds.filter(inF); ctr.set(0, 0, 0); for (const h of hs) ctr.add(V3(h.center_cm)); ctr.multiplyScalar(1 / Math.max(1, hs.length)); } setCtr();
+function front() { cam.up.set(0, 1, 0); cam.position.set(ctr.x, ctr.y, ctr.z + 860); ctl.target.copy(ctr); ctl.update(); } front();
+function fly(h) { const c = V3(h.center_cm), n = V3(h.n); cam.position.copy(c).addScaledVector(n, 150).add(new THREE.Vector3(0, 0, 40)); ctl.target.copy(c); ctl.update(); }
+function zoom(f) { const d = cam.position.clone().sub(ctl.target), l = Math.min(4000, Math.max(8, d.length() * f)); cam.position.copy(ctl.target).add(d.setLength(l)); ctl.update(); }       /* f < 1 가까이, f > 1 멀리 */
+const fit = () => { ren.setSize(W(), innerHeight); cam.aspect = W() / innerHeight; cam.updateProjectionMatrix(); }; addEventListener("resize", fit); fit();
+/* ---- 입구 */
+const gmid = (g) => g.a.map((v, i) => (v + g.b[i]) / 2), glen = (g) => Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1], g.a[2] - g.b[2]), r2 = (v) => v.map(x => +x.toFixed(2));
+function gripDir(g, h) { const d = new THREE.Vector3().crossVectors(V3(g.n), V3(g.b).sub(V3(g.a))).normalize(); if (d.dot(V3(h.center_cm).sub(V3(gmid(g)))) < 0) d.negate(); if (g.flip) d.negate(); return [+d.x.toFixed(4), +d.y.toFixed(4), +d.z.toFixed(4)]; }     /* 당기는 방향: 겉면 위에서 선에 수직, 홀드 가운데 쪽 (원래 화면과 같은 식). flip = 사용자가 뒤집음 */
+function drawGrips() {
+  for (const grp of [gripGroup, handleGroup]) { for (const o of grp.children) { o.geometry?.dispose(); o.material?.dispose(); } grp.clear(); }
+  for (const g of GRIPS) { const on = g.hold_id === SEL, a = V3(g.a), b = V3(g.b), lift = V3(g.n).multiplyScalar(0.8), col = new THREE.Color(DCOL[g.depth] || "#888888"), len = Math.max(0.01, a.distanceTo(b)), r = on ? 0.7 : 0.45;
+    const mid = a.clone().add(b).multiplyScalar(0.5).add(lift), matl = () => new THREE.MeshBasicMaterial({ color: col, depthTest: !on });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), matl()); bar.position.copy(mid); bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    const L = Math.min(12, Math.max(5, len * 0.7)), d = V3(g.dir);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, L, 8), matl()); shaft.position.copy(mid).addScaledVector(d, L / 2); shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.2, r * 5, 12), matl()); head.position.copy(mid).addScaledVector(d, L + r * 2.5); head.quaternion.copy(shaft.quaternion);
+    for (const o of [bar, shaft, head]) { o.renderOrder = on ? 5 : 1; gripGroup.add(o); }
+    if (on) for (const [end, p] of [["a", a.clone().add(lift)], ["b", b.clone().add(lift)], ["mid", mid]]) {                      /* 고치는 손잡이: 끝점 둘 + 가운데 */
+      const s = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: end === "mid" ? 0xffd43b : 0xffffff, depthTest: false })); s.position.copy(p); s.renderOrder = 9; s.userData = { gid: g.id, end }; handleGroup.add(s); } }
+}
+function snap() { UNDO.push(JSON.stringify({ GRIPS, NOGRIP })); if (UNDO.length > 200) UNDO.shift(); }
+function paintSel() { for (const [id, m] of MESH) { const vis = inF(getH(id)); m.material.color.copy(m.userData.base); if (id === SEL) m.material.color.lerp(WHITE, 0.38); m.material.transparent = !vis; m.material.opacity = vis ? 1 : 0.22; m.material.depthWrite = vis; m.material.needsUpdate = true; } }
+function gripOff(g) { const m = MESH.get(g.hold_id); if (!m) return 0; let d = 0; for (const p of [g.a, g.b, gmid(g)]) { const r = m.geometry.boundsTree.closestPointToPoint(V3(p), {}); if (r) d = Math.max(d, r.distance); } return d; }      /* 입구가 홀드 겉면에서 떠 있는 거리 (홀드 모양이 바뀌면 커짐) */
+function setFilt(f) { FILT = f; try { localStorage.setItem("grips4_filt", f); } catch (e) {} $("pf").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.p === f)); setCtr(); front(); list(); paintSel(); }
+function changed() { drawGrips(); list(); paintSel(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 500); }
+async function save() { try { const r = await fetch("/api/save_paint?piece=" + SAVE_ID, { method: "POST", body: JSON.stringify({ kind: "grips4", wall_id: D.wall_id, problem_id: D.problem_id, grips: GRIPS, no_grip: NOGRIP }) }); if (!r.ok) throw new Error(r.status); $("saved").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR") + " · 입구 " + GRIPS.length + "개"; } catch (e) { $("saved").textContent = "저장 실패: " + e.message; } }
+function select(id, go) { SEL = id; if (id && !inF(getH(id))) { FILT = "all"; $("pf").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.p === "all")); setCtr(); } if (go && id) fly(getH(id)); drawGrips(); list(); paintSel(); }
+function doUndo() { if (DRAW && DRAW.pts.length) { DRAW.pts.pop(); dbar(); return; } const u = UNDO.pop(); if (!u) { $("saved").textContent = "되돌릴 것이 없어요."; return; } const o = JSON.parse(u); GRIPS = o.GRIPS; NOGRIP = o.NOGRIP; changed(); }
+function list() {
+  const hs = D.holds.filter(inF), done = hs.filter(h => GRIPS.some(g => g.hold_id === h.hold_id) || NOGRIP.includes(h.hold_id)).length; $("lh").textContent = "문제 홀드 " + hs.length + "개 · 본 것 " + done + "개";
+  $("list").innerHTML = hs.map(h => { const gs = GRIPS.filter(g => g.hold_id === h.hold_id), ng = NOGRIP.includes(h.hold_id), off = Math.max(0, ...gs.map(gripOff));
+    return `<div class="hold${h.hold_id === SEL ? " on" : ""}" data-h="${h.hold_id}"><b>${h.name}</b>${h.tags.map(t => '<span class="tag">' + t + '</span>').join("")}${off > 1.5 ? '<span class="tag warn" title="홀드 모양이 바뀌어 입구가 겉면에서 떠 있음. 손잡이를 끌어 겉면에 다시 붙이세요">입구가 ' + off.toFixed(1) + 'cm 뜸</span>' : ""}<span class="cnt">${gs.length ? "입구 " + gs.length + "개" : ng ? "턱 없음" : "아직 안 봄"}</span>` +
+      `<span class="d">${h.desc}</span>` + (h.hold_id === SEL ? gs.map((g, i) => `<div class="grow" data-g="${g.id}"><i style="background:${DCOL[g.depth]}"></i>입구 ${i + 1} · ${glen(g).toFixed(1)}cm <select>${DEPTHS.map(([v, t]) => `<option value="${v}"${g.depth === v ? " selected" : ""}>${t}</option>`).join("")}</select><button class="flip" title="당기는 방향 뒤집기">⇄</button><button class="del" title="지우기">✕</button></div>`).join("") + `<label class="ng"><input type="checkbox"${ng ? " checked" : ""}${gs.length ? " disabled" : ""}> 턱 없음 (눌러서 쓰는 홀드)</label>` : "") + `</div>`; }).join("");
+  $("list").querySelectorAll(".hold").forEach(el => { el.onclick = (e) => { if (e.target.closest(".grow, .ng")) return; select(el.dataset.h, true); };
+    el.querySelectorAll(".grow").forEach(row => { const g = GRIPS.find(x => x.id === row.dataset.g);
+      row.querySelector("select").onchange = (e) => { snap(); g.depth = lastDepth = e.target.value; e.target.blur(); changed(); }; row.querySelector(".flip").onclick = () => { snap(); g.flip = !g.flip; g.dir = gripDir(g, getH(g.hold_id)); changed(); }; row.querySelector(".del").onclick = () => { snap(); GRIPS = GRIPS.filter(x => x !== g); changed(); }; });
+    const cb = el.querySelector(".ng input"); if (cb) cb.onchange = () => { snap(); NOGRIP = cb.checked ? [...new Set([...NOGRIP, el.dataset.h])] : NOGRIP.filter(x => x !== el.dataset.h); changed(); }; });
+}
+function dbar() { const el = $("dbar"); if (!DRAW) { el.style.display = "none"; $("gNew").classList.remove("on"); cv.style.cursor = "default"; return; } el.style.display = "block"; $("gNew").classList.add("on"); cv.style.cursor = "crosshair"; el.textContent = `${getH(DRAW.id).name} 입구 긋기: 턱의 양 끝 두 점을 클릭 (${DRAW.pts.length}/2) · Ctrl+Z 한 점 취소 · Esc 그만`; }
+function startDraw() { if (!SEL) { $("saved").textContent = "먼저 입구를 그을 홀드를 클릭해 고르세요."; return; } DRAW = { id: SEL, pts: [] }; dbar(); }
+function addGrip(p, q) { const h = getH(DRAW.id); snap(); const g = { id: Date.now().toString(36) + GRIPS.length, hold_id: h.hold_id, a: r2(p), b: r2(q), n: h.n, depth: lastDepth, flip: false }; g.dir = gripDir(g, h); GRIPS.push(g); NOGRIP = NOGRIP.filter(x => x !== h.hold_id); DRAW = { id: DRAW.id, pts: [] }; dbar(); changed(); }
+for (const g of GRIPS) { const h = getH(g.hold_id); if (!h) continue; const f0 = g.flip; g.flip = false; const b = gripDir(g, h); g.flip = (g.dir[0] * b[0] + g.dir[1] * b[1] + g.dir[2] * b[2]) < 0; }      /* 예전에 저장된 입구: 뒤집었는지를 방향에서 되살림 (끝점을 고쳐도 뒤집은 것이 유지되게) */
+/* ---- 마우스: 손잡이 끌기 > 클릭(고르기·점 찍기) > 끌어서 돌리기·옮기기(OrbitControls) */
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true; const m2 = new THREE.Vector2(); cv.addEventListener("contextmenu", (e) => e.preventDefault()); let down = null, drag = null;
+const setRay = (x, y) => { const r = cv.getBoundingClientRect(); m2.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(m2, cam); };
+const hit = (x, y, objs) => { setRay(x, y); return ray.intersectObjects(objs, false)[0] || null; };
+const toScreen = (p) => { const r = cv.getBoundingClientRect(), v = V3(p).project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+function pickHandle(x, y) {                                     /* 마우스에서 화면상 22px 안의 가장 가까운 손잡이 (공을 정확히 맞히지 않아도 잡히게. 끝점이 가운데보다 우선) */
+  let best = null; for (const o of handleGroup.children) { const sp = toScreen(o.position.toArray()), d = Math.hypot(sp[0] - x, sp[1] - y) - (o.userData.end === "mid" ? 0 : 6); if (d < 22 && (!best || d < best.d)) best = { o, d }; } return best && best.o; }
+cv.addEventListener("pointerdown", (e) => { if (e.button !== 0) return;
+  if (SEL && !DRAW && !e.shiftKey) { const hh = pickHandle(e.clientX, e.clientY);
+    if (hh) { const g = GRIPS.find(x => x.id === hh.userData.gid); snap(); drag = { g, end: hh.userData.end, x0: e.clientX, y0: e.clientY, sa: toScreen(g.a), sb: toScreen(g.b), moved: false }; ctl.enabled = false; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; e.stopImmediatePropagation(); e.preventDefault(); return; } }
+  down = [e.clientX, e.clientY]; }, true);
+cv.addEventListener("pointermove", (e) => { if (!drag) { if (SEL && !DRAW) { const hh = pickHandle(e.clientX, e.clientY); cv.style.cursor = hh ? "grab" : "default"; for (const o of handleGroup.children) o.material.color.set(o === hh ? 0xff5cf4 : o.userData.end === "mid" ? 0xffd43b : 0xffffff); } return; }
+  const g = drag.g, m = MESH.get(g.hold_id), dx = e.clientX - drag.x0, dy = e.clientY - drag.y0; drag.moved = true;
+  if (drag.end === "mid") { const ha = hit(drag.sa[0] + dx, drag.sa[1] + dy, [m]), hb = hit(drag.sb[0] + dx, drag.sb[1] + dy, [m]); if (ha && hb) { g.a = r2(ha.point.toArray()); g.b = r2(hb.point.toArray()); } }
+  else { const h = hit(e.clientX, e.clientY, [m]); if (h) g[drag.end] = r2(h.point.toArray()); else $("saved").textContent = "홀드 겉면 위에서만 옮길 수 있어요."; }
+  g.dir = gripDir(g, getH(g.hold_id)); drawGrips(); });
+addEventListener("pointerup", (e) => { if (e.button !== 0) return;
+  if (drag) { const moved = drag.moved; drag = null; ctl.enabled = true; cv.style.cursor = "default"; if (moved) changed(); else UNDO.pop(); return; }
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.target !== cv) { down = null; return; } down = null;
+  if (DRAW) { const h = hit(e.clientX, e.clientY, [MESH.get(DRAW.id)]); if (!h) { $("saved").textContent = "고른 홀드 위를 클릭해 주세요."; return; } DRAW.pts.push(h.point.toArray()); if (DRAW.pts.length >= 2) addGrip(DRAW.pts[0], DRAW.pts[1]); else dbar(); return; }
+  const h = hit(e.clientX, e.clientY, [...MESH.values()]); select(h ? h.object.userData.id : null, false); });
+cv.addEventListener("wheel", (e) => { e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 600 : e.deltaY; zoom(Math.pow(1.0018, Math.max(-600, Math.min(600, d)))); }, { passive: false });       /* 휠·터치패드 두 손가락 = 확대/축소 */
+$("gNew").onclick = () => (DRAW ? (DRAW = null, dbar()) : startDraw()); $("front").onclick = front; $("undo").onclick = doUndo; $("zin").onclick = () => zoom(0.8); $("zout").onclick = () => zoom(1.25); $("focus").onclick = () => { if (SEL) fly(getH(SEL)); };
+addEventListener("keydown", (e) => { if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") { if (!(e.ctrlKey && e.code === "KeyZ")) return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); doUndo(); } else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (e.code === "KeyG") startDraw(); else if (e.code === "KeyF") $("focus").click(); else if (e.code === "Escape") { DRAW = null; dbar(); } else if (e.code === "Backspace" && DRAW) { DRAW.pts.pop(); dbar(); }
+  else if (e.code === "Equal" || e.code === "NumpadAdd") zoom(0.8); else if (e.code === "Minus" || e.code === "NumpadSubtract") zoom(1.25); }, true);
+$("pf").innerHTML = `<button data-p="all">전체 ${D.holds.length}</button>` + D.problems.map(p => `<button data-p="${p.id}"><i style="background:${p.color}"></i>${p.name} ${p.n}</button>`).join(""); $("pf").querySelectorAll("button").forEach(b => { b.onclick = () => setFilt(b.dataset.p); b.classList.toggle("on", b.dataset.p === FILT); });
+drawGrips(); list(); paintSel(); front(); window.G4 = { setFilt, gripOff, cam, ctl, D, select, startDraw, zoom, MESH, handleGroup, toScreen, get GRIPS() { return GRIPS; }, get DRAW() { return DRAW; } };
+(function loop() { requestAnimationFrame(loop); ctl.update(); sun.position.copy(cam.position); sun.target.position.copy(ctl.target); const s = cam.position.distanceTo(ctl.target) * 0.013; for (const o of handleGroup.children) o.scale.setScalar(Math.max(0.6, s) * (o.userData.end === "mid" ? 0.8 : 1)); ren.render(scene, cam); })();
+</script>
+</body>
+</html>

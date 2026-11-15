@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>홀드 짝 맞추기</title>
+<style>
+  :root { --bg: #f4f3ef; --panel: #fff; --line: #d9d6cd; --ink: #22211e; --mute: #77736a; --accent: #c2410c; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  #top { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #top h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+  #top .how { color: var(--mute); font-size: 13px; flex: 1; }
+  #top .cnt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #saved { color: var(--mute); font-size: 12px; white-space: nowrap; }
+  body { display: flex; flex-direction: column; }
+  #main { display: flex; flex: 1; min-height: 0; }
+  button.warn { border-color: #b91c1c; color: #b91c1c; font-weight: 700; }
+  .view { flex: 1; position: relative; border-right: 1px solid var(--line); overflow: hidden; background: #e9e7e0; min-width: 0; }
+  .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .view .tag { position: absolute; left: 10px; top: 8px; background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-weight: 700; pointer-events: none; }
+  #side { width: 290px; background: var(--panel); display: flex; flex-direction: column; }
+  #sel { padding: 10px 12px; border-bottom: 1px solid var(--line); min-height: 98px; }
+  #sel b { font-size: 15px; }
+  #sel .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #srcs button { padding: 1px 8px; margin-left: 4px; font-weight: 400; }
+  #srcs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #list { flex: 1; overflow: auto; padding: 4px 0 12px; }
+  #list h3 { font-size: 13px; margin: 12px 12px 4px; color: var(--mute); display: flex; justify-content: space-between; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 3px 12px; cursor: pointer; }
+  .row:hover { background: #f1efe8; }
+  .row.on { background: #ffedd5; }
+  .row .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.25); }
+  .row .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .st { font-size: 12px; color: var(--mute); white-space: nowrap; }
+  .row .st.todo { color: #b91c1c; font-weight: 700; }
+  .row .st.auto { color: #a16207; }
+  #foot { padding: 8px 12px; border-top: 1px solid var(--line); display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>홀드 짝 맞추기</h1>
+  <div class="how">한쪽을 누르고 다른 쪽의 같은 홀드를 누르면 짝이 돼요. 이어서 더 누르면 같은 짝에 묶여요. 짝을 풀려면 그 홀드를 누르고 오른쪽 위의 "짝 해제". 휠 = 확대, 끌기 = 이동. 점선 = 자동 짝.</div>
+  <div class="cnt" id="cnt"></div>
+  <div id="saved">불러오는 중…</div>
+</div>
+<div id="main">
+  <div class="view"><canvas id="cl"></canvas><div class="tag">우리 벽 (지금 만든 3D)</div></div>
+  <div class="view"><canvas id="cr"></canvas><div class="tag" style="pointer-events:auto">받은 3D <span id="srcs"></span></div></div>
+  <div id="side">
+    <div id="sel"></div>
+    <div id="list"></div>
+    <div id="foot"><button id="okall" title="점선(자동) 짝을 전부 맞는 것으로 확정">자동 짝 모두 확정</button><button id="fit">전체 보기</button><button id="undo">되돌리기</button></div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const PCOL = { "1102-01-P1": "#111", "1102-01-P2": "#dc2626", "1102-01-P3": "#6b7280", "1102-01-P4": "#2563eb" };
+// 짝 = 묶음: 우리 홀드 여러 개(ks) ↔ 받은 3D 조각 여러 개(pieces). 한 홀드·한 조각은 묶음 하나에만 들어감
+let D, IMG = {}, groups = [], none = new Set(), sel = null, hov = null, undo = [], view = { s: 1, x: 0, y: 0 }, saveT = null;
+let cur = "L", PCS = [];                                      // cur: 오른쪽 그림에 보이는 받은 3D (왼쪽 부분 L / 오른쪽 부분 R), PCS: 그 조각들
+function setSrc(k) { cur = k; PCS = D.pieces.filter(q => q.src === k); if (sel && sel.side === "r" && !PCS.some(q => q.i === sel.id)) sel = null; hov = null; for (const b of document.querySelectorAll("#srcs button")) b.classList.toggle("on", b.dataset.k === k); refresh(); }
+const hue = i => `hsl(${(i * 137.5) % 360} 85% 45%)`;
+const byK = k => D.holds.find(h => h.k === k), byI = i => D.pieces.find(p => p.i === i);
+const grpOf = (side, id) => groups.find(g => (side === "l" ? g.ks : g.pieces).includes(id));
+const nmK = k => { const h = byK(k); return h.id + (h.src ? "·" + h.src : ""); };
+
+async function init() {
+  D = await (await fetch("/tripo/match_data.json?" + Date.now())).json();
+  D.sources ??= [{ key: "L", label: "", image: "match_glb.jpg" }]; for (const q of D.pieces) q.src ??= "L";
+  for (const [k, f] of [["l", "match_ours.jpg"], ...D.sources.map(x => ["r:" + x.key, x.image])]) { IMG[k] = new Image(); IMG[k].src = "/tripo/" + f + "?" + Date.now(); await IMG[k].decode(); }
+  $("srcs").innerHTML = D.sources.length > 1 ? D.sources.map(x => `<button data-k="${x.key}">${x.label}</button>`).join("") : ""; for (const b of document.querySelectorAll("#srcs button")) b.onclick = () => setSrc(b.dataset.k);
+  cur = D.sources[D.sources.length - 1].key; PCS = D.pieces.filter(q => q.src === cur); for (const b of document.querySelectorAll("#srcs button")) b.classList.toggle("on", b.dataset.k === cur);
+  let sv = null; try { sv = await (await fetch("/api/load_pairs?" + Date.now())).json(); } catch (e) {}
+  const fromPairs = ps => { const gs = []; for (const p of ps) { if (!byK(p.k) || !byI(p.piece)) continue; let g = gs.find(g => g.ks.includes(p.k) || g.pieces.includes(p.piece)); if (!g) gs.push(g = { ks: [], pieces: [], auto: !!p.auto }); if (!g.ks.includes(p.k)) g.ks.push(p.k); if (!g.pieces.includes(p.piece)) g.pieces.push(p.piece); g.auto = g.auto && !!p.auto; } return gs; };
+  if (sv && Array.isArray(sv.groups)) { groups = sv.groups.map(g => ({ ks: g.ks.filter(byK), pieces: g.pieces.filter(byI), auto: !!g.auto })).filter(g => g.ks.length && g.pieces.length); none = new Set((sv.none || []).filter(byK)); $("saved").textContent = "저장된 짝을 불러왔어요"; }
+  else if (sv && Array.isArray(sv.pairs)) { groups = fromPairs(sv.pairs); none = new Set((sv.none || []).filter(byK)); $("saved").textContent = "저장된 짝을 불러왔어요"; }
+  else { groups = fromPairs(D.auto.map(a => ({ ...a, auto: true }))); $("saved").textContent = "자동으로 찾은 짝으로 시작"; }
+  for (const id of ["cl", "cr"]) bind($(id), id === "cl" ? "l" : "r");
+  window.addEventListener("resize", () => { size(); draw(); }); size(); fit(); refresh();
+}
+function size() { for (const id of ["cl", "cr"]) { const c = $(id), r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } }
+function fit() { const c = $("cl"), [x0, x1, y0, y1] = D.extent; view.s = Math.min(c.width / (x1 - x0), c.height / (y1 - y0)) * 0.97; view.x = (c.width - (x1 - x0) * view.s) / 2; view.y = (c.height - (y1 - y0) * view.s) / 2; draw(); }
+const sx = x => view.x + (x - D.extent[0]) * view.s, sy = y => view.y + (D.extent[3] - y) * view.s;          // cm → 화면
+const wx = px => (px - view.x) / view.s + D.extent[0], wy = py => D.extent[3] - (py - view.y) / view.s;      // 화면 → cm
+
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function area(it) { let a = 0; for (const P of it.poly) for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return Math.abs(a) / 2; }
+function hit(side, x, y) {                                    // 그 자리의 것 중 가장 작은 것 (볼륨 위의 홀드를 누를 수 있게)
+  const arr = side === "l" ? D.holds : PCS; let best = null, ba = 1e18;
+  for (const it of arr) if (it.poly.some(P => inPoly(x, y, P))) { const a = it._a ??= area(it); if (a < ba) { ba = a; best = it; } }
+  return best ? { side, id: side === "l" ? best.k : best.i } : null;
+}
+function bind(c, side) {
+  let down = null;
+  c.addEventListener("wheel", e => { e.preventDefault(); const d = devicePixelRatio || 1, px = e.offsetX * d, py = e.offsetY * d, f = Math.exp(-e.deltaY * 0.0015), cx = wx(px), cy = wy(py); view.s = Math.min(60, Math.max(0.3, view.s * f)); view.x = px - (cx - D.extent[0]) * view.s; view.y = py - (D.extent[3] - cy) * view.s; draw(); }, { passive: false });
+  c.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointermove", e => {
+    const d = devicePixelRatio || 1;
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) + Math.abs(dy) > 4) down.moved = true; if (down.moved) { view.x = down.vx + dx * d; view.y = down.vy + dy * d; draw(); } return; }
+    const h = hit(side, wx(e.offsetX * d), wy(e.offsetY * d)); if (JSON.stringify(h) !== JSON.stringify(hov)) { hov = h; draw(); }
+  });
+  c.addEventListener("pointerup", e => { const d = devicePixelRatio || 1; if (down && !down.moved) click(hit(side, wx(e.offsetX * d), wy(e.offsetY * d))); down = null; });
+  c.addEventListener("pointerleave", () => { if (hov) { hov = null; draw(); } });
+}
+function snap() { undo.push(JSON.stringify({ groups, none: [...none] })); if (undo.length > 100) undo.shift(); }
+const arrOf = (g, side) => side === "l" ? g.ks : g.pieces;
+function take(it) { const g = grpOf(it.side, it.id); if (g) { const a = arrOf(g, it.side); a.splice(a.indexOf(it.id), 1); } }          // 지금 묶음에서 뺌
+function tidy() { groups = groups.filter(g => g.ks.length && g.pieces.length); }                                                  // 한쪽이 빈 묶음은 없앰
+function click(h) {
+  if (!h) { sel = null; return refresh(); }
+  if (sel && sel.side !== h.side) {                           // 다른 쪽을 눌렀다 → 같은 묶음으로. 고른 것은 그대로 두니, 이어서 누르면 계속 더해짐 (하나 ↔ 여러 개)
+    let g = grpOf(sel.side, sel.id); const g2 = grpOf(h.side, h.id);
+    if (g && g === g2) return refresh();                      // 이미 같은 묶음
+    snap();
+    if (!g && g2) { arrOf(g2, sel.side).push(sel.id); g2.auto = false; }                    // 고른 것은 짝이 없고 누른 것은 있음 → 그 묶음에 들어감
+    else { if (!g) { g = { ks: [], pieces: [], auto: false }; groups.push(g); arrOf(g, sel.side).push(sel.id); } take(h); arrOf(g, h.side).push(h.id); g.auto = false; }
+    tidy(); for (const k of [sel, h].filter(x => x.side === "l").map(x => x.id)) none.delete(k); changed(); return;
+  }
+  sel = (sel && sel.side === h.side && sel.id === h.id) ? null : h; refresh();
+}
+function unpair() { if (!sel || !grpOf(sel.side, sel.id)) return; snap(); take(sel); tidy(); changed(); }                         // 고른 것만 짝에서 뺌
+function dissolve() { const g = sel && grpOf(sel.side, sel.id); if (!g) return; snap(); groups = groups.filter(x => x !== g); changed(); }   // 그 짝 전체를 해제
+function clearSel() { sel = null; refresh(); }
+function markNone() { if (!sel || sel.side !== "l") return; snap(); take(sel); tidy(); none.has(sel.id) ? none.delete(sel.id) : none.add(sel.id); sel = null; changed(); }
+function confirmSel() { const g = sel && grpOf(sel.side, sel.id); if (g && g.auto) { snap(); g.auto = false; changed(); } }
+function changed() { refresh(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 500); }
+async function save() {
+  const body = { groups: groups.map(g => ({ ks: g.ks, hold_ids: g.ks.map(k => byK(k).id), pieces: g.pieces, auto: g.auto })),
+                 pairs: groups.flatMap(g => g.ks.flatMap(k => g.pieces.map(i => ({ k, hold_id: byK(k).id, piece: i, auto: g.auto })))), none: [...none], none_ids: [...none].map(k => byK(k).id) };
+  try { const cur = await (await fetch("/api/load_pairs?" + Date.now())).json(); if (cur && cur.weights) body.weights = cur.weights; if (cur && cur.xforms) body.xforms = cur.xforms; } catch (e) {}   // 모양 고르기 화면이 저장한 가중치는 지우지 않음
+  try { const r = await fetch("/api/save_pairs", { method: "POST", body: JSON.stringify(body) }); if (!r.ok) throw 0; $("saved").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR"); }
+  catch (e) { $("saved").textContent = "저장 못 함 → 10초 뒤 다시"; saveT = setTimeout(save, 10000); }
+}
+
+function path(g, P) { g.beginPath(); P.forEach((q, i) => i ? g.lineTo(sx(q[0]), sy(q[1])) : g.moveTo(sx(q[0]), sy(q[1]))); g.closePath(); }
+function label(g, x, y, t, col) { g.font = `bold ${Math.round(13 * (devicePixelRatio || 1))}px sans-serif`; const w = g.measureText(t).width + 8, hgt = 18 * (devicePixelRatio || 1); g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(x - w / 2, y - hgt / 2, w, hgt); g.strokeStyle = col; g.lineWidth = 1.5; g.strokeRect(x - w / 2, y - hgt / 2, w, hgt); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y + 1); }
+function draw() {
+  if (!D) return; const d = devicePixelRatio || 1, hg = hov ? grpOf(hov.side, hov.id) : null, sg = sel ? grpOf(sel.side, sel.id) : null;
+  for (const side of ["l", "r"]) {
+    const c = $(side === "l" ? "cl" : "cr"), g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    g.imageSmoothingEnabled = view.s * 0.25 < 1.2; g.drawImage(IMG[side === "l" ? "l" : "r:" + cur], view.x, view.y, D.size[0] / D.px * view.s, D.size[1] / D.px * view.s);
+    const arr = side === "l" ? D.holds : PCS;
+    for (const it of arr) {
+      const id = side === "l" ? it.k : it.i, p = grpOf(side, id), n = p ? groups.indexOf(p) + 1 : 0, isSel = sel && sel.side === side && sel.id === id, isHov = hov && hov.side === side && hov.id === id;
+      const mate = p && (p === hg || p === sg) && !isSel && !isHov;                          // 가리키거나 고른 것과 같은 묶음
+      let col = "rgba(255,255,255,.55)", lw = 1, fill = null, dash = [];
+      if (p) { col = hue(n); lw = 2.2; fill = col; if (p.auto) dash = [6 * d, 4 * d]; }
+      else if (side === "l" && none.has(id)) { col = "#9ca3af"; lw = 1.5; dash = [3 * d, 3 * d]; }
+      else if (side === "l" && it.problems.length) { col = "#ef4444"; lw = 2.6; }
+      else if (side === "r") { col = "rgba(8,145,178,.8)"; lw = 1.2; }
+      for (const P of it.poly) {
+        path(g, P);
+        if (fill) { g.globalAlpha = isHov || mate ? 0.5 : 0.22; g.fillStyle = fill; g.fill(); g.globalAlpha = 1; }
+        if (isSel || isHov || mate) { g.setLineDash([]); g.strokeStyle = isSel ? "#facc15" : "#fff"; g.lineWidth = (lw + 4) * d; g.stroke(); }
+        g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = lw * d; g.stroke(); g.setLineDash([]);
+      }
+      if (view.s * 1 > 1.6 || p || (side === "l" && it.problems.length)) {
+        const t = p ? String(n) : side === "l" ? (it.problems.length ? (it.src || it.id.slice(1)) + " ?" : (view.s > 3 ? it.id.slice(1) : "")) : (view.s > 3 ? "#" + it.i : "");
+        if (t) label(g, sx(it.c[0]), sy(it.c[1]), t, p ? col : side === "l" && it.problems.length ? "#b91c1c" : "#555");
+      }
+    }
+  }
+}
+function focusOn(c) { const cv = $("cl"); view.s = Math.max(view.s, 3.2 * (devicePixelRatio || 1)); view.x = cv.width / 2 - (c[0] - D.extent[0]) * view.s; view.y = cv.height / 2 - (D.extent[3] - c[1]) * view.s; draw(); }
+function refresh() {
+  const prob = D.holds.filter(h => h.problems.length), done = prob.filter(h => grpOf("l", h.k) || none.has(h.k)).length, nauto = groups.filter(g => g.auto).length;
+  $("cnt").innerHTML = `짝 <b>${groups.length}</b>묶음 · 문제 홀드 <b>${done}/${prob.length}</b>` + (nauto ? ` · 자동 ${nauto}개 확인 전` : "");
+  const sl = i => { const q = byI(i), x = D.sources.find(y => y.key === q.src); return "#" + i + (D.sources.length > 1 && q.src !== cur ? `(${x.label})` : ""); };
+  const gtxt = g => `<div>이 짝: ${g.ks.map(nmK).join(", ")} ↔ 조각 ${g.pieces.map(sl).join(", ")}${g.auto ? " (자동)" : ""}</div>`;
+  const more = side => `<div style="color:var(--mute);font-size:12px;margin-top:3px">${side === "l" ? "오른쪽 조각을" : "왼쪽 홀드를"} 계속 누르면 이 짝에 더해져요 (하나 ↔ 여러 개).</div>`;
+  const btns = g => !g ? "" : (g.ks.length + g.pieces.length > 2 ? `<button class="warn" onclick="dissolve()">짝 전체 해제</button><button onclick="unpair()">이것만 빼기</button>` : `<button class="warn" onclick="dissolve()">짝 해제</button>`) + (g.auto ? `<button class="pri" onclick="confirmSel()">맞음</button>` : "");
+  let s = "";
+  if (!sel) s = `<b>고른 것 없음</b><div style="color:var(--mute);margin-top:4px">빨간 테두리 = 아직 짝이 없는 문제 홀드예요. 한쪽을 누르고 다른 쪽의 같은 홀드를 누르세요. 여러 개를 이어서 누르면 한 짝에 묶여요.</div>`;
+  else if (sel.side === "l") { const h = byK(sel.id), g = grpOf("l", h.k); s = `<b>${h.id}${h.src ? " · " + h.src : ""}</b> <span style="color:var(--mute)">${h.color}</span><div>${h.problems.map(x => (D.problems.find(q => q.id === x) || {}).name || x).join(", ") || "문제 없음"}</div>${g ? gtxt(g) : none.has(h.k) ? "<div>받은 3D에 없음으로 표시</div>" : "<div>→ 오른쪽에서 같은 홀드를 누르세요</div>"}${more("l")}<div class="btns">${btns(g)}<button onclick="markNone()">${none.has(h.k) ? "없음 표시 풀기" : "받은 3D에 없음"}</button><button onclick="clearSel()">고르기 끝</button></div>`; }
+  else { const q = byI(sel.id), g = grpOf("r", q.i); s = `<b>조각 #${q.i}</b> <span style="color:var(--mute)">${q.size[0]}×${q.size[1]}cm</span>${g ? gtxt(g) : "<div>→ 왼쪽에서 같은 홀드를 누르세요</div>"}${more("r")}<div class="btns">${btns(g)}<button onclick="clearSel()">고르기 끝</button></div>`; }
+  $("sel").innerHTML = s;
+  const grp = D.problems.map(p => [p.name, D.holds.filter(h => h.problems.includes(p.id)), PCOL[p.id] || "#444"]); grp.push(["문제에 없는 홀드", D.holds.filter(h => !h.problems.length), "#a8a29e"]);
+  let html = "";
+  for (const [nm, hs, col] of grp) {
+    if (!hs.length) continue; const ok = hs.filter(h => grpOf("l", h.k) || none.has(h.k)).length;
+    html += `<h3><span>${nm}</span><span>${ok}/${hs.length}</span></h3>`;
+    for (const h of hs.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+      const g = grpOf("l", h.k), ps = g ? g.pieces.map(i => "#" + i).join(" ") + (g.ks.length > 1 ? ` (홀드 ${g.ks.length}개)` : "") : "";
+      const st = g ? (g.auto ? ["auto", ps + " 자동"] : ["", ps]) : none.has(h.k) ? ["", "없음"] : h.problems.length ? ["todo", "짝 없음"] : ["", "–"];
+      html += `<div class="row${sel && sel.side === "l" && sel.id === h.k ? " on" : ""}" data-k="${h.k}"><span class="sw" style="background:${g ? hue(groups.indexOf(g) + 1) : col}"></span><span class="nm">${h.id}${h.src ? " · " + h.src : ""}</span><span class="st ${st[0]}">${st[1]}</span></div>`;
+    }
+  }
+  $("list").innerHTML = html;
+  for (const r of $("list").querySelectorAll(".row")) r.onclick = () => { const k = +r.dataset.k, g = grpOf("l", k), q = g && byI(g.pieces[0]); sel = { side: "l", id: k }; if (q && q.src !== cur) setSrc(q.src); focusOn(byK(k).c); refresh(); };
+  draw();
+}
+$("okall").onclick = () => { if (!groups.some(g => g.auto)) return; snap(); groups.forEach(g => g.auto = false); changed(); };
+$("fit").onclick = fit;
+$("undo").onclick = () => { const u = undo.pop(); if (!u) return; const o = JSON.parse(u); groups = o.groups; none = new Set(o.none); sel = null; changed(); };
+window.addEventListener("keydown", e => { if (e.key === "Escape") { sel = null; refresh(); } else if (e.key === "Delete" || e.key === "Backspace") unpair(); else if (e.key === "Enter") confirmSel(); else if (e.key === "z" && (e.ctrlKey || e.metaKey)) $("undo").click(); });
+init();
+</script>
+</body>
+</html>
