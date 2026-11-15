@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 후보 검수</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#1d1d1b; --sub:#6b6b66; --line:#e2e2dd; --ok:#1f8a4c; --no:#c0392b; --mid:#b7791f; --new:#2b6cb0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --card:#21211f; --ink:#ededea; --sub:#a3a39d; --line:#33332f; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  h1 { font-size:17px; margin:0 10px 0 0; }
+  .count { color:var(--sub); font-size:13px; }
+  header button, header select { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; }
+  .guide { padding:10px 16px 0; color:var(--sub); font-size:13px; max-width:1100px; margin:0; }
+  main { padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.fresh { border-color:var(--new); }
+  .card.ok { border-color:var(--ok); } .card.no { border-color:var(--no); opacity:.5; } .card.mid { border-color:var(--mid); }
+  .imgs { display:grid; grid-template-columns:1fr 1fr; gap:2px; background:#000; }
+  .imgs img { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; cursor:zoom-in; }
+  .meta { padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:99px; background:var(--line); white-space:nowrap; }
+  .guess { font-size:13px; color:var(--sub); }
+  a { color:inherit; font-size:13px; }
+  .btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .btns button { font:inherit; font-size:14px; padding:8px 0; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+  .btns button.on[data-v=ok] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .btns button.on[data-v=no] { background:var(--no); color:#fff; border-color:var(--no); }
+  .btns button.on[data-v=mid] { background:var(--mid); color:#fff; border-color:var(--mid); }
+  select.prob, input.memo { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); width:100%; }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:10; cursor:zoom-out; }
+  #zoom img { max-width:96vw; max-height:96vh; }
+  #out { width:calc(100% - 32px); height:140px; font:12px monospace; display:none; margin:10px 16px 0; }
+  .empty { padding:40px 16px; color:var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <h1>4번 벽(2섹터) 영상 후보 검수</h1>
+  <span class="count" id="count"></span>
+  <select id="filter">
+    <option value="todo">아직 안 고른 것</option>
+    <option value="all">전체 보기</option>
+    <option value="ok">쓸게만</option>
+  </select>
+  <button id="reload">새 후보 불러오기</button>
+  <button id="export">결과 복사</button>
+</header>
+<p class="guide">새 후보가 생기면 30초마다 자동으로 추가돼요(파란 테두리 = 새로 들어온 것). 사진 두 장은 같은 영상의 40%, 72% 지점이고, 누르면 크게 보여요. 우리 문제면 <b>쓸게</b>, 아니면 <b>아님</b>, 영상을 봐야 알겠으면 <b>애매</b>. 이미 "아님"으로 고른 회색 21개는 빠져 있어요. 다 고르면 "결과 복사"를 눌러 저한테 붙여 주세요.</p>
+<textarea id="out" readonly></textarea>
+<main id="list"></main>
+<div id="zoom"><img alt=""></div>
+<script>
+const KEY = "wall4_review_v2";
+let S = {}, C = [], seen = new Set(), fresh = new Set(), first = true;
+try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { S = {}; }
+try { seen = new Set(JSON.parse(localStorage.getItem(KEY + "_seen") || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "_seen", JSON.stringify([...seen])); } catch (e) {} };
+const PROBS = ["", "빨강 (P2)", "파랑 (P4)", "검정 A (P1)", "검정 B (P3)", "모름"];
+const list = document.getElementById("list");
+
+async function load() {
+  try {
+    const r = await fetch("list.json?t=" + Date.now());
+    const data = await r.json();
+    const before = C.length;
+    C = data;
+    C.forEach(c => { const id = c.post + "_" + c.idx; if (!seen.has(id)) { if (!first) fresh.add(id); else fresh.add(id); seen.add(id); } });
+    first = false; save();
+    if (C.length !== before) render();
+  } catch (e) {}
+}
+
+function render() {
+  const f = document.getElementById("filter").value;
+  list.innerHTML = "";
+  let done = 0, shown = 0;
+  [...C].reverse().forEach(c => {
+    const id = c.post + "_" + c.idx;
+    const st = S[id] || {};
+    if (st.v) done++;
+    if (f === "todo" && st.v) return;
+    if (f === "ok" && st.v !== "ok") return;
+    shown++;
+    const card = document.createElement("div");
+    card.className = "card" + (st.v ? " " + st.v : (fresh.has(id) ? " fresh" : ""));
+    card.innerHTML = `
+      <div class="imgs">
+        <img src="frames/${id}_a.jpg" alt="${c.date} 40% 지점" loading="lazy">
+        <img src="frames/${id}_b.jpg" alt="${c.date} 72% 지점" loading="lazy">
+      </div>
+      <div class="meta">
+        <div class="row"><b>${c.date} · ${c.grade || ""}</b><span class="tag">${c.idx}번째 영상</span></div>
+        <div class="guess">${c.guess || ""}</div>
+        <a href="https://www.instagram.com/p/${c.post}/?img_index=${c.idx}" target="_blank" rel="noopener">인스타에서 영상 보기 ↗</a>
+        <div class="btns"><button data-v="ok">쓸게</button><button data-v="mid">애매</button><button data-v="no">아님</button></div>
+        <select class="prob">${PROBS.map(p => `<option ${st.p === p ? "selected" : ""}>${p}</option>`).join("")}</select>
+        <input class="memo" placeholder="메모 (선택)" value="${(st.m || "").replace(/"/g, "&quot;")}">
+      </div>`;
+    card.querySelectorAll(".btns button").forEach(b => {
+      if (b.dataset.v === st.v) b.classList.add("on");
+      b.onclick = () => { S[id] = { ...(S[id] || {}), v: (S[id] || {}).v === b.dataset.v ? "" : b.dataset.v }; fresh.delete(id); save(); render(); };
+    });
+    card.querySelector(".prob").onchange = e => { S[id] = { ...(S[id] || {}), p: e.target.value }; save(); };
+    card.querySelector(".memo").onchange = e => { S[id] = { ...(S[id] || {}), m: e.target.value }; save(); };
+    card.querySelectorAll("img").forEach(im => im.onclick = () => { const z = document.getElementById("zoom"); z.querySelector("img").src = im.src; z.style.display = "flex"; });
+    list.appendChild(card);
+  });
+  if (!shown) list.innerHTML = `<div class="empty">${C.length ? "고를 후보가 없어요. 새 후보를 찾는 중이에요." : "후보를 찾는 중이에요. 잠시 후 자동으로 나타나요."}</div>`;
+  document.getElementById("count").textContent = `${C.length}개 중 ${done}개 고름`;
+}
+document.getElementById("zoom").onclick = e => { e.currentTarget.style.display = "none"; };
+document.getElementById("filter").onchange = render;
+document.getElementById("reload").onclick = load;
+document.getElementById("export").onclick = async () => {
+  const rows = C.map(c => { const id = c.post + "_" + c.idx, st = S[id] || {}; return { id, 날짜: c.date, 난이도: c.grade || "", 판정: { ok: "쓸게", no: "아님", mid: "애매" }[st.v] || "", 문제: st.p || "", 메모: st.m || "" }; }).filter(r => r.판정 || r.메모);
+  const txt = JSON.stringify(rows, null, 1);
+  const out = document.getElementById("out"); out.value = txt; out.style.display = "block";
+  try { await navigator.clipboard.writeText(txt); document.getElementById("export").textContent = "복사됨"; } catch (e) { out.select(); }
+};
+render(); load(); setInterval(load, 30000);
+</script>
+</body>
+</html>

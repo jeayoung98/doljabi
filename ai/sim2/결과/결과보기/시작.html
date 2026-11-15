@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시뮬2 결과 보기</title>
+<style>
+:root { --bg:#faf9f5; --fg:#1f1e1c; --mute:#6b6862; --line:#e3e0d8; --card:#fff; --accent:#c8553d; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ecebe6; --mute:#a19e96; --line:#3a3833; --card:#262522; --accent:#e07a5f; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif; }
+main { max-width:1040px; margin:0 auto; padding:32px 16px 48px; }
+h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--mute); margin:0 0 20px; }
+h2 { font-size:15px; margin:28px 0 10px; color:var(--mute); font-weight:600; }
+.wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:14px; background:var(--card); border:1px solid var(--line); }
+th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:var(--mute); font-weight:600; white-space:nowrap; } td.n { white-space:nowrap; font-variant-numeric:tabular-nums; }
+td a { color:inherit; font-weight:600; }
+a.card { display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 8px; }
+a.card:hover { border-color:var(--accent); } .t { font-weight:600; } .date { color:var(--mute); font-weight:400; font-size:13px; }
+.s { font-size:13px; color:var(--accent); } .d { color:var(--mute); font-size:14px; }
+ul { padding-left:20px; color:var(--mute); }
+</style></head><body><main>
+<h1>시뮬2(캡슐) 결과 보기</h1>
+<p class="sub">벽 1102-01 P2(빨강) · 재영 체형 · 서버 실행. 새 결과가 나오면 번호가 하나씩 늘어난다. 숫자는 폴더의 결과 파일에서 매번 다시 센 값.</p>
+<h2>발전 기록</h2>
+<div class="wrap"><table>
+<tr><th>보기</th><th>날짜</th><th>실제 12개<br>통과 / 가능 / 채점 안 함</th><th>손이 돌 속 1 cm↑<br>(손 수 · 최대 깊이)</th><th>재영님 후보 58개</th><th>확실한 실패</th></tr>
+<tr><td><a href='1_손위치_v1/index.html'>1. 손위치 v1</a></td><td>11/15</td><td class='n'>2 / 7 / 2</td><td class='n'>21/33 · 최대 6.4 cm</td><td>–</td><td class='n'>10/10 실패</td></tr><tr><td><a href='2_손위치_v2/index.html'>2. 손위치 v2</a></td><td>11/15</td><td class='n'>3 / 10 / 0</td><td class='n'>20/33 · 최대 6.5 cm</td><td>–</td><td class='n'>10/10 실패</td></tr><tr><td><a href='3_손목수정/index.html'>3. 손목 수정</a></td><td>11/15</td><td class='n'>6 / 10 / 2</td><td class='n'>33/34 · 최대 8.1 cm</td><td>–</td><td class='n'>10/10 실패</td></tr><tr><td><a href='4_성인_cos/index.html'>4. 성인 기준 + cos</a></td><td>11/15</td><td class='n'>4 / 8 / 2</td><td class='n'>27/34 · 최대 6.6 cm</td><td>통과 15 · 경계 11 · 동적 23 · 실패 9</td><td class='n'>–</td></tr><tr><td><a href='5_성인_depth/index.html'>5. 성인 기준 + depth(cap40)</a></td><td>11/15</td><td class='n'>6 / 9 / 2</td><td class='n'>29/34 · 최대 4.7 cm</td><td>통과 29 · 경계 6 · 동적 17 · 실패 6</td><td class='n'>–</td></tr><tr><td><a href='6_성인_실패합성/index.html'>6. 성인 기준 · 확실한 실패 + 합성</a></td><td>11/15</td><td class='n'>–</td><td class='n'>–</td><td>–</td><td class='n'>10/10 실패</td></tr><tr><td><a href='7_손걸기_v1/index.html'>7. 손 걸기 v1 (손+아래팔 2 cm 제한)</a></td><td>11/15</td><td class='n'>3 / 7 / 4</td><td class='n'>15/34 · 최대 3.0 cm</td><td>–</td><td class='n'>–</td></tr><tr><td><a href='8_손걸기_위치만/index.html'>8. 손 걸기 A: 위치만 (깊이 제한 없음)</a></td><td>11/15</td><td class='n'>3 / 8 / 3</td><td class='n'>12/34 · 최대 3.3 cm</td><td>–</td><td class='n'>–</td></tr><tr><td><a href='9_손걸기_손만제한/index.html'>9. 손 걸기 B: 손만 2 cm 제한</a></td><td>11/15</td><td class='n'>2 / 8 / 3</td><td class='n'>13/34 · 최대 2.6 cm</td><td>–</td><td class='n'>–</td></tr>
+</table></div>
+<ul>
+<li>실제 12개는 영상에서 성공한 동작: 통과·가능이 많을수록 맞음. 채점 안 함 = 시작 자세를 못 풂.</li>
+<li>손이 돌 속: 마지막 자세에서 화면의 손 막대 중심선이 잡은 홀드 메시 안에 1 cm 넘게 들어간 손의 수(실제 동작 + 공중 발 추정, 손 2개씩). 0에 가까울수록 좋음.</li>
+<li>확실한 실패는 10/10 실패여야 맞음. 판정: 통과 ≤ 1.0, 경계 ≤ 1.15, 동적 ≤ 3.0, 그 위나 안 닿으면 실패.</li>
+</ul>
+<h2>보기 열기</h2>
+<a class='card' href='1_손위치_v1/index.html'><div class='t'>1. 손위치 v1 <span class='date'>11/15</span></div><div class='s'>SIM2_HANDFIT (기본 규칙 cos)</div><div class='d'>손을 턱 선에 거는 첫 버전. 손바닥이 턱 위로 가는 부호 버그가 있었음.</div></a><a class='card' href='2_손위치_v2/index.html'><div class='t'>2. 손위치 v2 <span class='date'>11/15</span></div><div class='s'>SIM2_HANDFIT 부호 수정</div><div class='d'>손바닥을 당기는 쪽(+dir)으로 뒤집음.</div></a><a class='card' href='3_손목수정/index.html'><div class='t'>3. 손목 수정 <span class='date'>11/15</span></div><div class='s'>SIM2_HANDFIT + SIM2_WRISTFIX</div><div class='d'>손 장축을 아래팔·손가락 방향 중간으로, 손목 범위 축소. 손 모양 가장 나음 — 단 손이 돌 속에 박힘.</div></a><a class='card' href='4_성인_cos/index.html'><div class='t'>4. 성인 기준 + cos <span class='date'>11/15</span></div><div class='s'>SIM2_COEF=adult · SIM2_GRIP_BW=0.68</div><div class='d'>문헌 성인 남성 계수, 한 손 한도 0.68배. 재영님 75개.</div></a><a class='card' href='5_성인_depth/index.html'><div class='t'>5. 성인 기준 + depth(cap40) <span class='date'>11/15</span></div><div class='s'>+ SIM2_GRIP=depth (깊은 입구 40°까지 감소 없음)</div><div class='d'>실제 동작은 더 맞지만 재영님이 거른 후보를 더 많이 통과시킴.</div></a><a class='card' href='6_성인_실패합성/index.html'><div class='t'>6. 성인 기준 · 확실한 실패 + 합성 <span class='date'>11/15</span></div><div class='s'>SIM2_COEF=adult · SIM2_GRIP_BW=0.68 · sure+synth</div><div class='d'>확실한 실패 10 + 합성 200. P1~P4는 같은 벽(홀드 색만 P2 기준). 이후 합성은 안 쓰기로 함.</div></a><a class='card' href='7_손걸기_v1/index.html'><div class='t'>7. 손 걸기 v1 (손+아래팔 2 cm 제한) <span class='date'>11/15</span></div><div class='s'>SIM2_HOOK + SIM2_WRISTFIX (깊이 제한 2 cm, 손+아래팔)</div><div class='d'>손끝은 턱에, 손바닥은 돌 밖으로. 시작 자세를 못 푼 동작이 늘어 실제 통과가 줄었음.</div></a><a class='card' href='8_손걸기_위치만/index.html'><div class='t'>8. 손 걸기 A: 위치만 (깊이 제한 없음) <span class='date'>11/15</span></div><div class='s'>SIM2_HOOK + SIM2_WRISTFIX · SIM2_HOOK_DEPTH=off</div><div class='d'>손끝은 턱, 손바닥은 돌 밖(60° 기울임). 깊이 제한을 꺼도 판정은 7번과 비슷 → 원인은 손 위치.</div></a><a class='card' href='9_손걸기_손만제한/index.html'><div class='t'>9. 손 걸기 B: 손만 2 cm 제한 <span class='date'>11/15</span></div><div class='s'>SIM2_HOOK + SIM2_WRISTFIX · SIM2_HOOK_ARM=0</div><div class='d'>아래팔은 빼고 손바닥 공만 잡은 홀드에 2 cm까지. 7번 실제 동작이 &#x27;발 떼는 순간 흔들림&#x27;으로 바뀜.</div></a>
+</main></body></html>

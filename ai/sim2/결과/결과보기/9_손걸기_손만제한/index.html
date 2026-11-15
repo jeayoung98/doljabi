@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 손 걸기 B: 손만 2 cm 제한</title>
+<style>
+  :root { --ink: #1c2330; --sub: #5b6577; --line: #d9dee7; --card: rgba(255,255,255,.93); --accent: #2f6fed; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #eef1f6; color: var(--ink); overflow: hidden;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; font-size: 13px; }
+  #side { position: absolute; left: 0; top: 0; bottom: 0; width: 370px; background: #fff; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; }
+  #main { position: absolute; left: 370px; right: 0; top: 0; bottom: 0; }
+  #main canvas { display: block; }
+  #head { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #head h1 { font-size: 15px; margin: 0 0 4px; }
+  #prog { color: var(--sub); font-variant-numeric: tabular-nums; }
+  #search { width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  #filters { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  button { font: inherit; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { border-color: #b8c0cf; }
+  button.on { border-color: var(--accent); background: #eaf1ff; color: #1747b8; font-weight: 700; }
+  #list { flex: 1; overflow-y: auto; padding: 4px 0 40px; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 8px 12px; font-weight: 700; background: #f6f8fb; position: sticky; top: 0; z-index: 2; }
+  summary .cnt { font-weight: 400; color: var(--sub); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .gopt { padding: 4px 12px 6px; color: var(--sub); }
+  .gopt select { font: inherit; }
+  details details summary { background: #fff; font-weight: 600; padding: 5px 12px 5px 22px; top: 33px; z-index: 1; }
+  .item { display: flex; gap: 8px; align-items: center; padding: 4px 12px 4px 26px; cursor: pointer; }
+  .item:hover { background: #f1f5fb; }
+  .item.sel { background: #e3edff; }
+  .item .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #c3c9d4; }
+  .item .lab { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .t { color: var(--sub); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .item.pending .lab, .item.skipped .lab { color: #8a93a3; }
+  .item.running .dot { background: #e8a400; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .card { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(20,30,50,.08); backdrop-filter: blur(6px); }
+  #caption { top: 12px; left: 12px; padding: 12px 16px; max-width: min(640px, calc(100% - 300px)); }
+  #caption .move { font-size: 17px; font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #caption .badge { font-size: 13px; font-weight: 700; color: #fff; padding: 2px 10px; border-radius: 999px; }
+  #caption .why { margin-top: 5px; color: var(--sub); line-height: 1.45; }
+  #caption .load { margin-top: 5px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  #caption.warn { border-color: #d63a3a; }
+  #caption .alert { margin-top: 5px; color: #b42222; font-weight: 700; }
+  #panel { top: 12px; right: 12px; width: 220px; padding: 12px; }
+  #panel h3 { margin: 0 0 6px; font-size: 12px; color: var(--sub); }
+  #panel section + section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .crow { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .crow input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .tog { display: flex; gap: 6px; align-items: center; margin: 4px 0; cursor: pointer; }
+  #bar { left: 12px; right: 12px; bottom: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+  #bar input[type=range] { flex: 1; accent-color: var(--accent); }
+  #count { color: var(--sub); font-variant-numeric: tabular-nums; min-width: 70px; text-align: right; }
+  #hint { position: absolute; left: 12px; bottom: 66px; color: var(--sub); font-size: 12px; }
+  #msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; color: var(--sub); font-size: 15px; padding: 40px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <div id="head"><h1>9 손 걸기 B: 손만 2 cm 제한</h1><div id="prog">불러오는 중…</div>
+    <input id="search" placeholder="검색: 홀드 번호(H070, 106), 파일 이름, 팔다리(lh rh lf rf)">
+    <div id="filters"></div></div>
+  <div id="list"></div>
+</div>
+<div id="main">
+  <div id="msg"></div>
+  <div id="caption" class="card"><div class="move">목록에서 항목을 고르세요</div><div class="why"></div><div class="load"></div><div class="alert"></div></div>
+  <div id="panel" class="card">
+    <section><h3>팔다리 색</h3><div id="colors"></div></section>
+    <section><h3>보기</h3>
+      <label class="tog"><input type="checkbox" id="tMoved"> 움직인 팔다리 강조</label>
+      <label class="tog"><input type="checkbox" id="tLoad"> 부하(관절 토크/한도) 색으로 보기</label>
+      <div style="color:#5b6577;font-size:11px;line-height:1.4">초록 0 → 노랑 1(한계) → 빨강 1.15+(한계 초과)</div></section>
+    <section><h3>보는 방향</h3><div id="views" style="display:flex;gap:4px"></div></section>
+  </div>
+  <div id="hint">드래그: 돌리기 · 휠: 확대 · 오른쪽 드래그: 이동 · ←→: 이전/다음 항목 · , . : 한 프레임 · 스페이스: 재생/정지 · 빨강 = 겹침, 노랑 선 = 못 닿은 거리</div>
+  <div id="bar" class="card"><button id="play">⏸</button><input id="seek" type="range" min="0" value="0"><div id="count"></div></div>
+</div>
+<script>
+// three.js: the copy next to this page first (works without internet), else the CDN
+document.write('<script src="three.min.js"><\/script><script src="OrbitControls.js"><\/script>');
+</script>
+<script>
+if (typeof THREE === "undefined" || !THREE.OrbitControls)
+  document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>' +
+                 '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+</script>
+<script src="wall.js"></script>
+<script src="skin.js"></script>
+<script src="manifest.js"></script>
+<script>
+const VERDICT = { pass: ["통과", "#1fa046"], borderline: ["경계", "#7d4fd0"], dynamic: ["동적", "#d99200"], fail: ["실패", "#d63a3a"] };
+const GROUPS = { real: "① 실제 동작 (영상, 전부 성공)", cand: "② 재영님 후보", sure: "③ 확실한 실패 (재영님)", check: "④ 점검 케이스", synth: "⑤ 합성 후보" };
+const LIMB_KO = { lh: "왼손", rh: "오른손", lf: "왼발", rf: "오른발" };
+const PART_KO = { LA: "왼팔", RA: "오른팔", LL: "왼다리", RL: "오른다리", T: "몸통" };
+const $ = id => document.getElementById(id);
+function fatal(t) { const m = $("msg"); m.style.display = "flex"; m.textContent = t; }
+// Without three.js (offline, blocked CDN) the list, filters and progress still work: THREE becomes a do-nothing stand-in.
+const HAS3D = typeof THREE !== "undefined" && !!THREE.OrbitControls && !location.search.includes("no3d");
+if (!HAS3D) {
+  const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub()), apply: () => stub(), construct: () => stub(), set: () => true });
+  window.THREE = stub();
+  fatal("3D를 못 불러왔어요 (three.min.js / OrbitControls.js 가 이 폴더에 없고 인터넷도 안 돼요). 목록·판정·진행은 그대로 보여요.");
+}
+addEventListener("error", e => { const p = document.getElementById("prog"); if (p) p.textContent = "오류: " + e.message; });
+if (!window.PV_WALL || !window.PV_SKIN) fatal("wall.js / skin.js 가 없어요 (run_view.py 가 만들어요).");
+
+// ---------------- 3D scene (MuJoCo axes: z up) ----------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+if (HAS3D) $("main").prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef1f6);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xaab3c2, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(2, -5, 6); scene.add(sun);
+
+function shape(g, DATA) {
+  const [a, b, c] = g.size;
+  if (g.mesh != null) {
+    const m = DATA.meshes[g.mesh], geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(m.vert, 3));
+    geo.setIndex(m.face); geo.computeVertexNormals(); return geo;
+  }
+  if (g.type === "plane") return new THREE.PlaneGeometry(14, 14);
+  if (g.type === "sphere") return new THREE.SphereGeometry(a, 24, 16);
+  if (g.type === "ellipsoid") return new THREE.SphereGeometry(1, 24, 16).scale(a, b, c);
+  if (g.type === "box") return new THREE.BoxGeometry(2 * a, 2 * b, 2 * c);
+  return new THREE.CylinderGeometry(a, a, 2 * b, 24).rotateX(Math.PI / 2);
+}
+const place = (mesh, p, i) => { mesh.position.set(p[i], p[i + 1], p[i + 2]); mesh.quaternion.set(p[i + 4], p[i + 5], p[i + 6], p[i + 3]); };
+
+const holds = {};                                    // hold number -> [{mesh, mat}]
+const holdCenter = {};
+PV_WALL.geoms.forEach(g => {
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(...g.rgba.slice(0, 3)), roughness: .85, metalness: 0,
+    transparent: g.rgba[3] < 1, opacity: g.rgba[3], side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(shape(g, PV_WALL), mat);
+  place(mesh, g.pose, 0);
+  scene.add(mesh);
+  const hn = g.name.match(/^(?:hold_|hvis_)(.+)$/)?.[1] ?? g.name.match(/^hpart_(.+)_\d+$/)?.[1];
+  if (hn) { (holds[hn] = holds[hn] || []).push({ mesh, mat }); holdCenter[hn] = holdCenter[hn] || g.pose.slice(0, 3); }
+});
+const skinMeshes = PV_SKIN.geoms.map(g => {
+  const flat = g.mesh != null;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: .82, metalness: 0, flatShading: flat });
+  const mesh = new THREE.Mesh(shape(g, PV_SKIN), mat);
+  scene.add(mesh);
+  return { mesh, mat, part: g.part, joint: g.joint };
+});
+const marks = new THREE.Group(); scene.add(marks);
+
+// ---------------- colours ----------------
+const toHex = c => "#" + c.map(v => Math.round(255 * v).toString(16).padStart(2, "0")).join("");
+const colors = {};
+Object.keys(PV_SKIN.parts).forEach(k => {
+  colors[k] = toHex(PV_SKIN.limb[k]);
+  const row = document.createElement("div"); row.className = "crow";
+  const inp = document.createElement("input"); inp.type = "color"; inp.value = colors[k];
+  inp.oninput = () => { colors[k] = inp.value; paint(); };
+  row.append(inp, document.createTextNode(PART_KO[k] || PV_SKIN.parts[k]));
+  $("colors").append(row);
+});
+$("tMoved").onchange = $("tLoad").onchange = () => paint();
+function loadColor(r) {                              // 0 green -> 1 yellow -> 1.15+ red
+  const x = Math.max(0, Math.min(r / 1.15, 1));
+  const c = x < .87 ? [0.12 + 0.88 * (x / .87), 0.7, 0.2 * (1 - x / .87)] : [0.95, 0.7 * (1 - (x - .87) / .13), 0.1];
+  return new THREE.Color(...c);
+}
+
+// ---------------- items ----------------
+let manifest = { items: [], updated: 0 };
+let cur = null, frames = [], fi = 0, playing = true, wait = 0, held = false;
+const filt = { verdict: "all", q: "" };
+const subBy = { real: "none", cand: "limb", sure: "verdict", check: "verdict", synth: "problem" };
+const SUBS = { cand: { limb: "움직인 팔다리", verdict: "판정", none: "묶지 않음" },
+               real: { none: "묶지 않음", verdict: "판정" }, sure: { verdict: "판정", none: "묶지 않음" }, check: { verdict: "판정", none: "묶지 않음" },
+               synth: { problem: "문제", expected: "expected", verdict: "판정", none: "묶지 않음" } };
+const status = it => it.status || "pending";
+const feas = v => ["pass", "borderline", "dynamic"].includes(v);
+// 재영님 쪽 거친 판정(coarse_pass) vs 우리: 같으면 ✓, 다르면 ✗ (후보 그룹만)
+const agree = it => (it.group === "cand" && status(it) === "done" && it.expected) ? ((it.expected.startsWith("pass")) === feas(it.verdict)) :
+  (it.group === "sure" && status(it) === "done") ? !feas(it.verdict) : null;   // sure: right when the grader says it cannot be done
+const guessed = it => it.guess || (it.notes && it.notes.length);
+const vkey = it => status(it) === "done" ? (it.verdict || "none") : status(it);
+
+function matches(it) {
+  if (filt.verdict !== "all") {
+    const v = vkey(it);
+    if (filt.verdict === "wait" ? !["pending", "running", "skipped"].includes(v) : v !== filt.verdict) return false;
+  }
+  const q = filt.q.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [it.id, it.label, ...(it.holds || []), ...(it.holds || []).map(h => "h" + h), it.moved || "", it.file || ""].join(" ").toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w.replace(/^#/, "")));
+}
+function subKey(g, it) {
+  const how = subBy[g];
+  if (how === "limb") return (it.moved || "-").split("+").map(l => LIMB_KO[l] || l).join("+") || "그대로";
+  if (how === "verdict") return status(it) === "done" ? (VERDICT[it.verdict]?.[0] || "채점 안 함") : ({ pending: "대기", running: "계산 중", skipped: "건너뜀" }[status(it)]);
+  if (how === "problem") return it.problem || "-";
+  if (how === "expected") return "expected: " + (it.expected || "모름");
+  return "";
+}
+const tally = items => {
+  const c = { pass: 0, borderline: 0, dynamic: 0, fail: 0, run: 0, wait: 0, skip: 0, none: 0 };
+  items.forEach(it => { const s = status(it); if (s === "done") c[it.verdict] != null ? c[it.verdict]++ : c.none++; else if (s === "running") c.run++; else if (s === "skipped") c.skip++; else c.wait++; });
+  return c;
+};
+const tallyText = c => `통과 ${c.pass} · 경계 ${c.borderline} · 동적 ${c.dynamic} · 실패 ${c.fail}` + (c.none ? ` · 채점 안 함 ${c.none}` : "") +
+  (c.skip ? ` · 건너뜀 ${c.skip}` : "") + ` | 계산 중 ${c.run} · 대기 ${c.wait}`;
+const openState = new Set(JSON.parse(localStorage.getItem("pvopen") || '["real"]'));
+
+function rowEl(it) {
+  const d = document.createElement("div");
+  d.className = "item " + status(it) + (cur && cur.id === it.id ? " sel" : "");
+  d.dataset.id = it.id;
+  const dot = document.createElement("span"); dot.className = "dot";
+  if (status(it) === "done") dot.style.background = VERDICT[it.verdict]?.[1] || "#9aa3b2";
+  const lab = document.createElement("span"); lab.className = "lab"; lab.textContent = it.label; lab.title = it.label;
+  const t = document.createElement("span"); t.className = "t";
+  t.textContent = status(it) === "done" ? ((it.effort != null ? it.effort : "") + (agree(it) === null ? "" : agree(it) ? " ✓" : " ✗")) : ({ pending: "대기", running: "계산 중", skipped: "건너뜀" }[status(it)]);
+  if (agree(it) === false) t.title = "재영님 거름과 불일치", t.style.color = "#b42222";
+  if (guessed(it)) lab.textContent = lab.textContent + "  (발 자리 추정)";
+  d.append(dot, lab, t);
+  d.onclick = () => select(it.id);
+  return d;
+}
+function renderList() {
+  const box = $("list"), keep = box.scrollTop;
+  box.textContent = "";
+  Object.entries(GROUPS).forEach(([g, title]) => {
+    const all = manifest.items.filter(it => it.group === g);
+    if (!all.length) return;
+    const det = document.createElement("details"); det.open = openState.has(g);
+    det.ontoggle = () => { det.open ? openState.add(g) : openState.delete(g); localStorage.setItem("pvopen", JSON.stringify([...openState])); };
+    const sm = document.createElement("summary");
+    const c = tally(all), done = all.filter(it => ["done", "skipped"].includes(status(it))).length;
+    sm.innerHTML = `${title}<span class="cnt">완료 ${done}/${all.length}</span><div class="cnt" style="margin:2px 0 0">${tallyText(c)}</div>`;
+    det.append(sm);
+    if (SUBS[g] && Object.keys(SUBS[g]).length > 1) {
+      const o = document.createElement("div"); o.className = "gopt"; o.append("묶기: ");
+      const sel = document.createElement("select");
+      Object.entries(SUBS[g]).forEach(([k, ko]) => sel.add(new Option(ko, k, false, subBy[g] === k)));
+      sel.onchange = () => { subBy[g] = sel.value; renderList(); };
+      o.append(sel); det.append(o);
+    }
+    const vis = all.filter(matches);
+    const buckets = new Map();
+    vis.forEach(it => { const k = subKey(g, it); (buckets.get(k) || buckets.set(k, []).get(k)).push(it); });
+    [...buckets.entries()].forEach(([k, its]) => {
+      if (k === "") { its.forEach(it => det.append(rowEl(it))); return; }
+      const d2 = document.createElement("details"); d2.open = its.length <= 14 || openState.has(g + "/" + k);
+      d2.ontoggle = () => { d2.open ? openState.add(g + "/" + k) : openState.delete(g + "/" + k); localStorage.setItem("pvopen", JSON.stringify([...openState])); };
+      const s2 = document.createElement("summary"); s2.innerHTML = `${k}<span class="cnt">${its.length}</span>`;
+      d2.append(s2); its.forEach(it => d2.append(rowEl(it))); det.append(d2);
+    });
+    if (!vis.length) { const e = document.createElement("div"); e.className = "gopt"; e.textContent = "조건에 맞는 항목 없음"; det.append(e); }
+    box.append(det);
+  });
+  box.scrollTop = keep;
+  const all = tally(manifest.items), n = manifest.items.length, done = manifest.items.filter(it => ["done", "skipped"].includes(status(it))).length;
+  $("prog").textContent = `완료 ${done}/${n} · 계산 중 ${all.run} · 대기 ${all.wait}   (통과 ${all.pass} · 경계 ${all.borderline} · 동적 ${all.dynamic} · 실패 ${all.fail})`;
+}
+const FILTERS = [["all", "전체"], ["pass", "통과"], ["borderline", "경계"], ["dynamic", "동적"], ["fail", "실패"], ["wait", "대기/계산 중"]];
+FILTERS.forEach(([k, ko]) => {
+  const b = document.createElement("button"); b.textContent = ko; b.dataset.k = k;
+  b.onclick = () => { filt.verdict = k; document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("on", x.dataset.k === k)); renderList(); };
+  if (k === "all") b.classList.add("on");
+  $("filters").append(b);
+});
+$("search").oninput = e => { filt.q = e.target.value; renderList(); };
+
+// ---------------- selecting and showing an item ----------------
+function holdColors(frame, it) {
+  const tg = new Set(it.targets || manifest.targets || []);
+  Object.entries(holds).forEach(([n, hs]) => hs.forEach(o => o.mat.color.set(tg.has(n) ? 0xd6584a : 0x9aa0aa)));
+  const paintHold = (n, c) => holds[n] && holds[n].forEach(o => o.mat.color.set(c));
+  (it.holds || []).forEach(n => paintHold(n, 0xffb020));                       // the item's holds, until it has frames
+  if (frame) {
+    frame.held.forEach(n => paintHold(n, 0x3388ff));
+    if (it.to && it.verdict && VERDICT[it.verdict]) paintHold(String(it.to), VERDICT[it.verdict][1]);
+    (frame.hith || []).forEach(n => paintHold(n, 0xff0000));
+  }
+}
+function select(id) {
+  const it = manifest.items.find(x => x.id === id);
+  if (!it) return;
+  cur = it; frames = []; fi = 0;
+  document.querySelectorAll(".item").forEach(e => e.classList.toggle("sel", e.dataset.id === id));
+  if (status(it) === "done" || status(it) === "skipped") loadData(it); else showPending(it);
+}
+function loadData(it) {
+  if (window.PV && PV[it.id] && PV[it.id]._ts === it.ts) return start(PV[it.id]);
+  const s = document.createElement("script");
+  s.src = `data/${it.id}.js?t=${it.ts || Date.now()}`;
+  s.onload = () => { if (PV && PV[it.id]) { PV[it.id]._ts = it.ts; if (cur && cur.id === it.id) start(PV[it.id]); } };
+  s.onerror = () => { if (cur && cur.id === it.id) showPending(status(it) === "skipped" ? it : { ...it, status: "pending", why: "결과 파일을 못 읽었어요 (data/" + it.id + ".js)" }); };
+  document.body.append(s);
+}
+function showPending(it) {
+  frames = []; marks.clear();
+  skinMeshes.forEach(s => s.mesh.visible = false);
+  holdColors(null, it);
+  const st = status(it);
+  $("caption").classList.remove("warn");
+  $("caption").querySelector(".move").innerHTML = `<span>${it.label}</span><span class="badge" style="background:#8a93a3">${{ pending: "대기", running: "계산 중", skipped: "건너뜀" }[st] || st}</span>`;
+  $("caption").querySelector(".why").textContent = it.why || (st === "running" ? "아직 계산 중이에요. 끝나면 자동으로 켜져요. 노랑 = 이 항목이 쓰는 홀드" : st === "skipped" ? "" : "아직 안 돌렸어요. 노랑 = 이 항목이 쓰는 홀드");
+  $("caption").querySelector(".load").textContent = "";
+  $("caption").querySelector(".alert").textContent = "";
+  $("seek").max = 0; $("count").textContent = "";
+  focusHolds(it.holds || []);
+}
+let data = null;
+function start(D) {
+  data = D; frames = D.frames; fi = 0;
+  skinMeshes.forEach(s => s.mesh.visible = true);
+  $("seek").max = frames.length - 1;
+  show(0, true);
+  focusFrame();
+}
+function paint() {
+  if (!frames.length) return;
+  const f = frames[fi], moved = new Set(data.moved_parts || []);
+  const onlyMoved = $("tMoved").checked, byLoad = $("tLoad").checked, hit = new Set(f.hitp || []);
+  skinMeshes.forEach(({ mat, part, joint }) => {
+    let c;
+    if (hit.has(part) && !joint) c = [1, 0, 0, 1];
+    else if (byLoad && !joint) { const k = loadColor((f.ll || {})[part] ?? 0); c = [k.r, k.g, k.b, 1]; }
+    else if (joint) c = (onlyMoved ? PV_SKIN.dim : PV_SKIN.looks.limbs)[1];
+    else if (onlyMoved) c = moved.has(part) ? [...hex(colors[part]), 1] : PV_SKIN.dim[0];
+    else c = part === "T" ? PV_SKIN.looks.limbs[0] : [...hex(colors[part]), 1];
+    mat.color.setRGB(c[0], c[1], c[2]); mat.opacity = c[3];
+    mat.transparent = c[3] < 1; mat.depthWrite = c[3] >= 1; mat.needsUpdate = true;
+  });
+}
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+function dot(p, color, r) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color })); s.position.set(...p); marks.add(s); }
+function line(a, b, color) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B);
+  if (L < 1e-4) return;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L, 8), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  marks.add(m);
+}
+function show(k, quiet) {
+  if (!frames.length) return;
+  fi = (k + frames.length) % frames.length;
+  const f = frames[fi], it = cur;
+  skinMeshes.forEach(({ mesh }, n) => place(mesh, f.g, 7 * n));
+  holdColors(f, { ...it, ...data });
+  marks.clear();
+  (f.smears || []).forEach(p => dot(p, 0x1fd040, 0.03));
+  const last = fi === frames.length - 1;
+  if (last || fi > 0) {                              // the move's marks: closest approach, wall point as given
+    (data.marks.pts || []).forEach(p => dot(p, 0xff2a2a, 0.03));
+    (data.marks.lines || []).forEach(([a, b]) => line(a, b, 0xffd000));
+  }
+  paint();
+  const cap = $("caption"), v = VERDICT[data.verdict];
+  cap.querySelector(".move").innerHTML = `<span>${data.label}</span>` + (v ? `<span class="badge" style="background:${v[1]}">${v[0]}${data.effort != null ? " " + data.effort : ""}</span>` :
+    `<span class="badge" style="background:#8a93a3">채점 안 함</span>`);
+  const man = manifest.items.find(x => x.id === it.id) || it, ag = agree(man);
+  cap.querySelector(".why").textContent = (data.verdict ? "" : (data.start_why ? "시작 자세를 못 풂: " + data.start_why + " — " : "")) + (data.why || "") + (data.code ? `  [${data.code}]` : "") +
+    (ag === null ? "" : man.group === "sure" ? `  · 재영님 확실한 실패 / 우리: ${feas(data.verdict) ? "가능(잘못 통과)" : "불가(맞음)"}` :
+      `  · 재영님 거름: ${man.expected.startsWith("pass") ? "통과" : "걸러짐"} / 우리: ${feas(data.verdict) ? "가능" : "불가"} → ${ag ? "일치" : "불일치"}`) +
+    (data.notes && data.notes.length ? "  · 메모: " + data.notes.join(" / ") : "");
+  const t = f.t == null ? "∞" : f.t.toFixed(2);
+  cap.querySelector(".load").textContent = (fi === 0 ? "현재 자세" : `${f.phase || ""}`) + ` · 부하 ${t}${f.worst ? " (" + f.worst + ")" : ""} · 손발 이탈 ${f.drift} cm` +
+    (f.hit ? ` · 겹침: ${f.hit}` : "");
+  const bad = f.ham > 0 || (f.nll != null && f.nll > 31);
+  cap.classList.toggle("warn", bad || !!f.hit);
+  cap.querySelector(".alert").textContent = bad ? `⚠ 몸 자세 이상: ${f.ham > 0 ? f.ham_what + " " + f.ham + "° 초과" : "사람이 잘 안 취하는 자세 (nll " + f.nll + ")"}` : "";
+  $("seek").value = fi;
+  $("count").textContent = `${fi + 1} / ${frames.length}`;
+}
+// ---------------- camera ----------------
+const out = new THREE.Vector3(PV_WALL.out[0], PV_WALL.out[1], 0).normalize();
+const side = new THREE.Vector3(PV_WALL.side[0], PV_WALL.side[1], 0).normalize();
+let tgt = new THREE.Vector3(...PV_WALL.target);
+function view(k) {
+  const dir = { back: out.clone(), side: side.clone().multiplyScalar(.92).addScaledVector(out, .38),
+                front3: out.clone().multiplyScalar(.8).addScaledVector(side, -.6) }[k].normalize();
+  camera.position.copy(tgt).addScaledVector(dir, 4.2).add(new THREE.Vector3(0, 0, .35));
+  controls.target.copy(tgt); controls.update();
+}
+[["back", "뒤"], ["side", "옆"], ["front3", "비스듬히"]].forEach(([k, ko]) => {
+  const b = document.createElement("button"); b.textContent = ko; b.onclick = () => view(k); $("views").append(b);
+});
+function focusHolds(hs) {
+  const ps = hs.map(h => holdCenter[h]).filter(Boolean);
+  if (!ps.length) return;
+  tgt = new THREE.Vector3(ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length, ps.reduce((s, p) => s + p[2], 0) / ps.length);
+  view("back");
+}
+function focusFrame() {
+  const ps = [...new Set(frames.flatMap(f => f.held))].map(h => holdCenter[h]).filter(Boolean);
+  if (ps.length) {
+    tgt = new THREE.Vector3(ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length, ps.reduce((s, p) => s + p[2], 0) / ps.length + 0.2);
+    view("back");
+  }
+}
+// ---------------- playback, keys ----------------
+const play = $("play"), seek = $("seek");
+const setPlay = p => { playing = p; play.textContent = p ? "⏸" : "▶"; };
+play.onclick = () => setPlay(!playing);
+seek.oninput = () => { setPlay(false); show(+seek.value); };
+function nextItem(d) {
+  const rows = [...document.querySelectorAll(".item")];
+  if (!rows.length) return;
+  const at = rows.findIndex(e => e.classList.contains("sel"));
+  const to = rows[(at + d + rows.length) % rows.length];
+  to.scrollIntoView({ block: "nearest" });
+  select(to.dataset.id);
+}
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlay(!playing); }
+  if (e.code === "ArrowRight") { e.preventDefault(); nextItem(1); }
+  if (e.code === "ArrowLeft") { e.preventDefault(); nextItem(-1); }
+  if (e.key === ".") { setPlay(false); show(fi + 1); }
+  if (e.key === ",") { setPlay(false); show(fi - 1); }
+});
+setInterval(() => {
+  if (!playing || !frames.length) return;
+  if (wait > 0) { wait--; return; }
+  const n = (fi + 1) % frames.length;
+  if (!held && (n === 0 || n === 1 || n === frames.length - 1)) { wait = n === 0 ? 8 : 5; held = true; return; }   // rest on the current pose and on the last
+  held = false; show(n);
+}, 90);
+
+// ---------------- manifest polling (a few seconds, no reload) ----------------
+function applyManifest() {
+  const M = window.PV_MANIFEST;
+  if (!M || M.updated === manifest.updated) return;
+  const was = cur && manifest.items.find(x => x.id === cur.id);
+  manifest = M;
+  renderList();
+  if (cur) {
+    const now = manifest.items.find(x => x.id === cur.id);
+    if (now && was && (status(now) !== status(was) || now.ts !== was.ts)) { cur = now; if (status(now) === "done") loadData(now); else showPending(now); }
+    else if (now) cur = now;
+  }
+}
+function poll() {
+  const s = document.createElement("script");
+  s.src = "manifest.js?t=" + Date.now();
+  s.onload = () => { applyManifest(); s.remove(); };
+  s.onerror = () => s.remove();
+  document.body.append(s);
+}
+function fit() { const m = $("main"); renderer.setSize(m.clientWidth, m.clientHeight); camera.aspect = m.clientWidth / m.clientHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", fit);
+fit(); view("back");
+skinMeshes.forEach(s => s.mesh.visible = false);
+applyManifest(); if (!manifest.items.length) $("prog").textContent = "아직 목록이 없어요 (run_view.py 를 먼저 돌려요)";
+setInterval(poll, 3000);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>

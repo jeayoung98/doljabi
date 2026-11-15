@@ -1,0 +1,73 @@
+{
+ "wall": "1102-01-P2",
+ "person": "jaeyoung",
+ "human": {
+  "height": 1.72,
+  "ape": 1.005813953488372,
+  "mass": 61.0,
+  "flex": 1.0,
+  "strength": 1.0,
+  "grip_bw": 0.8,
+  "skin_mu": 0.7,
+  "shoe_mu": 1.06,
+  "hip_wall": 0.18,
+  "contact_nm": {
+   "H": 15,
+   "F": 10
+  },
+  "grip_turn_deg": {
+   "H": 20,
+   "F": 45
+  },
+  "load_band": 1.15,
+  "snap_cm": 8,
+  "snap_max_cm": 30,
+  "hand_w": 0.09,
+  "foot_w": 0.1,
+  "move_s": 4.0,
+  "strength_upper": null,
+  "strength_lower": null,
+  "hip_d": 0.39
+ },
+ "current": {
+  "solved": true,
+  "effort": 0.88,
+  "why": "",
+  "joints3d": null,
+  "seconds": 10.9
+ },
+ "candidates": [
+  {
+   "id": "realg_5",
+   "feasible": false,
+   "reason": "strength",
+   "effort": null,
+   "joints3d": null,
+   "verdict": "fail",
+   "code": "strength",
+   "why": "세 점으로 한계의 6.4배 필요 — 동적으로도 3배까지만 (R_shoulder_flex)",
+   "changed": [
+    "LF"
+   ],
+   "steps": [
+    {
+     "limb": "LF",
+     "to": "130",
+     "verdict": "fail",
+     "code": "strength",
+     "why": "세 점으로 한계의 6.4배 필요 — 동적으로도 3배까지만 (R_shoulder_flex)",
+     "t_reach": 6.38,
+     "t_settle": 0.43
+    }
+   ],
+   "seconds": 181.1
+  }
+ ],
+ "wall_points_off_cm": {
+  "wall0_LF": 35.8
+ },
+ "notes": [
+  "lf: 발 자리 모름 → 골반 아래 벽면 (-1.019, 0.435, 1.209) m에 놓음"
+ ],
+ "seconds": 181.1
+}
