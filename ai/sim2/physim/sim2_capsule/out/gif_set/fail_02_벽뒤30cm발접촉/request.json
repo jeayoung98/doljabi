@@ -1,0 +1,50 @@
+{
+ "wall": "1102-01-P2",
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H130"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H132"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "fail_02_벽뒤30cm발접촉",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "wall",
+     "point": [
+      0.236,
+      0.664,
+      0.616
+     ]
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  }
+ ]
+}

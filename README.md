@@ -16,6 +16,7 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 | `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
 | `tools/holdclick/` | 문제 홀드 클릭 도구 |
 | `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다. 예외: `test_v2_excluded.txt`(학습에서 빼는 영상)는 새 영상이 테스트 문제와 겹치면 `dataprep/check_leak.py --apply` 로 늘린다 |
+| `ai/sim2/` | 2번 채점 시뮬(캡슐 몸 + 정적 힘 평형). 다음 동작 후보가 3D 벽에서 물리적으로 가능한지 판정. 시작은 [ai/sim2/HANDOVER.md](ai/sim2/HANDOVER.md). 벽 데이터·재영님 입력·뷰어·서버 결과 포함 |
 | `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](jiwon/README.md) |
 | `docs/` | 서비스 때 문서. 갱신하지 않는다 |
 

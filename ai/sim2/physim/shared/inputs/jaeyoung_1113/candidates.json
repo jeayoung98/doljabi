@@ -1,0 +1,1654 @@
+{
+ "wall": "A1102",
+ "n_candidates": 58,
+ "n_dropped": 40,
+ "dropped_by_reason": {
+  "A not human": 13,
+  "unreachable": 8,
+  "not human": 5,
+  "no static balance": 13,
+  "torque over limit": 1
+ },
+ "note": "11/10 실행(pick3d, 균형 판정 거르개). current 는 모델이 고른 경로의 자세이고 실제 등반 자세가 아님. 이 실행은 시작 손을 #116 으로 넣었는데 영상의 실제 시작 손은 #110. 후보 순서 = 효율 순위.",
+ "requests": [
+  {
+   "step": 1,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 116
+     },
+     "rh": {
+      "type": "hold",
+      "id": 116
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼손 → #106 (jug, 1.99 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 116
+      },
+      "rh": {
+       "type": "hold",
+       "id": 110
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 110
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼손 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 110
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼손 → #106 (jug, 1.99 m), 오른손 → #110 (jug, 1.76 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "air"
+      }
+     },
+     "move": "왼손 → #113 (jug, 2.34 m), 오른발 → 허공",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 116
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 160
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼발 → 새 #n3 (jug, 0.47 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    }
+   ]
+  },
+  {
+   "step": 2,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 116
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른발 → #116 (jug, 1.46 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 106
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #106 (jug, 1.99 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 99
+      }
+     },
+     "move": "오른발 → #99 (volume, 1.05 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 99
+      }
+     },
+     "move": "오른발 → #99 (volume, 1.05 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 110
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼손 → #113 (jug, 2.34 m)",
+     "coarse_pass": false,
+     "coarse_reason": "transit: not human"
+    },
+    {
+     "id": 6,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 116
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 99
+      }
+     },
+     "move": "오른발 → #99 (volume, 1.05 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    }
+   ]
+  },
+  {
+   "step": 3,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 106
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 106
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른발 → #116 (jug, 1.46 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 109
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #109 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 106
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "왼손 → #113 (jug, 2.34 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "air"
+      }
+     },
+     "move": "오른손 → #113 (jug, 2.34 m), 오른발 → 허공",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 110
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     },
+     "move": "오른손 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    }
+   ]
+  },
+  {
+   "step": 4,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 106
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 116
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 109
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #109 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: not human"
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 106
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #109 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #113 (jug, 2.34 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 106
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #113 (jug, 2.34 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    }
+   ]
+  },
+  {
+   "step": 5,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 116
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #109 (jug, 2.73 m), 오른손 → #112 (jug, 2.73 m), 왼발 → 허공",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #109 (jug, 2.73 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "오른발 → #110 (jug, 1.76 m)",
+     "coarse_pass": false,
+     "coarse_reason": "transit: not human"
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #113 (jug, 2.34 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 109
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #109 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: torque over limit"
+    },
+    {
+     "id": 6,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼발 → 허공",
+     "coarse_pass": true,
+     "coarse_reason": null
+    }
+   ]
+  },
+  {
+   "step": 6,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "air"
+     },
+     "rf": {
+      "type": "hold",
+      "id": 116
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼발 → #106 (jug, 1.99 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 110
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼발 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 116
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼발 → #116 (jug, 1.46 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 112
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 116
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #112 (jug, 2.73 m), 왼발 → #116 (jug, 1.46 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 110
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "왼발 → #110 (jug, 1.76 m), 오른발 → #110 (jug, 1.76 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 6,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "왼발 → #106 (jug, 1.99 m), 오른발 → #106 (jug, 1.99 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 7,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #2 (jug, 3.03 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    },
+    {
+     "id": 8,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → 새 #n2 (jug, 2.88 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance",
+     "renamed_from": [
+      "n2"
+     ]
+    }
+   ]
+  },
+  {
+   "step": 7,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 106
+     },
+     "rf": {
+      "type": "hold",
+      "id": 116
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 3
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: not human",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "오른발 → #110 (jug, 1.76 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → #2 (jug, 3.03 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "오른손 → 새 #n2 (jug, 2.88 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable",
+     "renamed_from": [
+      "n2"
+     ]
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 112
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 116
+      }
+     },
+     "move": "왼손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: unreachable"
+    }
+   ]
+  },
+  {
+   "step": 8,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 106
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "왼손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 3
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "오른손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 113
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "왼발 → #113 (jug, 2.34 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "오른발 → #106 (jug, 1.99 m)",
+     "coarse_pass": true,
+     "coarse_reason": null
+    },
+    {
+     "id": 4,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "오른손 → #2 (jug, 3.03 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 5,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "오른손 → 새 #n2 (jug, 2.88 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human",
+     "renamed_from": [
+      "n2"
+     ]
+    },
+    {
+     "id": 6,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 112
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "왼손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    },
+    {
+     "id": 7,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 112
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     },
+     "move": "왼손 → #112 (jug, 2.73 m), 오른손 → #2 (jug, 3.03 m)",
+     "coarse_pass": false,
+     "coarse_reason": "A not human"
+    }
+   ]
+  },
+  {
+   "step": 9,
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 106
+     },
+     "rf": {
+      "type": "hold",
+      "id": 106
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 3
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "오른손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 1,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 113
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "왼발 → #113 (jug, 2.34 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: not human"
+    },
+    {
+     "id": 2,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "왼손 → 새 #n1 (jug, 3.32 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance",
+     "renamed_from": [
+      "n1"
+     ]
+    },
+    {
+     "id": 3,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 112
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 106
+      }
+     },
+     "move": "왼손 → #112 (jug, 2.73 m)",
+     "coarse_pass": false,
+     "coarse_reason": "release: no static balance"
+    }
+   ]
+  }
+ ]
+}
