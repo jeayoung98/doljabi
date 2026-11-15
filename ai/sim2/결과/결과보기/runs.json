@@ -216,5 +216,47 @@
     "mean": 0.8
    }
   }
+ },
+ {
+  "dir": "10_손걸기_C60",
+  "title": "손 걸기 C: 60°·0.35",
+  "date": "11/16",
+  "settings": "SIM2_HOOK · TILT 60 · PALM 0.35 · DEPTH off",
+  "note": "손바닥을 덜 띄움(돌 밖 약 5.5 cm) + 저그 아래 언더컷 대신 위·옆 입구. 가능 10으로 회복, 통과는 3.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 10,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 23,
+    "max": 5.0,
+    "mean": 1.8
+   }
+  }
+ },
+ {
+  "dir": "11_손걸기_D45",
+  "title": "손 걸기 D: 45°·0.5",
+  "date": "11/16",
+  "settings": "SIM2_HOOK · TILT 45 · PALM 0.5 · DEPTH off",
+  "note": "손바닥 돌 밖 약 6.4 cm + 같은 입구 고르기. 가능 10, 통과 3.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 10,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 16,
+    "max": 4.1,
+    "mean": 1.2
+   }
+  }
  }
 ]
