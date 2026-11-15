@@ -87,6 +87,54 @@ GRIP_RING_DEG = (0, 30, 60, 80)    # a grip takes force anywhere within 90 deg o
 # How a grip's capacity falls when the force is off the hold's pull direction `dir` (shared/03 provisional: x cos of the angle):
 # cos = capacity x cos(angle) (the shared rule), sqrt = x sqrt(cos), none = the same capacity anywhere within 80 deg of `dir`.
 GRIP_MODE = os.environ.get("SIM2_GRIP", "cos")
+# SIM2_SPLIT=even: after the min-max LP (worst load t*), a second LP keeps t <= t* and among those splits picks the one
+# that spreads the effort: least sum of squared load ratios (joint torque / limit, hand pull / grip cap), the usual
+# "least squared activation" choice of static optimisation in biomechanics. The verdict (t) is the same; only the force
+# split per hand / foot changes, for comparing with measured splits. Default minmax = the one LP, as before.
+SPLIT = os.environ.get("SIM2_SPLIT", "minmax")
+SQ_KNOTS = np.r_[np.linspace(0.0, 1.0, 51), np.linspace(1.1, 2.0, 10)]   # tangent points of s^2 (LP for the quadratic)
+# SIM2_SPREAD=adult: the legs-apart rule (body.SPREAD_DEG / SPREAD_MAX / LEGLINE_DEG, made from 7,956 climbing poses)
+# scaled to untrained men. Its straight-leg limit 100 deg between the thighs = 2 x 50 deg hip abduction (body.ROM); men
+# 30-40 y reach 38.5 deg passive abduction on average (Roaas & Andersson 1982, Acta Orthop Scand 53:205; range 15-55),
+# so every spread limit x 38.5/50 = 0.77: thighs 77 deg straight / 100 deg max with bent knees, hip -> toe lines 89 deg.
+# No measured value was found for abduction with the hips bent, so the bent-knee allowance is scaled the same way.
+SPREAD_MODE = os.environ.get("SIM2_SPREAD", "file")
+SPREAD_K = {"adult": 38.5 / 50.0}.get(SPREAD_MODE, 1.0)
+# SIM2_GRIP=depth: the direction rule by grip depth (Amca & Aritan, ISBS 2015: on 3-4 cm holds a sloper angle up to 40 deg
+# did not lower the max vertical finger force significantly; on 1-2 cm holds it did): deep grips (hand / finger / two
+# phalanges) = cap40, shallow grips (one phalanx / less) = cos. cap40 = full capacity up to 40 deg off `dir` (the range
+# the study tested), then down to 0 at 90 deg as cos((angle - 40) / 50 x 90 deg): 60 deg 0.81, 80 deg 0.31.
+# (11/15: deep grips first used `none` = full capacity to 80 deg; that went past the evidence and made 3-point stances
+# much easier, e.g. one hand off 1.75 -> 0.68 on real move 12's start.)
+DEEP_GRIPS = ("hand", "finger", "two")
+CAP_DEG = 40.0
+# SIM2_COEF=adult | climber: the grip coefficient by depth from measured finger forces instead of the wall file's coef.
+# Depth levels read as: one phalanx ~2 cm, less ~1 cm, two phalanges ~4 cm, whole fingers / hand = full grip.
+# adult (untrained men): Gonzalez-Martin et al. 2025 (Appl Sci 15:7161, Table 2), male non-climbers (n 14, ~23 y):
+#   20 mm edge half crimp 341.6 N vs handgrip 501.7 N in the same men -> 2 cm = 0.68 of the full grip.
+#   1 cm: the climbers' 1 cm / 2 cm drop (below) applied to 0.68 -> 0.47 (estimate); 4 cm 0.85 (estimate, between).
+# climber (advanced): Amca et al. 2012 (J Sports Sci 30:669) 350.8 N (1 cm) to 575.7 N (4 cm) -> 1 cm = 0.61;
+#   4 vs 3 cm no significant drop, 3 vs 2 cm only on 20-30 deg slopers (Amca & Aritan, ISBS 2015);
+#   male climbers' 20 mm / handgrip = 476.6 / 515.8 = 0.92 (Gonzalez-Martin 2025) -> 2 cm 0.88 (0.85-0.92), 4 cm 0.95.
+# The one-hand pull itself is SIM2_GRIP_BW (adult men: handgrip 6.7 N/kg in the same paper -> 0.68 body weights).
+COEF_MODE = {"lit": "adult"}.get(os.environ.get("SIM2_COEF", "file"), os.environ.get("SIM2_COEF", "file"))
+LIT_COEF = {"adult": {"hand": 1.0, "finger": 1.0, "two": 0.85, "one": 0.68, "half": 0.47},
+            "climber": {"hand": 1.0, "finger": 1.0, "two": 0.95, "one": 0.88, "half": 0.61}}
+
+
+def grip_coef(g):
+    """Grip coefficient of one grip of the wall file: its own coef, or by depth from the literature (SIM2_COEF)."""
+    table = LIT_COEF.get(COEF_MODE)
+    if table and g.get("depth") in table:
+        return table[g["depth"]]
+    return float(g["coef"])
+
+
+def grip_mode(g):
+    """Direction rule of one grip: SIM2_GRIP, or by depth when SIM2_GRIP=depth."""
+    if GRIP_MODE == "depth":
+        return "cap40" if g.get("depth") in DEEP_GRIPS else "cos"
+    return GRIP_MODE
 # Seating on a real hold (options, default off = the old behaviour):
 # SIM2_SEAT   metres the hand / foot end point is moved out of the grip / face along the force axis, so the limb sits ON the
 #             hold (the data's point is on the surface; the limb body would be half inside).
@@ -96,8 +144,32 @@ SEAT = float(os.environ.get("SIM2_SEAT", "0"))
 # palm centre is HAND_BACK x the hand length back from it, on the side the hand pulls from (+dir, below a jug's lip); the
 # fingers point from there to the jaw (the hand's long axis is pulled toward that direction, weight W_ALIGN). A hand on a
 # face (no grip) lies on it, FACE_HAND_BACK out of the face.
-HANDFIT = bool(os.environ.get("SIM2_HANDFIT"))
+HANDFIT = bool(os.environ.get("SIM2_HANDFIT")) or bool(os.environ.get("SIM2_HOOK"))
 HAND_BACK, FACE_HAND_BACK, W_ALIGN = 0.4, 0.02, 20.0
+# SIM2_HOOK=1 (real wall, option, 11/15; turns HANDFIT on): the hand hooks the grip from OUTSIDE the hold. HANDFIT puts
+# the palm along +dir from the jaw line, but `dir` runs along the hold surface INTO the jaw (지원's notes 4-4), so on a
+# rounded hold the palm ends up inside the stone: in the 3_손목수정 run 29 of 30 hands of the real moves had their middle
+# line 1.5-8 cm inside their hold. Here the fingertips sit HOOK_IN[depth] past the jaw line along dir, and the palm centre
+# (the hand site) is half a hand back from them, tilted HOOK_TILT deg from +dir toward the outward surface normal there
+# (jaw line x dir, the sign facing away from the wall; the hold centre when the normal runs along the wall). The hand and
+# its forearm may sink at most HOOK_DEPTH into the hold they are on (default rule: any depth).
+HOOK = bool(os.environ.get("SIM2_HOOK"))
+HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
+# SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
+# 11/15 runs at 60 / 0.5: the palm sat ~8 cm out of the stone and the body further from the wall: real move 04's start
+# pose went to load 1.48 (waist), real passes 6 -> 3. Offline mesh check: 60 / 0.35 still keeps all 7 hand holds' palm
+# centres outside (H018 by 0.3 cm), 45 / 0.5 too (H018 by 0.4 cm); 30 / 0.35 leaves H018 2.9 cm in.
+HOOK_TILT = float(os.environ.get("SIM2_HOOK_TILT", "60"))
+HOOK_PALM = float(os.environ.get("SIM2_HOOK_PALM", "0.5"))
+# SIM2_HOOK_DEPTH: that limit in metres, "off" = no limit on the own hold (placement only); SIM2_HOOK_ARM=0: limit the
+# hand only, not its forearm. First server run (11/15, 2 cm, hand + forearm): real moves 04 and 07 lost their start pose.
+HOOK_DEPTH = None if os.environ.get("SIM2_HOOK_DEPTH", "0.02") == "off" else float(os.environ.get("SIM2_HOOK_DEPTH", "0.02"))
+HOOK_ARM = os.environ.get("SIM2_HOOK_ARM", "1") != "0"
+# SIM2_WRISTFIX=1 (option): the hand's long axis is pulled softly (W_ALIGN_SOFT) toward the middle of the forearm
+# direction and the HANDFIT finger direction, so the wrist bends about half way instead of to its limit
+# (with the narrower wrist range in body.py).
+WRISTFIX = bool(os.environ.get("SIM2_WRISTFIX"))
+W_ALIGN_SOFT = 5.0
 OWN_DEPTH = float(os.environ["SIM2_OWN_DEPTH"]) if os.environ.get("SIM2_OWN_DEPTH") else None
 
 
@@ -317,7 +389,8 @@ class Sim:
         self.root = m.joint(P + "root")
         self.sid = {l: m.site(P + l).id for l in LIMBS}
         self.hand_len = 2 * abs(float(m.site_pos[self.sid["LH"]][2]))   # the site is at the middle of the hand
-        self.bid = {b: m.body(P + b).id for b in ("pelvis", "torso", "L_thigh", "L_shank", "R_thigh", "R_shank", "L_uarm", "R_uarm")}
+        self.bid = {b: m.body(P + b).id for b in ("pelvis", "torso", "L_thigh", "L_shank", "R_thigh", "R_shank", "L_uarm", "R_uarm",
+                                                    "L_farm", "R_farm", "L_hand", "R_hand")}
         d0 = mujoco.MjData(m)                         # standing straight (all hinges 0): the trunk line to bend from
         mujoco.mj_kinematics(m, d0)
         self.trunk0 = self.trunk_line(d0)
@@ -364,8 +437,8 @@ class Sim:
         apart = lambda a, b: np.arccos(np.clip(a @ b / np.linalg.norm(a) / np.linalg.norm(b), -1, 1))
         thighs = apart(*(self.d.xpos[self.bid[s + "_shank"]] - h for s, h in zip("LR", hip)))
         knees = sum(q[kn] for _, kn in self.leg_q)
-        out.append(max(0.0, thighs - self.flex * min(np.radians(SPREAD_MAX), np.radians(SPREAD_DEG) + SPREAD_SLOPE * knees)))
-        out.append(max(0.0, apart(*(self.site(l) - h for l, h in zip(("LF", "RF"), hip))) - self.flex * np.radians(LEGLINE_DEG)))
+        out.append(max(0.0, thighs - self.flex * SPREAD_K * min(np.radians(SPREAD_MAX), np.radians(SPREAD_DEG) + SPREAD_SLOPE * knees)))
+        out.append(max(0.0, apart(*(self.site(l) - h for l, h in zip(("LF", "RF"), hip))) - self.flex * SPREAD_K * np.radians(LEGLINE_DEG)))
         bend = np.arccos(np.clip(self.trunk_line(self.d) @ self.trunk0, -1, 1))
         out.append(max(0.0, bend - self.flex * np.radians(TRUNK_DEG)))
         return out
@@ -517,15 +590,36 @@ class Sim:
         if key not in self._opts:
             out = []
             if limb[1] == "H":
-                for g in sorted(info.get("grips") or [], key=lambda g: -g["coef"]):
+                pick = lambda g: -grip_coef(g)
+                if HOOK:                                  # which grip the hand goes to: one it can hang on, not the best coef alone
+                    # A hanging hand pulls its hold down and a little toward the climber. By coef alone H050's first grip
+                    # was the undercut 9 cm below the hold centre (pull up): the hand went to the bottom of the jug. Rank by
+                    # coef x (1 + cos(dir, down + 0.3 x out of the wall)) / 2: a top lip first, a side grip before an undercut.
+                    _, nw0 = self.hold_frame(self.base(hold))
+                    want = np.array([0.0, 0.0, -1.0]) + 0.3 * nw0
+                    want /= np.linalg.norm(want)
+                    pick = lambda g: -grip_coef(g) * (1 + float(np.asarray(g["dir"], float) @ want)) / 2
+                for g in sorted(info.get("grips") or [], key=pick):
                     ax = -np.asarray(g["dir"], float)
                     line = np.asarray(g["b_m"], float) - np.asarray(g["a_m"], float)
                     line /= np.linalg.norm(line) + 1e-12
                     back = (ax @ line) * line - ax            # perpendicular to the jaw line, on the side the hand pulls (+dir): palm and forearm below a jug's lip
                     back /= np.linalg.norm(back) + 1e-12
-                    out.append(dict(kind="grip", pos=np.asarray(g["mid_m"], float), axis=-np.asarray(g["dir"], float), back=back,
-                                    mu=None, cap=self.grip * g["coef"], rings=GRIP_RING_DEG,
-                                    label=f"입구 {g.get('index', len(out))} (coef {g['coef']})"))
+                    mid = np.asarray(g["mid_m"], float)
+                    tip = mid
+                    if HOOK:                                  # fingertips into the jaw, palm out of the stone
+                        nrm = np.cross(line, -ax)
+                        nrm /= np.linalg.norm(nrm) + 1e-12
+                        c0, nw = self.hold_frame(self.base(hold))
+                        s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (mid - c0)
+                        nrm = nrm if s >= 0 else -nrm
+                        tilt = np.radians(HOOK_TILT)
+                        back = np.cos(tilt) * back + np.sin(tilt) * nrm
+                        back /= np.linalg.norm(back) + 1e-12
+                        tip = mid - HOOK_IN.get(g.get("depth"), 0.01) * ax
+                    out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, tip=tip,
+                                    mu=None, cap=self.grip * grip_coef(g), rings=GRIP_RING_DEG, gmode=grip_mode(g),
+                                    label=f"입구 {g.get('index', len(out))} (coef {grip_coef(g)})"))
             faces = []
             for i, f in enumerate(info.get("push_faces") or []):
                 af = min(1.0, f["area_m2"] / AREA_REF[limb[1]])
@@ -544,7 +638,9 @@ class Sim:
         o = self.opts(limb or ("LH" if (self.hold_info.get(self.base(hold)) or {}).get("grips") else "LF"), hold)
         if o:                                         # real wall: the spot of the best-guess grip / face
             p = o[0]["pos"] + SEAT * o[0]["axis"] + (self.spots[hold][1] if hold in self.spots else 0.0)   # (a match: beside the first limb)
-            if HANDFIT and (limb or "LH")[1] == "H":
+            if HOOK and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":    # the site is the middle of the hand
+                p = p - o[0]["pos"] + o[0]["tip"] + HOOK_PALM * self.hand_len * o[0]["back"]
+            elif HANDFIT and (limb or "LH")[1] == "H":
                 p = p + (HAND_BACK * self.hand_len * o[0]["back"] if o[0]["kind"] == "grip" else FACE_HAND_BACK * o[0]["axis"])
             return p
         c, n = self.hold_frame(hold)
@@ -557,13 +653,19 @@ class Sim:
         on = {l: self.base(h) for l, h in (contacts or {}).items()}
         ok = {l: self.may_touch(l, on.get(l)) for l in LIMBS}
         keep, tol, depth = [], None, OWN_DEPTH
-        if depth is not None:
+        hook = HOOK and HOOK_DEPTH is not None
+        if depth is not None or hook:
             tol = self.pair_tol.copy()
         for i, (limb, hold) in enumerate(self.pair_hold):
             noise = hold is not None and self.hold_info.get(hold, {}).get("noise")
+            arm = self.pair_arm[i]
             if hold is None or not (noise or (limb and hold in ok[limb]) or (
-                    self.arm_skip and self.pair_arm[i] and hold in ok[self.pair_arm[i]])):
+                    self.arm_skip and arm and hold in ok[arm])):
                 keep.append(i)
+            elif hook and not noise and (limb and limb[1] == "H" and hold in ok[limb]
+                                         or HOOK_ARM and arm and arm[1] == "H" and hold in ok[arm]):
+                keep.append(i)                        # SIM2_HOOK: a hand / forearm may sink into its own hold only HOOK_DEPTH
+                tol[i] = max(tol[i], HOOK_DEPTH)
             elif depth is not None and limb and not noise and hold in ({on.get(limb)} | set(self.allow.get(limb, ()))):
                 keep.append(i)                        # the hold it is on: it may sink in, but only `depth`
                 tol[i] = max(tol[i], depth)
@@ -708,7 +810,14 @@ class Sim:
             if pelvis_at is not None:
                 extra.append(3 * (pelvis - pelvis_at))
             for l, fd in fingers.items():             # the hand's long axis (the site sits at -z of the hand) toward fd
-                extra.append(W_ALIGN * (-self.d.site_xmat[self.sid[l]].reshape(3, 3)[:, 2] - fd))
+                ax_h = -self.d.site_xmat[self.sid[l]].reshape(3, 3)[:, 2]
+                if WRISTFIX:                          # half way between the forearm and the fingers' direction
+                    fa = self.d.xpos[self.bid[l[0] + "_hand"]] - self.d.xpos[self.bid[l[0] + "_farm"]]
+                    tg = fa / (np.linalg.norm(fa) + 1e-12) + fd
+                    tg = tg / np.linalg.norm(tg) if np.linalg.norm(tg) > 0.3 else fd
+                    extra.append(W_ALIGN_SOFT * (ax_h - tg))
+                else:
+                    extra.append(W_ALIGN * (ax_h - fd))
             for l, R in ro.items():
                 Rd = R.T @ self.d.site_xmat[self.sid[l]].reshape(3, 3)
                 if Rd[0, 0] + Rd[1, 1] + Rd[2, 2] >= tr_free[l]:     # inside the free turn: no pull
@@ -859,7 +968,7 @@ class Sim:
         o = self.opts(l, h)
         if o is not None:
             o = o[idx]
-            return [(o["axis"], o["mu"], o["rings"], o["cap"], o["kind"])]
+            return [(o["axis"], o["mu"], o["rings"], o["cap"], "grip:" + o["gmode"] if o["kind"] == "grip" else o["kind"])]
         return [(axis, mu, None, self.pull_cap(l, h) if is_pull else None, "pull") for (axis, mu), is_pull in self.cones(l, h)]
 
     def balance(self, d, contacts, bias, margin, pick=None):
@@ -887,8 +996,11 @@ class Sim:
                     along.append(e @ axis)
                 if cap is not None:                   # row: sum(w * edge force) <= t * cap
                     ca = np.maximum(np.array(along[first:]), 1e-3)
-                    w = {"grip": {"cos": 1 / ca, "sqrt": 1 / np.sqrt(ca), "none": np.ones(len(es))}[GRIP_MODE], "face": np.array(along[first:]),
-                         "pull": np.ones(len(es))}[kind]
+                    gm = kind.split(":")[1] if kind.startswith("grip") else None   # grip:<cos|sqrt|none|cap40>
+                    over = np.clip((np.degrees(np.arccos(np.clip(ca, -1, 1))) - CAP_DEG) / (90 - CAP_DEG), 0, 1)
+                    cap40 = 1 / np.maximum(np.cos(over * np.pi / 2), 1e-3)
+                    w = {"cos": 1 / ca, "sqrt": 1 / np.sqrt(ca), "none": np.ones(len(es)), "cap40": cap40}[gm] if gm else \
+                        {"face": np.array(along[first:]), "pull": np.ones(len(es))}[kind]
                     caps.append((first, len(cols), w, cap))
             mcols += list(jacr.T.T)                   # contact moments about x, y, z
         k = len(cols)
@@ -923,8 +1035,12 @@ class Sim:
         r = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=bias[:6], bounds=bounds, method="highs")
         if r.status != 0:
             return {"t": float("inf"), "worst": "균형 불가"}
-        lam, t = r.x[:k], r.x[km]
-        tau = bias - Gm @ r.x[:km]
+        sol, split_info = r.x, None
+        if getattr(self, "split", SPLIT) == "even":
+            sol, split_info = self.even_split(sol, A_ub, b_ub, A_eq, bias[:6], bounds, Gm[jr][jk], L_up[jk], L_dn[jk],
+                                              bias[jr][jk], caps)
+        lam, t = sol[:k], sol[km]
+        tau = bias - Gm @ sol[:km]
         ratio = np.maximum(tau[jr] / L_up, -tau[jr] / L_dn) * jk      # (an ignored joint shows 0)
         worst = self.m.joint(self.m.dof_jntid[jr[ratio.argmax()]]).name[len(P):]
         forces = {l: round(float(np.linalg.norm(edges[owner == l].T @ lam[owner == l]) / (self.mass * G)), 2)
@@ -941,7 +1057,61 @@ class Sim:
         used = {l: self.opts(l, h)[(pick or {}).get(l, 0)]["label"] for l, h in contacts.items() if self.opts(l, h)}
         if used:
             out["contact"] = used
+        if split_info:
+            out["split"] = split_info
         return out
+
+    @staticmethod
+    def even_split(sol, A_ub, b_ub, A_eq, b_eq, bounds, G, Lu, Ld, bj, caps):
+        """SIM2_SPLIT=even, second LP: the same constraints with t held at the min-max t*, then the least sum of s_i^2
+        over the load ratios s_i (one per counted joint: tau / limit up or down; one per grip cap: pull / cap).
+        s_i^2 is bounded below by its tangent lines at SQ_KNOTS (z_i >= 2 p s_i - p^2). Returns (solution, a one-line
+        report); the min-max sol unchanged if the LP fails."""
+        km = len(bounds) - 1
+        t_star = float(sol[km])
+        nj, nc = G.shape[0], len(caps)
+        ns = nj + nc
+        n0 = km + 1
+        nvar = n0 + 2 * ns
+        pad = lambda A: np.c_[A, np.zeros((A.shape[0], 2 * ns))]
+        rows, rhs = [pad(A_ub)], [b_ub]
+        j = np.arange(nj)
+        up = np.zeros((nj, nvar))                     # tau = bj - G lam <= Lu s
+        up[:, :km], up[j, n0 + j] = -G, -Lu
+        dn = np.zeros((nj, nvar))                     # -tau <= Ld s
+        dn[:, :km], dn[j, n0 + j] = G, -Ld
+        rows += [up, dn]
+        rhs += [-bj, bj]
+        for i, (first, last, w, cap) in enumerate(caps):
+            row = np.zeros(nvar)
+            row[first:last], row[n0 + nj + i] = w, -cap
+            rows.append(row[None])
+            rhs.append([0.0])
+        for p in SQ_KNOTS:                            # 2 p s_i - z_i <= p^2
+            tan = np.zeros((ns, nvar))
+            tan[np.arange(ns), n0 + np.arange(ns)] = 2 * p
+            tan[np.arange(ns), n0 + ns + np.arange(ns)] = -1
+            rows.append(tan)
+            rhs.append(np.full(ns, p * p))
+        c = np.zeros(nvar)
+        c[n0 + ns:] = 1.0
+        bnd = list(bounds[:km]) + [(0, t_star * 1.001 + 1e-6)] + [(0, None)] * (2 * ns)
+        r = linprog(c, A_ub=np.vstack(rows), b_ub=np.concatenate([np.ravel(v) for v in rhs]), A_eq=pad(A_eq), b_eq=b_eq,
+                    bounds=bnd, method="highs")
+        if r.status != 0:
+            return sol, f"even failed (status {r.status}: {r.message}), min-max split kept"
+
+        def sumsq(x):                                 # the objective, evaluated exactly, for a report
+            tau = bj - G @ x[:km]
+            s = [np.maximum.reduce([np.divide(tau, Lu, out=np.zeros(nj), where=Lu > 1e-9),
+                                    np.divide(-tau, Ld, out=np.zeros(nj), where=Ld > 1e-9), np.zeros(nj)])]
+            s += [np.array([w @ x[first:last] / cap for first, last, w, cap in caps])]
+            return float(np.sum(np.concatenate(s) ** 2))
+
+        out = r.x[:n0].copy()
+        out[km] = t_star                              # the verdict stays the min-max one
+        return out, (f"even ok: sum of squared loads {sumsq(sol):.3f} -> {sumsq(out):.3f}, "
+                     f"max force change {np.max(np.abs(out[:km] - sol[:km])):.1f} N")
 
 
 REACH_STEPS, SHIFT_STEPS = 8, 4

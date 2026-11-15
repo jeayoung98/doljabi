@@ -4,6 +4,8 @@ Frame: z up, climber faces +y, +x is the climber's right. Neutral pose = standin
 Inputs: height (m), ape (wingspan / height), mass (kg), flex (scales every range of motion, 1.0 = average adult).
 Lengths after Drillis-Contini (as climbexp.synth.Body), masses de Leva (male).
 """
+import os
+
 import numpy as np
 
 import skin
@@ -19,6 +21,10 @@ ROM = {
     "ankle": (-45, 25), "ankle_inv": (-20, 30),
     "wrist_flex": (-70, 80), "wrist_dev": (-30, 20), "wrist_rot": (-80, 80),
 }
+# SIM2_WRISTFIX=1 (option, default off): a hanging climber's wrist stays near neutral; the textbook range above is the
+# passive one. Flexion -45..50, deviation -20..15 deg (wrist_rot is the forearm's turn, unchanged).
+if os.environ.get("SIM2_WRISTFIX"):
+    ROM.update({"wrist_flex": (-45, 50), "wrist_dev": (-20, 15)})
 # Hamstrings span hip and knee, so with the knee straight the hip can't flex to its own limit: straight-leg
 # raise ~80 deg for an average adult (passive SLR norm 70-90), and each degree of knee bend frees about half a
 # degree more (hamstring moment arm ~3 cm at the knee vs ~6 cm at the hip). Real climbing poses agree: with the
