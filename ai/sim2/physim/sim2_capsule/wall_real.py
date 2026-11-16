@@ -22,7 +22,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-SLAB = 0.30          # how far a panel's collision slab reaches into the wall, m
+YELLOW_OK = bool(__import__("os").environ.get("SIM2_YELLOW_OK"))   # see "no_contact" below
+SLAB = 0.30         # how far a panel's collision slab reaches into the wall, m
 
 
 def axes_of(n):
@@ -129,7 +130,9 @@ def load(path: Path, hulls=False, shape="hulls"):
         holds[name] = {
             "mu": mu, "mu_is_pair": bool(S["friction"].get("pair")),   # hand / foot on this surface, as measured
             "face_m": float(b["half_m"][2]),          # the outer face is this far out of the box centre
-            "no_contact": h["role"] != "target" or not h["has_contact_info"],   # not a hold of this problem (v3: every hold has data): obstacle only
+            # not a hold of this problem (v3: every hold has data): obstacle only. SIM2_YELLOW_OK=1 (11/16, 주하님): a yellow volume
+            # (color "yellow", e.g. R21 5121 in the blue problem) may be stepped on in every problem, like a hold of the problem.
+            "no_contact": (h["role"] != "target" and not (YELLOW_OK and h.get("color") == "yellow")) or not h["has_contact_info"],
             "hold_id": h["hold_id"], "role": h["role"], "surface": h["surface"], "no_grip": h["no_grip"],
             "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": h["push_faces"],
         }
