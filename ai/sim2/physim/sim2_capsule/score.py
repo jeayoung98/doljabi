@@ -164,7 +164,11 @@ FOOT_SEAT = float(os.environ.get("SIM2_FOOT_SEAT", "0"))
 # SIM2_JAW_EDGES=<json from tools/jaw_edge.py> (with SIM2_HOOK): the fingertips go to the lip of the real hold mesh (the end of
 # the surface seen from the grip, walking away from the pull) instead of the data's jaw line, which sits 1-7 cm short of it.
 JAW_EDGES = json.loads(Path(os.environ["SIM2_JAW_EDGES"]).read_text(encoding="utf-8")) if os.environ.get("SIM2_JAW_EDGES") else {}
-JAW_PAST = 0.005     # fingertips go this far past the lip, along the pull (m)
+JAW_PAST = 0.005
+# SIM2_GRIPFIX=<grips_fix.json> (real wall, 11/16): grips drawn by hand in tools/grip_editor. {"holds": {hold_id: {"status": "ok|fix|none|todo",
+# "grips": [same fields as the sim.json grips]}}}: ok / fix -> the file's grips replace the hold's; none -> the hold has no grip (a hand
+# presses a face); todo -> the original grips stay. Applied in make_sim.
+GRIPFIX = os.environ.get("SIM2_GRIPFIX")     # fingertips go this far past the lip, along the pull (m)
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
 # 11/15 runs at 60 / 0.5: the palm sat ~8 cm out of the stone and the body further from the wall: real move 04's start
@@ -1954,6 +1958,20 @@ def make_sim(wall: Path, overhang: float, floor_y=None, holds: Path | None = Non
         sim.ignore_wrist = not os.environ.get("SIM2_WRIST")      # the mannequin has no fingers: grip numbers decide, not the wrist
         sim.lookup = real[1]["lookup"]               # request hold id (source_id, else hold_id) -> the sim's hold name
         sim.panels, sim.wall_mu, sim.hold_info = real[1]["panels"], real[1]["wall_mu"], real[1]["holds"]
+        if GRIPFIX:
+            fix = json.loads(Path(GRIPFIX).read_text(encoding="utf-8"))["holds"]
+            by_id = {i["hold_id"]: k for k, i in sim.hold_info.items()}
+            n_fix = {"ok": 0, "fix": 0, "none": 0, "todo": 0}
+            for hid, e in fix.items():
+                k, st = by_id.get(hid), e.get("status", "todo")
+                if k is None or st not in n_fix:
+                    continue
+                n_fix[st] += 1
+                if st in ("ok", "fix") and e.get("grips"):
+                    sim.hold_info[k]["grips"] = [{"index": i, **g} for i, g in enumerate(e["grips"])]
+                elif st == "none" or (st in ("ok", "fix") and not e.get("grips")):
+                    sim.hold_info[k]["grips"] = []
+            print("SIM2_GRIPFIX:", n_fix, flush=True)
         # Rules the three sims share on the real wall (shared/03, provisional): the body may be REAL_WALL_SLACK into
         # the wall panels (the panel outlines are hulls, a little too large at the seams), and a hand / foot may
         # be inside a neighbouring hold box that holds the spot it grabs.
