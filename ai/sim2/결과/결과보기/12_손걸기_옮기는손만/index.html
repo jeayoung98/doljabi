@@ -335,6 +335,13 @@ const fingers = new THREE.Group(); scene.add(fingers);
 function drawFingers(f) {
   fingers.children.slice().forEach(c => { fingers.remove(c); c.geometry.dispose(); c.material.dispose(); });
   if (!$("tFing").checked || !f.fing) return;
+  (f.wr || []).forEach(s => {   // forearm piece from the old wrist to the moved hand
+    const mat = new THREE.MeshStandardMaterial({ color: colors[s[6] ? "RA" : "LA"] || "#e0b090", roughness: .82, metalness: 0, transparent: true, opacity: BODY_ALPHA });
+    const A = new THREE.Vector3(s[0], s[1], s[2]), B = new THREE.Vector3(s[3], s[4], s[5]), L = A.distanceTo(B);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L, 12), mat);
+    c.position.copy(A).add(B).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    fingers.add(c);
+  });
   f.fing.forEach(s => {
     const col = colors[s[6] ? "RA" : "LA"] || "#e0b090";
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: .82, metalness: 0, transparent: true, opacity: BODY_ALPHA });

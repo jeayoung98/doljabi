@@ -27,6 +27,7 @@ sys.path.insert(0, str(CAP))
 SIDE = {"LH": -1.0, "RH": 1.0}          # the neutral palm faces the body: palm normal = -SIDE * local x
 MAX_MOVE = 0.08                         # m: the hand is not carried further than this to its jaw
 SNAP_FAR, SNAP_NEAR = 0.12, 0.05        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
+PALM_BACK = 0.30                        # palm centre this far (x hand length) from the lip toward the wrist; 0 = exactly on the jaw line
 SEG = (0.034, 0.024, 0.020)             # finger segment lengths, m
 CURL = (np.radians(28), np.radians(50), np.radians(55))
 FINGER_Y = (-0.033, -0.011, 0.011, 0.033)
@@ -116,6 +117,17 @@ class Stone:
         cr = e[:, 0] * (u[1] - poly[:, 1]) - e[:, 1] * (u[0] - poly[:, 0])
         return bool((cr >= -0.05).all())              # the outline is counter-clockwise; 5 cm of slack at the edge
 
+    def lift(self, body_at, mitt, Rm, nrm, step=0.0025, top=0.14, margin=0.001):
+        """Smallest t in [0, top] so that the hand mesh (body origin = body_at(t)) has no point deeper than `margin` in a hold; None if none."""
+        pts0 = body_at(0.0) + mitt @ Rm.T
+        near = [h for h in self.hulls if np.linalg.norm(pts0.mean(0) - h[1]) < 0.6]
+        for k in range(int(top / step) + 1):
+            t = k * step
+            pts = body_at(t) + mitt @ Rm.T
+            if all(((pts @ n.T + off).max(1) > -margin).all() for _, c, n, off in near):
+                return t
+        return None
+
     def inside(self, pt, margin=0.003):
         for name, c, n, off in self.hulls:
             if np.linalg.norm(pt - c) < 0.45 and (n @ pt + off).max() < -margin:
@@ -141,7 +153,7 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
     for f in D["frames"]:
         g = np.array(f["g"], float).reshape(-1, 7)
         contacts = f.get("contacts") or {}
-        fing = []
+        fing, wr = [], []
         for limb in ("LH", "RH"):
             hold = contacts.get(limb)
             if hold is None or str(hold).startswith("wall") or hold not in sim.hold_info:
@@ -172,17 +184,17 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
             if w < 1:                               # on the way: blend the pose
                 R = Slerp([0, 1], Rot.from_matrix(np.stack([R0, R1])))([w])[0]
             Rm = R.as_matrix()
-            site = site0 + w * (target - site0)
-            # lift out of the stone: the hand mesh's points (palm and back of the hand), moved with the site
-            p_body = site - Rm @ np.array([0, 0, -0.5 * hand_len])
-            pts = p_body + mitt @ Rm.T
-            shift = stone.push(pts)
-            if np.linalg.norm(shift) > 0.05:
-                shift = shift / np.linalg.norm(shift) * 0.05
-            site = site + shift
-            if np.linalg.norm(site - site0) > MAX_MOVE:
-                continue
+            # the palm sits a little down the face from the lip (PALM_BACK x hand length toward the wrist) so the fingers reach the lip and curl over it
+            goal = target + PALM_BACK * hand_len * np.asarray(o["back_fit"], float)
+            site = site0 + w * (goal - site0)
+            # lift off the stone: along the face normal, the least distance after which no point of the hand is inside a hold (1 mm)
+            lift = stone.lift(lambda t: site + t * nrm - Rm @ np.array([0, 0, -0.5 * hand_len]), mitt, Rm, nrm)
+            if lift is None:
+                lift = 0.0
+            site = site + lift * nrm
             p_new = site - Rm @ np.array([0, 0, -0.5 * hand_len])
+            if np.linalg.norm(p_new - p0) > 0.01:          # the hand left the wrist: a forearm piece joins the old wrist point to the hand
+                wr.append([round(float(v), 4) for v in (*p0, *p_new)] + [0 if SIDE[limb] < 0 else 1])
             for i, lpos, lrot, _ in parts[limb]:
                 q = Rot.from_matrix(Rm @ lrot).as_quat()
                 g[i, :3], g[i, 3:7] = p_new + Rm @ lpos, [q[3], q[0], q[1], q[2]]
@@ -191,6 +203,7 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
                 fing += finger_segments(site, Rm, hand_len, SIDE[limb], stone)
         f["g"] = np.round(g.ravel(), 5).tolist()
         f["fing"] = fing
+        f["wr"] = wr
     out.write_text(pre + json.dumps(D, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     return n_snap
 
@@ -217,11 +230,14 @@ def finger_segments(site, Rm, hand_len, side, stone):
 
 
 def main():
+    global PALM_BACK
     ap = argparse.ArgumentParser()
     ap.add_argument("view", type=Path)
     ap.add_argument("--only")
     ap.add_argument("--no-fingers", action="store_true")
+    ap.add_argument("--palm-back", type=float, default=PALM_BACK, help="palm centre from the lip toward the wrist, x hand length (0 = on the jaw line)")
     a = ap.parse_args()
+    PALM_BACK = a.palm_back
     _, skin = load_js(a.view / "skin.js")
     data = a.view / "data"
     keep = a.view / "data_before_tidy"
