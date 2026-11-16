@@ -158,6 +158,10 @@ HOOK = bool(os.environ.get("SIM2_HOOK"))
 # palm out of the stone, own-hold depth limit). The other hands, and the start pose, keep the HANDFIT placement of out_handfit3
 # (palm on +dir behind the jaw line), which gave the best real-move result. Sim.moving is set by move_one.
 HOOK_MOVER = HOOK and bool(os.environ.get("SIM2_HOOK_MOVER"))
+# SIM2_JAW_EDGES=<json from tools/jaw_edge.py> (with SIM2_HOOK): the fingertips go to the lip of the real hold mesh (the end of
+# the surface seen from the grip, walking away from the pull) instead of the data's jaw line, which sits 1-7 cm short of it.
+JAW_EDGES = json.loads(Path(os.environ["SIM2_JAW_EDGES"]).read_text(encoding="utf-8")) if os.environ.get("SIM2_JAW_EDGES") else {}
+JAW_PAST = 0.005     # fingertips go this far past the lip, along the pull (m)
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
 # 11/15 runs at 60 / 0.5: the palm sat ~8 cm out of the stone and the body further from the wall: real move 04's start
@@ -623,6 +627,9 @@ class Sim:
                         back = np.cos(tilt) * back + np.sin(tilt) * nrm
                         back /= np.linalg.norm(back) + 1e-12
                         tip = mid - HOOK_IN.get(g.get("depth"), 0.01) * ax
+                        edge = JAW_EDGES.get(str(self.base(hold)), {}).get(str(g.get("index")))
+                        if edge:                              # the lip found on the mesh
+                            tip = np.asarray(edge[:3], float) - JAW_PAST * ax
                     out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, back_fit=back_fit, tip=tip,
                                     mu=None, cap=self.grip * grip_coef(g), rings=GRIP_RING_DEG, gmode=grip_mode(g),
                                     label=f"입구 {g.get('index', len(out))} (coef {grip_coef(g)})"))
