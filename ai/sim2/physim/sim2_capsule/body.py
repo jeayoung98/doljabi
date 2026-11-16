@@ -25,6 +25,19 @@ ROM = {
 # passive one. Flexion -45..50, deviation -20..15 deg (wrist_rot is the forearm's turn, unchanged).
 if os.environ.get("SIM2_WRISTFIX"):
     ROM.update({"wrist_flex": (-45, 50), "wrist_dev": (-20, 15)})
+# SIM2_HAND_FLAT=1 (option, default off): the hand's collision shape is a flat box (palm 3 cm thick in x, 8 cm wide in y,
+# the hand's length in z; 3.3 cm is the male hand thickness of anthropometric tables) instead of one ball of radius 0.025 H
+# (~4.3 cm, 8.6 cm thick), which cannot fit between a shallow hold and the wall. SIM2_HAND_FLAT=<thickness cm> sets another thickness.
+HAND_FLAT = os.environ.get("SIM2_HAND_FLAT")
+
+
+def hand_geom(hand, H, mass):
+    if not HAND_FLAT:
+        return f'<geom type="sphere" pos="0 0 {-0.5 * hand:.4f}" size="{0.025 * H:.4f}" mass="{mass:.4f}"/>'
+    t = float(HAND_FLAT) / 100 if float(HAND_FLAT) > 1 else 0.03
+    return f'<geom type="box" pos="0 0 {-0.5 * hand:.4f}" size="{t / 2:.4f} 0.04 {0.5 * hand:.4f}" mass="{mass:.4f}"/>'
+
+
 # Hamstrings span hip and knee, so with the knee straight the hip can't flex to its own limit: straight-leg
 # raise ~80 deg for an average adult (passive SLR norm 70-90), and each degree of knee bend frees about half a
 # degree more (hamstring moment arm ~3 cm at the knee vs ~6 cm at the hip). Real climbing poses agree: with the
@@ -126,7 +139,7 @@ def build_xml(height=1.70, ape=1.0, mass=65.0, flex=1.0, strength=1.0) -> str:
             {j(side + '_wrist_rot', '0 0 1', 'wrist_rot')}
             {j(side + '_wrist_flex', '1 0 0', 'wrist_flex')}
             {j(side + '_wrist_dev', f'0 {-s} 0', 'wrist_dev')}
-            <geom type="sphere" pos="0 0 {-0.5 * hand:.4f}" size="{0.025 * H:.4f}" mass="{m['hand']:.4f}"/>
+            {hand_geom(hand, H, m['hand'])}
             {sk[side + '_hand']}
             <site name="{side}H" pos="0 0 {-0.5 * hand:.4f}" size="0.02" rgba="1 0 0 1"/>
           </body>
