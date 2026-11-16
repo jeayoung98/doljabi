@@ -158,6 +158,9 @@ HOOK = bool(os.environ.get("SIM2_HOOK"))
 # palm out of the stone, own-hold depth limit). The other hands, and the start pose, keep the HANDFIT placement of out_handfit3
 # (palm on +dir behind the jaw line), which gave the best real-move result. Sim.moving is set by move_one.
 HOOK_MOVER = HOOK and bool(os.environ.get("SIM2_HOOK_MOVER"))
+# SIM2_FOOT_SEAT=0.03 (m, 11/16): a foot's end point is moved out of its face along the face normal, so the sole sits ON the face.
+# Without it the point is on the surface and the foot is 2-3 cm inside, which any depth limit (SIM2_OWN_DEPTH) turns into "start pose not solved".
+FOOT_SEAT = float(os.environ.get("SIM2_FOOT_SEAT", "0"))
 # SIM2_JAW_EDGES=<json from tools/jaw_edge.py> (with SIM2_HOOK): the fingertips go to the lip of the real hold mesh (the end of
 # the surface seen from the grip, walking away from the pull) instead of the data's jaw line, which sits 1-7 cm short of it.
 JAW_EDGES = json.loads(Path(os.environ["SIM2_JAW_EDGES"]).read_text(encoding="utf-8")) if os.environ.get("SIM2_JAW_EDGES") else {}
@@ -655,6 +658,8 @@ class Sim:
         o = self.opts(limb or ("LH" if (self.hold_info.get(self.base(hold)) or {}).get("grips") else "LF"), hold)
         if o:                                         # real wall: the spot of the best-guess grip / face
             p = o[0]["pos"] + SEAT * o[0]["axis"] + (self.spots[hold][1] if hold in self.spots else 0.0)   # (a match: beside the first limb)
+            if FOOT_SEAT and (limb or "LH")[1] == "F":
+                p = p + FOOT_SEAT * o[0]["axis"]
             if self.hook_on(limb or "LH") and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":    # the site is the middle of the hand
                 p = p - o[0]["pos"] + o[0]["tip"] + HOOK_PALM * self.hand_len * o[0]["back"]
             elif HANDFIT and (limb or "LH")[1] == "H":
