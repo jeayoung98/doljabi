@@ -154,6 +154,10 @@ HAND_BACK, FACE_HAND_BACK, W_ALIGN = 0.4, 0.02, 20.0
 # (jaw line x dir, the sign facing away from the wall; the hold centre when the normal runs along the wall). The hand and
 # its forearm may sink at most HOOK_DEPTH into the hold they are on (default rule: any depth).
 HOOK = bool(os.environ.get("SIM2_HOOK"))
+# SIM2_HOOK_MOVER=1 (with SIM2_HOOK, 11/16): only the hand that moves in this move is placed the HOOK way (fingertips in the jaw,
+# palm out of the stone, own-hold depth limit). The other hands, and the start pose, keep the HANDFIT placement of out_handfit3
+# (palm on +dir behind the jaw line), which gave the best real-move result. Sim.moving is set by move_one.
+HOOK_MOVER = HOOK and bool(os.environ.get("SIM2_HOOK_MOVER"))
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
 # 11/15 runs at 60 / 0.5: the palm sat ~8 cm out of the stone and the body further from the wall: real move 04's start
@@ -374,6 +378,7 @@ class Sim:
         self.rb = rb
         self.pair_r2 = (rb[self.pair_a] + rb[self.pair_b] + 0.01) ** 2
         self.allow = {}                               # limb -> holds it may sit in besides its own (set per move)
+        self.moving = set()                           # the limb moving in this move (SIM2_HOOK_MOVER), set by move_one
         self._opts = {}
         self.nest = {}                                # hold -> other holds whose box holds the spot grabbed on it
         self.detour = set()                           # holds the moving limb's path had to go over (this move)
@@ -605,6 +610,7 @@ class Sim:
                     line /= np.linalg.norm(line) + 1e-12
                     back = (ax @ line) * line - ax            # perpendicular to the jaw line, on the side the hand pulls (+dir): palm and forearm below a jug's lip
                     back /= np.linalg.norm(back) + 1e-12
+                    back_fit = back.copy()                    # the HANDFIT direction, kept for SIM2_HOOK_MOVER
                     mid = np.asarray(g["mid_m"], float)
                     tip = mid
                     if HOOK:                                  # fingertips into the jaw, palm out of the stone
@@ -617,7 +623,7 @@ class Sim:
                         back = np.cos(tilt) * back + np.sin(tilt) * nrm
                         back /= np.linalg.norm(back) + 1e-12
                         tip = mid - HOOK_IN.get(g.get("depth"), 0.01) * ax
-                    out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, tip=tip,
+                    out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, back_fit=back_fit, tip=tip,
                                     mu=None, cap=self.grip * grip_coef(g), rings=GRIP_RING_DEG, gmode=grip_mode(g),
                                     label=f"입구 {g.get('index', len(out))} (coef {grip_coef(g)})"))
             faces = []
@@ -632,16 +638,21 @@ class Sim:
             self._opts[key] = out
         return self._opts[key]
 
+    def hook_on(self, limb):
+        """Is this limb placed the HOOK way (all hands, or with SIM2_HOOK_MOVER only the one moving now)?"""
+        return HOOK and (not HOOK_MOVER or limb in self.moving)
+
     def target(self, hold, limb=None):
         if hold in self.smears:                       # the smear spot is where the toe point already is
             return self.smears[hold].copy()
         o = self.opts(limb or ("LH" if (self.hold_info.get(self.base(hold)) or {}).get("grips") else "LF"), hold)
         if o:                                         # real wall: the spot of the best-guess grip / face
             p = o[0]["pos"] + SEAT * o[0]["axis"] + (self.spots[hold][1] if hold in self.spots else 0.0)   # (a match: beside the first limb)
-            if HOOK and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":    # the site is the middle of the hand
+            if self.hook_on(limb or "LH") and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":    # the site is the middle of the hand
                 p = p - o[0]["pos"] + o[0]["tip"] + HOOK_PALM * self.hand_len * o[0]["back"]
             elif HANDFIT and (limb or "LH")[1] == "H":
-                p = p + (HAND_BACK * self.hand_len * o[0]["back"] if o[0]["kind"] == "grip" else FACE_HAND_BACK * o[0]["axis"])
+                p = p + (HAND_BACK * self.hand_len * (o[0]["back_fit"] if HOOK_MOVER else o[0]["back"]) if o[0]["kind"] == "grip"
+                         else FACE_HAND_BACK * o[0]["axis"])
             return p
         c, n = self.hold_frame(hold)
         # limb end rests on the hold's outer face: 3 cm out of the centre of a dummy hold, the box depth of a real one
@@ -662,8 +673,9 @@ class Sim:
             if hold is None or not (noise or (limb and hold in ok[limb]) or (
                     self.arm_skip and arm and hold in ok[arm])):
                 keep.append(i)
-            elif hook and not noise and (limb and limb[1] == "H" and hold in ok[limb]
-                                         or HOOK_ARM and arm and arm[1] == "H" and hold in ok[arm]):
+            elif hook and not noise and (limb and limb[1] == "H" and hold in ok[limb] and (not HOOK_MOVER or limb in self.moving)
+                                         or HOOK_ARM and arm and arm[1] == "H" and hold in ok[arm]
+                                         and (not HOOK_MOVER or arm in self.moving)):
                 keep.append(i)                        # SIM2_HOOK: a hand / forearm may sink into its own hold only HOOK_DEPTH
                 tol[i] = max(tol[i], HOOK_DEPTH)
             elif depth is not None and limb and not noise and hold in ({on.get(limb)} | set(self.allow.get(limb, ()))):
@@ -787,7 +799,7 @@ class Sim:
             for l, h in fixed.items():
                 o = self.opts(l, h) if l[1] == "H" else None
                 if o and o[0]["kind"] == "grip":
-                    fingers[l] = -o[0]["back"]
+                    fingers[l] = -(o[0]["back"] if self.hook_on(l) or not HOOK_MOVER else o[0]["back_fit"])
         tp = free or {}
         c = np.mean(list(tf.values()) + list(tp.values()), 0)
         n, v_up = self.wall_axes(fixed.values())
@@ -1245,7 +1257,9 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     sim.detour, sim.bend = set(), 0.0
     sim.set_x(x)
     orient = {l: sim.site_R(l) for l in stance}       # how each hand / foot sits on its hold now
+    sim.moving = {limb}                               # (SIM2_HOOK_MOVER) the moving hand's spot is the hook one ...
     p1 = sim.target(hold, limb)
+    sim.moving = set()                                # ... but the pose before the move (prepare) is the start pose: HANDFIT
     # 1. Can the hold be reached at all? Only joint limits, the wall, the held limbs and the pelvis-wall minimum
     #    count (no style wish, no pose prior), so stretching up with the hips in is allowed.
     #    Walked along the arc in steps: one jump from the start pose gets the IK stuck short of the hold.
@@ -1290,6 +1304,7 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
         prep, x_prep = [], x
     sim.set_x(x_prep)
     p0 = sim.site(limb).copy()
+    sim.moving = {limb}                               # from here (reach, settle) the moving hand is placed the hook way
 
     def reach_path(prior, kw=kw):
         out, xs = [sim.frame(x_prep, keep, "reach", 0.0, 0.0)], x_prep
