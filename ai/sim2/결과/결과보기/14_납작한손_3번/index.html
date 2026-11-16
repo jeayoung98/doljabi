@@ -74,7 +74,6 @@
     <section><h3>보기</h3>
       <label class="tog"><input type="checkbox" id="tMoved"> 움직인 팔다리 강조</label>
       <label class="tog"><input type="checkbox" id="tLoad"> 부하(관절 토크/한도) 색으로 보기</label>
-      <label class="tog"><input type="checkbox" id="tFing" checked> 손가락 (보기용, 사실과 다름)</label>
       <label class="tog"><input type="checkbox" id="tHit"> 겹친 부분 빨갛게 (검수용)</label>
       <div style="color:#5b6577;font-size:11px;line-height:1.4">초록 0 → 노랑 1(한계) → 빨강 1.15+(한계 초과)</div></section>
     <section><h3>보는 방향</h3><div id="views" style="display:flex;gap:4px"></div></section>
@@ -334,7 +333,7 @@ const BODY_ALPHA = 0.8;
 const fingers = new THREE.Group(); scene.add(fingers);
 function drawFingers(f) {
   fingers.children.slice().forEach(c => { fingers.remove(c); c.geometry.dispose(); c.material.dispose(); });
-  if (!$("tFing").checked || !f.fing) return;
+  if (!f.fing) return;
   (f.wr || []).forEach(s => {   // forearm piece from the old wrist to the moved hand
     const mat = new THREE.MeshStandardMaterial({ color: colors[s[6] ? "RA" : "LA"] || "#e0b090", roughness: .82, metalness: 0, transparent: true, opacity: BODY_ALPHA });
     const A = new THREE.Vector3(s[0], s[1], s[2]), B = new THREE.Vector3(s[3], s[4], s[5]), L = A.distanceTo(B);
@@ -354,7 +353,6 @@ function drawFingers(f) {
     fingers.add(cyl, ball);
   });
 }
-$("tFing").onchange = () => { if (frames.length) drawFingers(frames[fi]); };
 function paint() {
   if (!frames.length) return;
   const f = frames[fi], moved = new Set(data.moved_parts || []);

@@ -27,6 +27,7 @@ sys.path.insert(0, str(CAP))
 SIDE = {"LH": -1.0, "RH": 1.0}          # the neutral palm faces the body: palm normal = -SIDE * local x
 MAX_MOVE = 0.08                         # m: the hand is not carried further than this to its jaw
 SNAP_FAR, SNAP_NEAR = 0.25, 0.10        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
+TWIST_MAX, FLEX_MAX, LAT_MAX = np.radians(90), np.radians(30), np.radians(5)   # wrist limits relative to the forearm
 PALM_BACK = 0.30                        # palm centre this far (x hand length) from the lip toward the wrist; 0 = exactly on the jaw line
 SEG = (0.034, 0.024, 0.020)             # finger segment lengths, m
 CURL = (np.radians(28), np.radians(50), np.radians(55))
@@ -44,11 +45,15 @@ def hand_parts(sim, skin):
     """{limb: [(data index, geom local pos, geom local rot, skin mesh vertices or None), ...]} for the skin geoms on the hand bodies."""
     import mujoco
     m = sim.m
-    out = {"LH": [], "RH": []}
+    out = {"LH": [], "RH": [], "LF": [], "RF": []}       # LF / RF: the forearm skin (only to read the forearm's rotation)
     gid = {m.geom(g).name.split("c_")[-1]: g for g in range(m.ngeom) if "sk_" in m.geom(g).name}
     for i, sg in enumerate(skin["geoms"]):
         g = gid[sg["name"]]
         b = m.body(m.geom_bodyid[g]).name
+        if b in ("c_L_farm", "c_R_farm") and "mesh" in sg:
+            R = np.zeros(9)
+            mujoco.mju_quat2Mat(R, m.geom_quat[g])
+            out[b[2] + "F"].append((i, m.geom_pos[g].copy(), R.reshape(3, 3), None))
         if b in ("c_L_hand", "c_R_hand"):
             q = np.zeros(4); R = np.zeros(9)
             mujoco.mju_quat2Mat(R, m.geom_quat[g])
@@ -235,6 +240,13 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
             R = Rot.from_matrix(R1)
             if w < 1:                               # on the way: blend the pose
                 R = Slerp([0, 1], Rot.from_matrix(np.stack([R0, R1])))([w])[0]
+            # the wrist: keep the hand close to the forearm's direction. Relative to the forearm: twist about the long axis z, bend out of the palm
+            # plane about y (front / back, allowed up to FLEX_MAX), bend in the palm plane about x (left / right, almost none: LAT_MAX)
+            fi, flp, flR, _ = parts[limb[0] + "F"][0]
+            Rf = Rot.from_quat(np.r_[g[fi, 4:7], g[fi, 3]]).as_matrix() @ flR.T
+            tw, fl, la = Rot.from_matrix(Rf.T @ R.as_matrix()).as_euler("ZYX")
+            tw, fl, la = np.clip(tw, -TWIST_MAX, TWIST_MAX), np.clip(fl, -FLEX_MAX, FLEX_MAX), np.clip(la, -LAT_MAX, LAT_MAX)
+            R = Rot.from_matrix(Rf) * Rot.from_euler("ZYX", [tw, fl, la])
             Rm = R.as_matrix()
             ref = max(parts[limb], key=lambda t: 0 if t[3] is None else len(t[3]))
             mitt = np.vstack([ref[1] + t[3] @ t[2].T for t in parts[limb] if t[3] is not None])   # hand skin points, body coordinates
