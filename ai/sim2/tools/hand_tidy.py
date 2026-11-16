@@ -26,7 +26,7 @@ sys.path.insert(0, str(CAP))
 
 SIDE = {"LH": -1.0, "RH": 1.0}          # the neutral palm faces the body: palm normal = -SIDE * local x
 MAX_MOVE = 0.08                         # m: the hand is not carried further than this to its jaw
-SNAP_FAR, SNAP_NEAR = 0.12, 0.05        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
+SNAP_FAR, SNAP_NEAR = 0.25, 0.10        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
 PALM_BACK = 0.30                        # palm centre this far (x hand length) from the lip toward the wrist; 0 = exactly on the jaw line
 SEG = (0.034, 0.024, 0.020)             # finger segment lengths, m
 CURL = (np.radians(28), np.radians(50), np.radians(55))
@@ -145,6 +145,48 @@ def hand_frame(nrm, back_hook, line, side):
     return np.column_stack([x, y, z]), y @ line
 
 
+HAND_W = 0.095                          # m along the jaw one hand takes (hands side by side keep this distance)
+UP_MAX = 0.5                            # a grip pulling up (undercut, dir z above this) is not used for the show while another grip exists
+
+
+def grips_of(sim, hold):
+    """The jaws of a hold for the show: [{pos, a, b, line, back, nrm, length, score}], best first. A top lip a hand hangs on (the pull is down and a little
+    out of the wall) first; an undercut (the pull goes up, the hand under the stone) only when nothing else exists."""
+    base = sim.base(hold)
+    info = sim.hold_info.get(base)
+    if not info or not info.get("grips"):
+        return []
+    c0, nw = sim.hold_frame(base)
+    want = np.array([0.0, 0.0, -1.0]) + 0.3 * nw
+    want /= np.linalg.norm(want)
+    out = []
+    for g in info["grips"]:
+        d = np.asarray(g["dir"], float)
+        a, b = np.asarray(g["a_m"], float), np.asarray(g["b_m"], float)
+        line = (b - a) / (np.linalg.norm(b - a) + 1e-12)
+        ax = -d
+        back = (ax @ line) * line - ax
+        back /= np.linalg.norm(back) + 1e-12
+        nrm = np.cross(line, -ax)
+        nrm /= np.linalg.norm(nrm) + 1e-12
+        s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (np.asarray(g["mid_m"], float) - c0)
+        nrm = nrm if s >= 0 else -nrm
+        coef = float(g.get("coef") or 0.5)
+        out.append(dict(pos=np.asarray(g["mid_m"], float), a=a, b=b, line=line, back=back, nrm=nrm, length=float(np.linalg.norm(b - a)),
+                        up=d[2] > UP_MAX, score=coef * (1 + float(d @ want)) / 2))
+    out.sort(key=lambda t: (t["up"], -t["score"]))
+    return out
+
+
+def spot(gp, site, shift=0.0, slack=0.0):
+    """The point on the jaw (a hand width inside its ends when it fits) nearest to `site`, moved `shift` along the line."""
+    L = gp["length"]
+    t = float((site - gp["a"]) @ gp["line"]) + shift
+    lo, hi = (HAND_W / 2, L - HAND_W / 2) if L >= HAND_W else (L / 2, L / 2)
+    lo, hi = lo - slack, hi + slack                 # two hands on one jaw may hang a little over its ends
+    return gp["a"] + float(np.clip(t, lo, hi)) * gp["line"], t
+
+
 def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
     pre, D = load_js(path)
     n_snap = 0
@@ -154,44 +196,54 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
         g = np.array(f["g"], float).reshape(-1, 7)
         contacts = f.get("contacts") or {}
         fing, wr = [], []
+        info = {}                                   # limb -> (hold, hand body pose, site)
         for limb in ("LH", "RH"):
             hold = contacts.get(limb)
-            if hold is None or str(hold).startswith("wall") or hold not in sim.hold_info:
+            if hold is None or str(hold).startswith("wall") or hold not in sim.hold_info or not grips_of(sim, hold):
                 continue
-            opts = sim.opts(limb, hold)
-            if not opts or opts[0]["kind"] != "grip":
-                continue
-            o = opts[0]
             ref = max(parts[limb], key=lambda t: 0 if t[3] is None else len(t[3]))   # the hand mesh: gives the hand body's pose
             gi, lp, lR, _ = ref
-            Rg = Rot.from_quat(np.r_[g[gi, 4:7], g[gi, 3]]).as_matrix()
-            R0 = Rg @ lR.T                                   # hand body rotation
-            p0 = g[gi, :3] - R0 @ lp                         # hand body origin (the wrist)
-            site0 = p0 + R0 @ np.array([0, 0, -0.5 * hand_len])
-            mitt = np.vstack([lp + t[3] @ t[2].T for t in parts[limb] if t[3] is not None])   # hand skin points, body coordinates
-            target = np.asarray(o["pos"], float)
-            dist = np.linalg.norm(site0 - target)
+            R0 = Rot.from_quat(np.r_[g[gi, 4:7], g[gi, 3]]).as_matrix() @ lR.T      # hand body rotation
+            p0 = g[gi, :3] - R0 @ lp                                                # hand body origin (the wrist)
+            info[limb] = (hold, R0, p0, p0 + R0 @ np.array([0, 0, -0.5 * hand_len]))
+        # the jaw and the spot each hand takes; two hands on one hold go side by side on the jaw (or on two jaws)
+        goal = {}
+        for limb, (hold, R0, p0, site0) in info.items():
+            gl = grips_of(sim, hold)
+            gp = gl[0]
+            if len(info) == 2 and info["LH"][0] == info["RH"][0]:
+                other = "RH" if limb == "LH" else "LH"
+                if gp["length"] < 2 * HAND_W and len(gl) > 1 and not gl[1]["up"]:
+                    gp = gl[1] if limb == "RH" else gl[0]                           # not room for two on one jaw: one each
+                    pos, _ = spot(gp, site0)
+                else:
+                    sa = float((site0 - gp["a"]) @ gp["line"]); sb = float((info[other][3] - gp["a"]) @ gp["line"])
+                    mid = 0.5 * (sa + sb)
+                    side = -1.0 if sa <= sb else 1.0                               # keep the order the hands already have
+                    pos, _ = spot(gp, gp["a"] + (mid + side * HAND_W / 2) * gp["line"], slack=0.03)
+            else:
+                pos, _ = spot(gp, site0)
+            goal[limb] = (gp, pos)
+        for limb, (gp, pos) in goal.items():
+            hold, R0, p0, site0 = info[limb]
+            dist = np.linalg.norm(site0 - pos)
             if dist > SNAP_FAR:
                 continue
             w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
-            nrm = np.cross(o["line"], -o["axis"])
-            nrm /= np.linalg.norm(nrm) + 1e-12
-            c0, nw = sim.hold_frame(sim.base(hold))
-            s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (target - c0)
-            nrm = nrm if s >= 0 else -nrm
-            R1, _ = hand_frame(nrm, o["back_fit"], o["line"], SIDE[limb])   # palm flat on the face, fingers over the lip
+            nrm = gp["nrm"]
+            R1, _ = hand_frame(nrm, gp["back"], gp["line"], SIDE[limb])           # palm flat on the face, fingers over the lip
             R = Rot.from_matrix(R1)
             if w < 1:                               # on the way: blend the pose
                 R = Slerp([0, 1], Rot.from_matrix(np.stack([R0, R1])))([w])[0]
             Rm = R.as_matrix()
+            ref = max(parts[limb], key=lambda t: 0 if t[3] is None else len(t[3]))
+            mitt = np.vstack([ref[1] + t[3] @ t[2].T for t in parts[limb] if t[3] is not None])   # hand skin points, body coordinates
             # the palm sits a little down the face from the lip (PALM_BACK x hand length toward the wrist) so the fingers reach the lip and curl over it
-            goal = target + PALM_BACK * hand_len * np.asarray(o["back_fit"], float)
-            site = site0 + w * (goal - site0)
+            goal_site = pos + PALM_BACK * hand_len * gp["back"]
+            site = site0 + w * (goal_site - site0)
             # lift off the stone: along the face normal, the least distance after which no point of the hand is inside a hold (1 mm)
             lift = stone.lift(lambda t: site + t * nrm - Rm @ np.array([0, 0, -0.5 * hand_len]), mitt, Rm, nrm)
-            if lift is None:
-                lift = 0.0
-            site = site + lift * nrm
+            site = site + (lift or 0.0) * nrm
             p_new = site - Rm @ np.array([0, 0, -0.5 * hand_len])
             if np.linalg.norm(p_new - p0) > 0.01:          # the hand left the wrist: a forearm piece joins the old wrist point to the hand
                 wr.append([round(float(v), 4) for v in (*p0, *p_new)] + [0 if SIDE[limb] < 0 else 1])
