@@ -279,5 +279,26 @@
     "mean": 2.7
    }
   }
+ },
+ {
+  "dir": "13_손걸기_깊이3cm",
+  "title": "손 걸기 옮기는 손만 + 턱 끝 + 손 깊이 3 cm",
+  "date": "11/16",
+  "settings": "SIM2_HOOK + HOOK_MOVER + WRISTFIX + JAW_EDGES · TILT 60 · PALM 0.35 · HOOK_DEPTH 0.03 · OWN_DEPTH 0.01 · FOOT_SEAT 0.03",
+  "note": "12번에서 손 깊이 제한을 1 cm에서 3 cm로 풂. 12번보다 나아졌지만(가능 2에서 4) 3번(통과 6, 가능 10)에는 못 미침. 손-벽 관통 2 cm, 안 닿음 12~16 cm 남음. 결론: 판정에는 손 걸기를 넣지 않고 화면 보정만 한다.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 2,
+    "feas": 4,
+    "none": 3
+   },
+   "hand": {
+    "n": 32,
+    "in1": 23,
+    "max": 6.7,
+    "mean": 2.7
+   }
+  }
  }
 ]
