@@ -95,6 +95,45 @@ def r3(p):
     return [round(float(v), 3) for v in p]
 
 
+VIEW_HOOK = bool(os.environ.get("SIM2_VIEW_HOOK"))
+
+
+def hook_display(sim, moving, poses):
+    """SIM2_VIEW_HOOK (display only, the judgement is untouched): for each hand on a grip, move and turn the hand's skin so the palm
+    centre sits where a hooked hand's would (fingertips on the jaw lip, palm out of the stone) and the fingers point at the lip.
+    poses: flat [x y z qw qx qy qz] per moving geom, edited in place. Needs the sim at the frame's pose (set_x done)."""
+    from scipy.spatial.transform import Rotation as Rot
+    m, d = sim.m, sim.d
+    hand_bodies = {f"c_{s}_hand": s + "H" for s in "LR"}
+    for limb, hold in sim.cur_contacts.items():
+        if limb[1] != "H":
+            continue
+        o = sim.opts(limb, hold)
+        if not o or o[0]["kind"] != "grip" or "tip_hook" not in o[0]:
+            continue
+        o = o[0]
+        # the judged hand: palm centre and long axis (wrist -> fingertips = -z of the hand site)
+        site = d.site_xpos[sim.sid[limb]].copy()
+        a_cur = -d.site_xmat[sim.sid[limb]].reshape(3, 3)[:, 2]
+        p_disp = o["tip_hook"] + HOOK_PALM_VIEW * sim.hand_len * o["back_hook"]
+        f_dir = -o["back_hook"]
+        v = np.cross(a_cur, f_dir)
+        s = np.linalg.norm(v)
+        ang = np.arctan2(s, float(a_cur @ f_dir))
+        dR = Rot.from_rotvec(v / s * ang) if s > 1e-9 else Rot.identity()
+        for i, g in enumerate(moving):
+            if m.body(m.geom_bodyid[g]).name != f"c_{limb[0]}_hand":
+                continue
+            p = np.array(poses[7 * i:7 * i + 3])
+            q = Rot.from_quat([poses[7 * i + 4], poses[7 * i + 5], poses[7 * i + 6], poses[7 * i + 3]])   # scipy: x y z w
+            p2 = p_disp + dR.apply(p - site)
+            q2 = (dR * q).as_quat()
+            poses[7 * i:7 * i + 7] = [round(float(x), 4) for x in (*p2, q2[3], q2[0], q2[1], q2[2])]
+
+
+HOOK_PALM_VIEW = float(os.environ.get("SIM2_VIEW_PALM", "0.35"))   # palm centre from the fingertips, x hand length (the display)
+
+
 def item_data(sim, film, meta, row, marks, targets):
     """One viewer item: the frames (current pose first, then the checked waypoints of the move) as poses of the
     mannequin plus what the page needs to colour them."""
@@ -106,8 +145,12 @@ def item_data(sim, film, meta, row, marks, targets):
         mujoco.mj_forward(m, d)
         parts, hh = hit_parts(sim, f.get("hit_geoms"))
         t = f.get("t")
+        poses = [v for g in moving for v in pose7(d, g)]
+        if VIEW_HOOK:
+            sim.cur_contacts = {l: sim.base(h) for l, h in f["contacts"].items() if sim.base(h) in sim.holds}
+            hook_display(sim, moving, poses)
         frames.append({
-            "g": [v for g in moving for v in pose7(d, g)], "phase": f.get("phase"),
+            "g": poses, "phase": f.get("phase"),
             "held": sorted({sim.base(h) for h in f["contacts"].values() if sim.base(h) in sim.holds}),
             "smears": [r3(sim.smears[h]) for h in f["contacts"].values() if h in sim.smears],
             "t": None if t is None or not np.isfinite(t) else float(t), "worst": f.get("worst"),

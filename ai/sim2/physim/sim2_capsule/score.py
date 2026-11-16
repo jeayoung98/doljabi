@@ -619,21 +619,25 @@ class Sim:
                     back /= np.linalg.norm(back) + 1e-12
                     back_fit = back.copy()                    # the HANDFIT direction, kept for SIM2_HOOK_MOVER
                     mid = np.asarray(g["mid_m"], float)
+                    # the hook way (fingertips into the jaw, palm out of the stone) is computed for every grip: SIM2_HOOK picks it for
+                    # the judgement, the viewer (SIM2_VIEW_HOOK) always draws the hand this way
+                    nrm = np.cross(line, -ax)
+                    nrm /= np.linalg.norm(nrm) + 1e-12
+                    c0, nw = self.hold_frame(self.base(hold))
+                    s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (mid - c0)
+                    nrm = nrm if s >= 0 else -nrm
+                    tilt = np.radians(HOOK_TILT)
+                    back_hook = np.cos(tilt) * back + np.sin(tilt) * nrm
+                    back_hook /= np.linalg.norm(back_hook) + 1e-12
+                    tip_hook = mid - HOOK_IN.get(g.get("depth"), 0.01) * ax
+                    edge = JAW_EDGES.get(str(self.base(hold)), {}).get(str(g.get("index")))
+                    if edge:                                  # the lip found on the mesh
+                        tip_hook = np.asarray(edge[:3], float) - JAW_PAST * ax
                     tip = mid
-                    if HOOK:                                  # fingertips into the jaw, palm out of the stone
-                        nrm = np.cross(line, -ax)
-                        nrm /= np.linalg.norm(nrm) + 1e-12
-                        c0, nw = self.hold_frame(self.base(hold))
-                        s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (mid - c0)
-                        nrm = nrm if s >= 0 else -nrm
-                        tilt = np.radians(HOOK_TILT)
-                        back = np.cos(tilt) * back + np.sin(tilt) * nrm
-                        back /= np.linalg.norm(back) + 1e-12
-                        tip = mid - HOOK_IN.get(g.get("depth"), 0.01) * ax
-                        edge = JAW_EDGES.get(str(self.base(hold)), {}).get(str(g.get("index")))
-                        if edge:                              # the lip found on the mesh
-                            tip = np.asarray(edge[:3], float) - JAW_PAST * ax
+                    if HOOK:
+                        back, tip = back_hook, tip_hook
                     out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, back_fit=back_fit, tip=tip,
+                                    back_hook=back_hook, tip_hook=tip_hook,
                                     mu=None, cap=self.grip * grip_coef(g), rings=GRIP_RING_DEG, gmode=grip_mode(g),
                                     label=f"입구 {g.get('index', len(out))} (coef {grip_coef(g)})"))
             faces = []
