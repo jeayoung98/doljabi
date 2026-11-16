@@ -99,8 +99,8 @@ VIEW_HOOK = bool(os.environ.get("SIM2_VIEW_HOOK"))
 
 
 def hook_display(sim, moving, poses):
-    """SIM2_VIEW_HOOK (display only, the judgement is untouched): for each hand on a grip, move and turn the hand's skin so the palm
-    centre sits where a hooked hand's would (fingertips on the jaw lip, palm out of the stone) and the fingers point at the lip.
+    """SIM2_VIEW_HOOK (display only, the judgement is untouched; 11/16 jaw rule): for each hand on a grip, move and turn the hand's skin so the
+    middle of the hand (palm centre) is ON the jaw line (a_m -> b_m, its middle mid_m) and the hand's width axis is parallel to the line.
     poses: flat [x y z qw qx qy qz] per moving geom, edited in place. Needs the sim at the frame's pose (set_x done)."""
     from scipy.spatial.transform import Rotation as Rot
     m, d = sim.m, sim.d
@@ -112,14 +112,15 @@ def hook_display(sim, moving, poses):
         if not o or o[0]["kind"] != "grip" or "tip_hook" not in o[0]:
             continue
         o = o[0]
-        # the judged hand: palm centre and long axis (wrist -> fingertips = -z of the hand site)
+        # the judged hand: palm centre (the hand site) and width axis (local y of the site = the way the fingers line up)
         site = d.site_xpos[sim.sid[limb]].copy()
-        a_cur = -d.site_xmat[sim.sid[limb]].reshape(3, 3)[:, 2]
-        p_disp = o["tip_hook"] + HOOK_PALM_VIEW * sim.hand_len * o["back_hook"]
-        f_dir = -o["back_hook"]
-        v = np.cross(a_cur, f_dir)
+        lat = d.site_xmat[sim.sid[limb]].reshape(3, 3)[:, 1].copy()
+        ln = np.asarray(o["line"], float)
+        p_disp = np.asarray(o["pos"], float)              # 주하님's jaw rule: the middle of the hand ON the jaw line
+        ln = ln if lat @ ln >= 0 else -ln                 # parallel, the way that turns the hand least
+        v = np.cross(lat, ln)
         s = np.linalg.norm(v)
-        ang = np.arctan2(s, float(a_cur @ f_dir))
+        ang = np.arctan2(s, float(lat @ ln))
         dR = Rot.from_rotvec(v / s * ang) if s > 1e-9 else Rot.identity()
         for i, g in enumerate(moving):
             if m.body(m.geom_bodyid[g]).name != f"c_{limb[0]}_hand":

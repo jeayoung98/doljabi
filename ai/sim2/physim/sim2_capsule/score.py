@@ -168,7 +168,13 @@ JAW_PAST = 0.005
 # SIM2_GRIPFIX=<grips_fix.json> (real wall, 11/16): grips drawn by hand in tools/grip_editor. {"holds": {hold_id: {"status": "ok|fix|none|todo",
 # "grips": [same fields as the sim.json grips]}}}: ok / fix -> the file's grips replace the hold's; none -> the hold has no grip (a hand
 # presses a face); todo -> the original grips stay. Applied in make_sim.
-GRIPFIX = os.environ.get("SIM2_GRIPFIX")     # fingertips go this far past the lip, along the pull (m)
+GRIPFIX = os.environ.get("SIM2_GRIPFIX")
+# SIM2_PALM_LINE=1 (real wall, 11/16, the jaw rule of 주하님): the middle of the hand (the hand site, the palm centre) sits ON the jaw line
+# (a_m -> b_m; the target is the line's middle mid_m, no palm offset) and the hand's width axis (its local y, the way the fingers
+# line up) is parallel to that line. The jaw line of 지원님's grips is right (it is the jaw: a pillar-shaped hold has it a little below
+# the top), so the judgement may use it as it is. W_LAT weights the parallel pull (zero when parallel or anti-parallel).
+PALM_LINE = bool(os.environ.get("SIM2_PALM_LINE"))
+W_LAT = 15.0     # fingertips go this far past the lip, along the pull (m)
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
 # 11/15 runs at 60 / 0.5: the palm sat ~8 cm out of the stone and the body further from the wall: real move 04's start
@@ -640,7 +646,7 @@ class Sim:
                     tip = mid
                     if HOOK:
                         back, tip = back_hook, tip_hook
-                    out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, back_fit=back_fit, tip=tip,
+                    out.append(dict(kind="grip", pos=mid, axis=-np.asarray(g["dir"], float), back=back, back_fit=back_fit, tip=tip, line=line,
                                     back_hook=back_hook, tip_hook=tip_hook,
                                     mu=None, cap=self.grip * grip_coef(g), rings=GRIP_RING_DEG, gmode=grip_mode(g),
                                     label=f"입구 {g.get('index', len(out))} (coef {grip_coef(g)})"))
@@ -668,6 +674,8 @@ class Sim:
             p = o[0]["pos"] + SEAT * o[0]["axis"] + (self.spots[hold][1] if hold in self.spots else 0.0)   # (a match: beside the first limb)
             if FOOT_SEAT and (limb or "LH")[1] == "F":
                 p = p + FOOT_SEAT * o[0]["axis"]
+            if PALM_LINE and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":
+                return p                                  # the palm centre on the jaw line: no offset
             if self.hook_on(limb or "LH") and (limb or "LH")[1] == "H" and o[0]["kind"] == "grip":    # the site is the middle of the hand
                 p = p - o[0]["pos"] + o[0]["tip"] + HOOK_PALM * self.hand_len * o[0]["back"]
             elif HANDFIT and (limb or "LH")[1] == "H":
@@ -820,6 +828,12 @@ class Sim:
                 o = self.opts(l, h) if l[1] == "H" else None
                 if o and o[0]["kind"] == "grip":
                     fingers[l] = -(o[0]["back"] if self.hook_on(l) or not HOOK_MOVER else o[0]["back_fit"])
+        laterals = {}                                 # PALM_LINE: hand -> the jaw line its width axis should be parallel to
+        if PALM_LINE:
+            for l, h in fixed.items():
+                o = self.opts(l, h) if l[1] == "H" else None
+                if o and o[0]["kind"] == "grip":
+                    laterals[l] = o[0]["line"]
         tp = free or {}
         c = np.mean(list(tf.values()) + list(tp.values()), 0)
         n, v_up = self.wall_axes(fixed.values())
@@ -841,6 +855,8 @@ class Sim:
             extra = [[w * max(0.0, self.hip_min - d_wall)], w * np.array(self.hamstring())]   # hard: hamstrings
             if pelvis_at is not None:
                 extra.append(3 * (pelvis - pelvis_at))
+            for l, ln in laterals.items():            # the hand's width axis (local y of the hand site) parallel to the jaw line
+                extra.append(W_LAT * np.cross(self.d.site_xmat[self.sid[l]].reshape(3, 3)[:, 1], ln))
             for l, fd in fingers.items():             # the hand's long axis (the site sits at -z of the hand) toward fd
                 ax_h = -self.d.site_xmat[self.sid[l]].reshape(3, 3)[:, 2]
                 if WRISTFIX:                          # half way between the forearm and the fingers' direction
