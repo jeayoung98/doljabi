@@ -164,6 +164,14 @@ def stats(d, wall):
 
 def page(runs):
     rows, cards = [], []
+    send_cards = ""                                   # 새 영상(sim_send) 결과 페이지들: 새영상/목록.json (tools/send_view.py)
+    lst = VIEW / "새영상" / "목록.json"
+    if lst.exists():
+        items = json.loads(lst.read_text(encoding="utf-8"))
+        send_cards = "<h2>새 영상 결과 (정재영님 sim_send)</h2>" + "".join(
+            f"<a class='card' href='새영상/{html.escape(i['name'])}.html'><div class='t'>{html.escape(i['title'])} "
+            f"<span class='date'>{html.escape(i.get('date', ''))}</span></div><div class='s'>{html.escape(i.get('settings', ''))}</div>"
+            f"<div class='d'>파일 {i.get('n', 0)}개 · 문제별(빨강·파랑) · 실제 다음 동작과 후보 10개 판정</div></a>" for i in items)
     for r in runs:
         s = r.get("stats", {})
         re_, hd = s.get("real"), s.get("hand")
@@ -211,6 +219,7 @@ ul {{ padding-left:20px; color:var(--mute); }}
 </ul>
 <h2>보기 열기</h2>
 {''.join(cards)}
+{send_cards}
 </main></body></html>
 """
 
