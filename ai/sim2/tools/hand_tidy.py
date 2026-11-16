@@ -1,0 +1,246 @@
+"""보기용 손 보정 + 손가락 (판정은 그대로, 화면만): 결과 보기 폴더의 data/*.js 를 고쳐 쓴다.
+
+  python hand_tidy.py <보기 폴더> [--only real_08,real_02] [--no-fingers]
+
+손(잡고 있는 손만)에 하는 일 (주하님 턱 규칙 + 발표용 모양):
+  1. 손바닥 가운데를 턱 선(a_m -> b_m)의 가운데에 놓고, 손 가로축을 턱 선과 나란히, 손바닥은 돌 쪽으로 돌린다 (손날로 잡지 않게).
+  2. 손이 돌·벽에 박히면 돌 밖으로 민다 (몇 cm까지만, 그 이상 움직여야 하면 그 프레임은 그대로 둔다).
+  3. 손가락 12개(4개 x 마디 3) 를 프레임마다 `fing` 에 적는다. 손바닥 쪽으로 구부리되 돌에 안 박히게 구부림을 줄인다.
+화면의 손가락 켜고 끄기는 index.html 의 체크박스(손가락, 보기용). 손 보정은 원본이 data_before_tidy/ 에 남는다(다시 돌려도 원본에서 시작).
+판정(통과/실패, 부하)은 건드리지 않는다. 사실과 다르니 발표 화면용이다.
+"""
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import ConvexHull
+from scipy.spatial.transform import Rotation as Rot, Slerp
+
+CAP = Path(__file__).resolve().parent.parent / "physim" / "sim2_capsule"
+INPUTS = CAP.parent / "shared" / "inputs"
+sys.path.insert(0, str(CAP))
+
+SIDE = {"LH": -1.0, "RH": 1.0}          # the neutral palm faces the body: palm normal = -SIDE * local x
+MAX_MOVE = 0.08                         # m: the hand is not carried further than this to its jaw
+SNAP_FAR, SNAP_NEAR = 0.12, 0.05        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
+SEG = (0.034, 0.024, 0.020)             # finger segment lengths, m
+CURL = (np.radians(28), np.radians(50), np.radians(55))
+FINGER_Y = (-0.033, -0.011, 0.011, 0.033)
+ROOT_Z = 0.78                           # finger roots at this part of the hand length from the wrist
+
+
+def load_js(p):
+    t = Path(p).read_text(encoding="utf-8")
+    i = t.index("={") + 1 if "={" in t[:120] else t.index("=") + 1
+    return t[:i], json.loads(t[i:].rstrip().rstrip(";"))
+
+
+def hand_parts(sim, skin):
+    """{limb: [(data index, geom local pos, geom local rot, skin mesh vertices or None), ...]} for the skin geoms on the hand bodies."""
+    import mujoco
+    m = sim.m
+    out = {"LH": [], "RH": []}
+    gid = {m.geom(g).name.split("c_")[-1]: g for g in range(m.ngeom) if "sk_" in m.geom(g).name}
+    for i, sg in enumerate(skin["geoms"]):
+        g = gid[sg["name"]]
+        b = m.body(m.geom_bodyid[g]).name
+        if b in ("c_L_hand", "c_R_hand"):
+            q = np.zeros(4); R = np.zeros(9)
+            mujoco.mju_quat2Mat(R, m.geom_quat[g])
+            v = np.array(skin["meshes"][sg["mesh"]]["vert"], float).reshape(-1, 3) if "mesh" in sg else None
+            out[b[2] + "H"].append((i, m.geom_pos[g].copy(), R.reshape(3, 3), v))
+    return out
+
+
+def make_sim(problem):
+    import request
+    import score
+    people = json.loads((INPUTS / "people.json").read_text(encoding="utf-8"))
+    score.apply_human(json.loads((INPUTS / "human.json").read_text(encoding="utf-8")))
+    score.apply_human(request.body_to_human(people["jaeyoung"]))
+    score.FLAGGING = score.FOOT_ADJUST = False
+    return score.make_sim(INPUTS / f"1102-01-{problem}.sim.json", 15.0, None)
+
+
+class Stone:
+    """Signed distance (negative inside) of points to all hold hulls and the wall panels of one sim."""
+
+    def __init__(self, sim):
+        import mujoco
+        m, d = sim.m, sim.d
+        self.hulls = []                              # (holdname, centre, normals, offsets)
+        for k, gs in sim.parts.items():
+            for g in gs:
+                mid = m.geom_dataid[g]
+                v = m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
+                w = d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T
+                h = ConvexHull(w)
+                self.hulls.append((str(k), w.mean(0), h.equations[:, :3], h.equations[:, 3]))
+        self.panels = list(sim.panels)                # (centre, axes, outline) each panel is a flat piece of wall, not an endless plane
+
+    def push(self, pts, own=None):
+        """The shift (m, 3) that lifts `pts` out of the stones: along the face of least penetration of the worst point."""
+        shift = np.zeros(3)
+        for _ in range(8):
+            p = pts + shift
+            worst, best = 0.0, None
+            for name, c, n, off in self.hulls:
+                if np.linalg.norm(p.mean(0) - c) > 0.45:
+                    continue
+                dist = p @ n.T + off                 # (points, faces), < 0 = behind the face
+                inside = dist.max(1)                 # < 0 = inside the hull (all faces behind)
+                i = int(inside.argmin())
+                if inside[i] < -0.002 and -inside[i] > worst:
+                    worst, best = -inside[i], n[int(dist[i].argmax())]
+            for c, R, poly in self.panels:
+                n = R[:, 2]
+                dpan = (p - c) @ n
+                on = np.array([self.on_panel(q, c, R, poly) for q in p])
+                if on.any() and dpan[on].min() < -0.002 and -dpan[on].min() > worst:
+                    worst, best = -dpan[on].min(), n
+            if best is None:
+                break
+            shift = shift + best * (worst + 0.002)
+        return shift
+
+    @staticmethod
+    def on_panel(q, c, R, poly):
+        if poly is None:
+            return True
+        u = (q - c) @ R[:, :2]
+        e = np.roll(poly, -1, axis=0) - poly
+        cr = e[:, 0] * (u[1] - poly[:, 1]) - e[:, 1] * (u[0] - poly[:, 0])
+        return bool((cr >= -0.05).all())              # the outline is counter-clockwise; 5 cm of slack at the edge
+
+    def inside(self, pt, margin=0.003):
+        for name, c, n, off in self.hulls:
+            if np.linalg.norm(pt - c) < 0.45 and (n @ pt + off).max() < -margin:
+                return True
+        return False
+
+
+def hand_frame(nrm, back_hook, line, side):
+    """Rotation of the hand (columns = local x, y, z in world) with its palm facing the stone, its long axis z = wrist side."""
+    z = back_hook / np.linalg.norm(back_hook)
+    n_p = -nrm + (nrm @ z) * z                      # palm normal: toward the stone, square to the long axis
+    n_p /= np.linalg.norm(n_p)
+    x = -side * n_p
+    y = np.cross(z, x)
+    return np.column_stack([x, y, z]), y @ line
+
+
+def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
+    pre, D = load_js(path)
+    n_snap = 0
+    sim = sims[D["problem"]]
+    stone = stones[D["problem"]]
+    for f in D["frames"]:
+        g = np.array(f["g"], float).reshape(-1, 7)
+        contacts = f.get("contacts") or {}
+        fing = []
+        for limb in ("LH", "RH"):
+            hold = contacts.get(limb)
+            if hold is None or str(hold).startswith("wall") or hold not in sim.hold_info:
+                continue
+            opts = sim.opts(limb, hold)
+            if not opts or opts[0]["kind"] != "grip":
+                continue
+            o = opts[0]
+            ref = max(parts[limb], key=lambda t: 0 if t[3] is None else len(t[3]))   # the hand mesh: gives the hand body's pose
+            gi, lp, lR, _ = ref
+            Rg = Rot.from_quat(np.r_[g[gi, 4:7], g[gi, 3]]).as_matrix()
+            R0 = Rg @ lR.T                                   # hand body rotation
+            p0 = g[gi, :3] - R0 @ lp                         # hand body origin (the wrist)
+            site0 = p0 + R0 @ np.array([0, 0, -0.5 * hand_len])
+            mitt = np.vstack([lp + t[3] @ t[2].T for t in parts[limb] if t[3] is not None])   # hand skin points, body coordinates
+            target = np.asarray(o["pos"], float)
+            dist = np.linalg.norm(site0 - target)
+            if dist > SNAP_FAR:
+                continue
+            w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
+            nrm = np.cross(o["line"], -o["axis"])
+            nrm /= np.linalg.norm(nrm) + 1e-12
+            c0, nw = sim.hold_frame(sim.base(hold))
+            s = nrm @ nw if abs(nrm @ nw) >= 0.3 else nrm @ (target - c0)
+            nrm = nrm if s >= 0 else -nrm
+            R1, _ = hand_frame(nrm, o["back_fit"], o["line"], SIDE[limb])   # palm flat on the face, fingers over the lip
+            R = Rot.from_matrix(R1)
+            if w < 1:                               # on the way: blend the pose
+                R = Slerp([0, 1], Rot.from_matrix(np.stack([R0, R1])))([w])[0]
+            Rm = R.as_matrix()
+            site = site0 + w * (target - site0)
+            # lift out of the stone: the hand mesh's points (palm and back of the hand), moved with the site
+            p_body = site - Rm @ np.array([0, 0, -0.5 * hand_len])
+            pts = p_body + mitt @ Rm.T
+            shift = stone.push(pts)
+            if np.linalg.norm(shift) > 0.05:
+                shift = shift / np.linalg.norm(shift) * 0.05
+            site = site + shift
+            if np.linalg.norm(site - site0) > MAX_MOVE:
+                continue
+            p_new = site - Rm @ np.array([0, 0, -0.5 * hand_len])
+            for i, lpos, lrot, _ in parts[limb]:
+                q = Rot.from_matrix(Rm @ lrot).as_quat()
+                g[i, :3], g[i, 3:7] = p_new + Rm @ lpos, [q[3], q[0], q[1], q[2]]
+            n_snap += 1
+            if fingers:
+                fing += finger_segments(site, Rm, hand_len, SIDE[limb], stone)
+        f["g"] = np.round(g.ravel(), 5).tolist()
+        f["fing"] = fing
+    out.write_text(pre + json.dumps(D, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    return n_snap
+
+
+def finger_segments(site, Rm, hand_len, side, stone):
+    """Four fingers x three segments from the end of the hand, curling toward the palm; the curl is cut back until no joint is inside a stone."""
+    segs = []
+    u = -side * Rm[:, 0]                             # palm direction
+    d0 = -Rm[:, 2]                                   # fingers
+    wrist = site + 0.5 * hand_len * Rm[:, 2]         # the hand's origin (the wrist); the site sits half a hand length toward the fingers
+    for fy in FINGER_Y:
+        root = wrist - Rm[:, 2] * hand_len * ROOT_Z + Rm[:, 1] * fy + u * 0.004
+        for k in (1.0, 0.8, 0.6, 0.4, 0.2, 0.0):
+            pts, ang, p = [root], 0.0, root
+            for L, c in zip(SEG, CURL):
+                ang += c * k
+                p = p + L * (np.cos(ang) * d0 + np.sin(ang) * u)
+                pts.append(p)
+            if not any(stone.inside(q) for q in pts[1:]):
+                break
+        for a, b in zip(pts[:-1], pts[1:]):
+            segs.append([round(float(v), 4) for v in (*a, *b)] + [0 if side < 0 else 1])    # last number: 0 left hand, 1 right hand
+    return segs
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("view", type=Path)
+    ap.add_argument("--only")
+    ap.add_argument("--no-fingers", action="store_true")
+    a = ap.parse_args()
+    _, skin = load_js(a.view / "skin.js")
+    data = a.view / "data"
+    keep = a.view / "data_before_tidy"
+    if not keep.exists():
+        shutil.copytree(data, keep)
+    only = set(a.only.split(",")) if a.only else None
+    sims, stones, parts = {}, {}, {}
+    for f in sorted(keep.glob("*.js")):
+        if only and f.stem not in only:
+            continue
+        _, D = load_js(f)
+        pr = D["problem"]
+        if pr not in sims:
+            sims[pr] = make_sim(pr)
+            stones[pr] = Stone(sims[pr])
+            parts[pr] = hand_parts(sims[pr], skin)
+        n = tidy_file(f, sims, stones, parts[pr], sims[pr].hand_len, not a.no_fingers, data / f.name)
+        print(f.stem, "손 보정", n, "프레임", flush=True)
+
+
+if __name__ == "__main__":
+    main()
