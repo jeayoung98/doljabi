@@ -685,7 +685,7 @@ class Sim:
                                          and (not HOOK_MOVER or arm in self.moving)):
                 keep.append(i)                        # SIM2_HOOK: a hand / forearm may sink into its own hold only HOOK_DEPTH
                 tol[i] = max(tol[i], HOOK_DEPTH)
-            elif depth is not None and limb and not noise and hold in ({on.get(limb)} | set(self.allow.get(limb, ()))):
+            elif depth is not None and limb and not noise and hold in ({on.get(limb)} | set(self.allow.get(limb, ())))                     and not (HOOK_MOVER and limb[1] == "H" and limb not in self.moving):   # (a hand placed the HANDFIT way sits deep in the stone: no limit)
                 keep.append(i)                        # the hold it is on: it may sink in, but only `depth`
                 tol[i] = max(tol[i], depth)
         act = np.array(keep, dtype=int).view(Act)
