@@ -23,6 +23,7 @@ import mujoco
 import numpy as np
 
 YELLOW_OK = bool(__import__("os").environ.get("SIM2_YELLOW_OK"))   # see "no_contact" below
+TOP_FACE = bool(__import__("os").environ.get("SIM2_JAW_RULE"))   # 11/17: every other hold gets its top facet too (score.set_level 2: 홀드 윗면)
 VOLUME_ALL = bool(__import__("os").environ.get("SIM2_VOLUME_ALL"))   # 11/17 (주하님): a volume may be stepped on from every side
 SLAB = 0.30         # how far a panel's collision slab reaches into the wall, m
 
@@ -76,6 +77,23 @@ def decimate(verts, faces, max_faces):
         size *= 1.25
 
 
+def top_face(h, min_area=0.0015):
+    """The hold's top: the highest upward-facing facet of its convex hull as an extra push face (facing "top"), or None."""
+    from scipy.spatial import ConvexHull
+    P = np.vstack([np.asarray(u["verts_m"], float) for u in h["hulls"]])
+    hull = ConvexHull(P)
+    best = None
+    for s, eq in zip(hull.simplices, hull.equations):
+        a, c = 0.5 * np.linalg.norm(np.cross(P[s[1]] - P[s[0]], P[s[2]] - P[s[0]])), P[s].mean(0)
+        if eq[2] > 0.5 and a >= min_area and (best is None or c[2] > best[2][2]):
+            best = (eq[:3], a, c)
+    if best is None:
+        return None
+    n, a, c = best
+    return {"index": len(h["push_faces"] or []), "facing": "top", "normal": [round(float(v), 4) for v in n], "area_m2": float(a),
+            "center_m": [round(float(v), 4) for v in c]}
+
+
 def volume_faces(h, merge_deg=15.0, min_area=0.01):
     """push_faces of a volume plus every other outward facet of its convex hull (top, sides, ...), not the ones pressed against the wall:
     [{index, normal, area_m2, center_m}] (what the grader reads of a face)."""
@@ -105,6 +123,15 @@ def volume_faces(h, merge_deg=15.0, min_area=0.01):
 
 
 MESH_FACES = 1500    # a problem hold drawn from its original mesh: triangles kept (the page stays light)
+
+
+def pushes(h):
+    """The faces a limb may press: the file's, a volume's other sides (SIM2_VOLUME_ALL), and for every other hold with a shape its top (SIM2_JAW_RULE)."""
+    if VOLUME_ALL and h["surface"] == "volume" and h.get("hulls"):
+        return volume_faces(h)
+    f = list(h["push_faces"] or [])
+    t = top_face(h) if TOP_FACE and h.get("hulls") and h["surface"] != "volume" else None
+    return f + [t] if t else h["push_faces"]
 
 
 def load(path: Path, hulls=False, shape="hulls"):
@@ -163,7 +190,7 @@ def load(path: Path, hulls=False, shape="hulls"):
             # (color "yellow", e.g. R21 5121 in the blue problem) may be stepped on in every problem, like a hold of the problem.
             "no_contact": (h["role"] != "target" and not (YELLOW_OK and h.get("color") == "yellow")) or not h["has_contact_info"],
             "hold_id": h["hold_id"], "role": h["role"], "surface": h["surface"], "no_grip": h["no_grip"],
-            "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": volume_faces(h) if VOLUME_ALL and h["surface"] == "volume" and h.get("hulls") else h["push_faces"],
+            "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": pushes(h),
         }
     for h in S["holds"]:
         lookup.setdefault(str(h["hold_id"]), str(h["num"]))

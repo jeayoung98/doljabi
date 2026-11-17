@@ -120,6 +120,13 @@ def solve_start(sim, stance0):
     return x, drift, pen, sim.frame(x, stance0, "start", drift, pen)
 
 
+def start_misses(sim, stance0, x):
+    """How far each limb end is off its contact in a start pose that did not come out, cm: tells a start pose that cannot be
+    (a limb many cm short) from one that is just heavy."""
+    sim.set_x(x)
+    return {l: round(100 * float(np.linalg.norm(sim.site(l) - sim.target(h, l))), 1) for l, h in stance0.items()}
+
+
 def start_ok(drift, pen, f):
     return drift < score.DRIFT_MAX and pen < 0.01 and f["t"] <= score.LOAD_BAND
 
@@ -235,7 +242,7 @@ def run_order(sim, x0, stance0: dict, target: dict, order):
             else:
                 frames, info = score.move(sim, x, stance, limb, name)
         steps.append({"limb": limb, "to": to or "air", "verdict": info["verdict"], "code": info["code"],
-                      "why": info["why"], "t_reach": info.get("t_reach"), "t_settle": info.get("t_settle")})
+                      "why": info["why"], "t_reach": info.get("t_reach"), "t_settle": info.get("t_settle"), "stage": info.get("stage")})
         frames_all += frames
         if score.RANK[info["verdict"]] < score.RANK[worst_step["verdict"]]:
             worst_step = info
@@ -248,6 +255,9 @@ def run_order(sim, x0, stance0: dict, target: dict, order):
     row = {"feasible": FEASIBLE[v], "reason": None if FEASIBLE[v] else worst_step["code"],
            "effort": round(max(ts), 2) if ts and np.isfinite(max(ts)) and v != "fail" else None, "joints3d": None,
            "verdict": v, "code": worst_step["code"], "why": worst_step["why"], "changed": list(order), "steps": steps}
+    st = [x["stage"] for x in steps if x.get("stage")]
+    if st:                                            # JAW_RULE: the hardest step any hand move needed
+        row["stage"] = next((t for t in st if t.startswith("실패")), max(st, key=lambda t: score.STAGES.index(t) if t in score.STAGES else -1))
     return row, frames_all
 
 
@@ -263,6 +273,7 @@ def grade_candidate(sim, x0, stance0: dict, target: dict):
     run, so the easier one sets the effort; with three or more the search ends at the first plain pass.
     Returns the result row (with the order that was kept and how many were tried) and that order's frames."""
     changed = [l for l in STEP_ORDER if sim.base(stance0.get(l)) != target.get(l)]
+    sim.set_level(getattr(sim, "level0", 0))          # JAW_RULE: every candidate starts in the step the start pose was solved in
     orders = [tuple(changed)] + [o for o in permutations(changed) if o != tuple(changed)]
     best, tried = None, []
     for order in orders[:MAX_ORDERS]:
@@ -290,6 +301,7 @@ def work(job):
     sim.extra = {k: np.array(v) for k, v in state["extra"].items()}
     sim.smears = {k: np.array(v) for k, v in state["smears"].items()}
     sim.spots = {k: (h, np.array(off)) for k, (h, off) in state["spots"].items()}
+    sim.level0 = state.get("level", 0)
     t = time.time()
     row, _ = grade_candidate(sim, np.array(state["x0"]), state["stance0"], target)
     return {"id": cid, **row, "seconds": round(time.time() - t, 1)}
@@ -366,10 +378,31 @@ def main():
         if not start_ok(drift, pen, f0) and getattr(sim, "lookup", None):       # real wall: try the other grips / faces
             x, drift, pen, f0 = choose_spots(sim, stance0, (x, drift, pen, f0))
         solved = start_ok(drift, pen, f0)
+        stage0, miss0 = score.STAGES[0], None
+        if not solved and score.JAW_RULE:             # the same steps as a move: 까치발, then 홀드 윗면 (sim.level0 keeps the one that worked)
+            best = (x, drift, pen, f0)
+            miss0 = start_misses(sim, stance0, x)
+            for lvl in (1, 2):
+                sim.set_level(lvl)
+                r = solve_start(sim, stance0)
+                if not start_ok(*r[1:]) and getattr(sim, "lookup", None):
+                    r = choose_spots(sim, stance0, r)
+                if start_ok(*r[1:]):
+                    (x, drift, pen, f0), solved, stage0 = r, True, score.STAGES[lvl]
+                    sim.level0 = lvl
+                    break
+            if not solved:
+                sim.set_level(0)
         why0 = "" if solved else f"손발 이탈 {100 * drift:.1f} cm, 관통 {100 * pen:.1f} cm, 부하 {f0['t']}"
+        if not solved and miss0:
+            short = ", ".join(f"{l} {v} cm" for l, v in miss0.items() if v >= 1)
+            why0 += (f" · 모자람: {short}" if short else " · 손발은 닿지만 몸이 못 버팀") + " (까치발·홀드 윗면까지 시도)"
+        elif solved and stage0 != score.STAGES[0]:
+            why0 = f"{stage0}로 풀림"
     else:
         solved, f0 = False, None
     current = {"solved": bool(solved), "effort": f0["t"] if f0 and np.isfinite(f0["t"]) else None, "why": why0,
+               "stage": score.STAGES[getattr(sim, "level0", 0)] if solved else "실패(윗면까지)" if score.JAW_RULE else None,
                "joints3d": None, "seconds": round(time.time() - t0, 1)}
     print(f"현재 자세: {'풀림' if solved else '못 풂'} (부하 {current['effort']}) {why0}")
 
@@ -419,7 +452,7 @@ def main():
         state = {"extra": {k: v.tolist() for k, v in sim.extra.items()},
                  "smears": {k: v.tolist() for k, v in sim.smears.items()},
                  "spots": {k: (h, off.tolist()) for k, (h, off) in sim.spots.items()},
-                 "x0": x.tolist(), "stance0": stance0}
+                 "x0": x.tolist(), "stance0": stance0, "level": getattr(sim, "level0", 0)}
         jobs = [(str(a.wall.resolve()), a.overhang, a.floor_y, a.holds and str(a.holds.resolve()), dict(score.HUMAN),
                  state, cid, tgt) for cid, tgt in targets]
         with ProcessPoolExecutor(min(a.jobs, len(jobs))) as pool:
