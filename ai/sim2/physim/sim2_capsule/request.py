@@ -120,6 +120,9 @@ def solve_start(sim, stance0):
     return x, drift, pen, sim.frame(x, stance0, "start", drift, pen)
 
 
+START_TRUST = bool(os.environ.get("SIM2_START_TRUST"))
+
+
 def start_misses(sim, stance0, x):
     """How far each limb end is off its contact in a start pose that did not come out, cm: tells a start pose that cannot be
     (a limb many cm short) from one that is just heavy."""
@@ -128,14 +131,16 @@ def start_misses(sim, stance0, x):
 
 
 def start_ok(drift, pen, f):
-    return drift < score.DRIFT_MAX and pen < 0.01 and f["t"] <= score.LOAD_BAND
+    # SIM2_START_TRUST=1 (option): the start pose is one the climber really held, so a load over the limit does not make it unsolved
+    # (the limbs must still reach their holds); request.py then says so in current.why
+    return drift < score.DRIFT_MAX and pen < score.PEN_MAX and (START_TRUST or f["t"] <= score.LOAD_BAND)
 
 
 def choose_spots(sim, stance0, best):
     """A start pose that does not come out (hands / feet slide, body overlaps, too heavy) is tried again with the other
     grips / faces of the holds it stands on (shared/03: the sim uses the one that works): one limb at a time, the
     option with the smallest slide / overlap (then load) stays first. Real wall only; only for a start pose that failed."""
-    key = lambda r: (max(r[1] / score.DRIFT_MAX, r[2] / 0.01, 1.0), r[3]["t"] if np.isfinite(r[3]["t"]) else 1e9)
+    key = lambda r: (max(r[1] / score.DRIFT_MAX, r[2] / score.PEN_MAX, 1.0), r[3]["t"] if np.isfinite(r[3]["t"]) else 1e9)
     for limb in ("LF", "RF", "LH", "RH"):
         o = sim.opts(limb, stance0.get(limb, "")) if limb in stance0 else None
         if not o or len(o) < 2:
@@ -415,6 +420,8 @@ def main():
             why0 += (f" · 모자람: {short}" if short else " · 손발은 닿지만 몸이 못 버팀") + " (까치발·홀드 윗면까지 시도)"
         elif solved and stage0 != score.STAGES[0]:
             why0 = f"{stage0}로 풀림" if stage0 in score.STAGES else f"{stage0} (턱만으로는 몸이 못 버팀)"
+        if solved and START_TRUST and not f0["t"] <= score.LOAD_BAND:
+            why0 = f"시작 자세 부하 {f0['t']} (한계 {score.LOAD_BAND} 초과): 버티고 있던 자세로 보고 그대로 출발 (SIM2_START_TRUST)"
     else:
         solved, f0 = False, None
     current = {"solved": bool(solved), "effort": f0["t"] if f0 and np.isfinite(f0["t"]) else None, "why": why0,

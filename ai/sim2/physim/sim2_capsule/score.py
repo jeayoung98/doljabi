@@ -1206,6 +1206,10 @@ W_COM = 30.0       # IK weight of a chosen centre-of-mass position (the default 
 # the body stop short of placements it could reach - sample move 5 went borderline -> dynamic - so it is linear.)
 LIFT = 0.12        # the moving limb arcs this far off the wall mid-path, m
 DRIFT_MAX = 0.015  # a held contact may slide this much before the path counts as impossible, m
+PEN_MAX = 0.01      # a hand / foot or the body may overlap a solid this much, m
+# SIM2_TOL_CM=2.5 (11/17, option): the slide of a held limb (DRIFT_MAX) and the overlap (PEN_MAX) may be this many cm instead of 1.5 / 1 (hold mesh error ~ +-1 cm)
+if os.environ.get("SIM2_TOL_CM"):
+    DRIFT_MAX = PEN_MAX = float(os.environ["SIM2_TOL_CM"]) / 100
 MISS_MAX = 0.03    # the moving limb must end this close to its hold, m
 
 
@@ -1497,11 +1501,11 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
         notes += [f"{'·'.join('홀드 ' + k for k in sorted(sim.detour))}을 "
                   + ("넘는 경로·옆으로 도는 경로 모두 안 닿음" if went_round else "넘어가는 경로")] if sim.detour else []
         verdict, why = "fail", f"닿지 않음 ({', '.join([f'{100 * miss:.0f} cm 모자람', '나머지 세 점 고정'] + notes)})"
-    elif drift > DRIFT_MAX or pen > 0.01:
+    elif drift > DRIFT_MAX or pen > PEN_MAX:
         hit = max(frames, key=lambda f: f["pen"])["hit"]
         # held limbs sliding = the body can't span these contacts at once (the IK gives a little everywhere)
         verdict, why = "fail", " / ".join(([f"몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 {100 * drift:.1f} cm 밀림)"]
-                                           if drift > DRIFT_MAX else []) + ([f"관통: {hit}"] if pen > 0.01 else []))
+                                           if drift > DRIFT_MAX else []) + ([f"관통: {hit}"] if pen > PEN_MAX else []))
     elif ws["t"] > LOAD_BAND:
         verdict, why = "fail", f"잡은 뒤 못 버팀 ({ws['worst']}, t={ws['t']})"
     elif np.isfinite(wr["t"]) and wr["t"] > DYN_MAX:
@@ -1522,7 +1526,7 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
             t_worst = max(a_wr["t"], a_ws["t"], t_back)
             a_drift, a_pen = max(fr["drift"] for fr in a_frames), max(fr["pen"] for fr in a_frames)
             tech = f"{FOOT_KO[f]} {TECH_KO[mode]}"
-            if t_worst > LOAD_BAND or a_drift > DRIFT_MAX or a_pen > 0.01:
+            if t_worst > LOAD_BAND or a_drift > DRIFT_MAX or a_pen > PEN_MAX:
                 why += f" · {tech}로도 정적 불가 (t={t_worst})"
             else:                                     # the technique makes it static: that path is the move now
                 verdict, why = ("pass", f"{tech}로 정적 가능") if t_worst <= 1 else \
@@ -1558,9 +1562,9 @@ def verdict_code(verdict, before_body_check, miss, drift, pen, t):
         return None
     if verdict == "fail" and before_body_check != "fail":
         return "joint_range"                          # hamstrings / pose nobody takes
-    if miss >= MISS_MAX or (verdict == "fail" and pen <= 0.01 and drift > DRIFT_MAX):
+    if miss >= MISS_MAX or (verdict == "fail" and pen <= PEN_MAX and drift > DRIFT_MAX):
         return "reach"
-    if verdict == "fail" and pen > 0.01:
+    if verdict == "fail" and pen > PEN_MAX:
         return "penetration"
     return "strength" if np.isfinite(t) else "balance"
 
@@ -1596,10 +1600,10 @@ def release(sim: Sim, x, stance: dict, limb: str):
         off.append(sim.frame(xs, keep, "reach", drift, pen))
     frames = prep + off
     drift, pen, w = max(f["drift"] for f in frames), max(f["pen"] for f in frames), worst(off)
-    if drift > DRIFT_MAX or pen > 0.01:
+    if drift > DRIFT_MAX or pen > PEN_MAX:
         hit = max(frames, key=lambda f: f["pen"])["hit"]
         verdict, why = "fail", " / ".join(([f"손발 이탈 {100 * drift:.0f} cm"] if drift > DRIFT_MAX else [])
-                                          + ([f"관통: {hit}"] if pen > 0.01 else []))
+                                          + ([f"관통: {hit}"] if pen > PEN_MAX else []))
     elif w["t"] > LOAD_BAND:
         verdict, why = "fail", f"{limb}을 떼면 나머지로 못 버팀 ({w['worst']}, t={w['t']})"
         # Letting go can't be held from where the body is, but the hang it swings into may be: the limb free,
@@ -1609,7 +1613,7 @@ def release(sim: Sim, x, stance: dict, limb: str):
             xh, dh, _, ph = sim.ik(xs, keep, orient=ori, prior=False, w_com=W_COM, **com)
             hang.append((sim.statics(xh, keep)["t"], xh, dh, ph))
         th, xh, dh, ph = min(hang, key=lambda h: h[0])
-        if th <= LOAD_BAND and dh <= DRIFT_MAX and ph <= 0.01:
+        if th <= LOAD_BAND and dh <= DRIFT_MAX and ph <= PEN_MAX:
             frames.append(sim.frame(xh, keep, "reach", dh, ph))
             verdict, why = "dynamic", f"{limb}을 떼는 순간은 못 버티고 몸이 흔들려 나감 · 매달린 자세는 버팀 (t={round(th, 2)})"
     elif w["t"] > 1:
@@ -1816,7 +1820,7 @@ def grade(sim: Sim, pred: dict, dyn: bool = False):
     rows = [{"move": 0, "limb": "-", "hold": "start", "max_drift_cm": round(100 * drift, 1),
              "penetration_cm": round(100 * pen, 1), "t_settle": f0["t"], "worst": f0["worst"],
              "start_corrected": fixes,
-             "verdict": "fail" if drift >= DRIFT_MAX or pen >= 0.01 or f0["t"] > LOAD_BAND
+             "verdict": "fail" if drift >= DRIFT_MAX or pen >= PEN_MAX or f0["t"] > LOAD_BAND
                         else "borderline" if f0["t"] > 1 else "pass"}]
     film = [(f0, None)]
     # Fatigue: each checked frame of a move is held for move_s / frames seconds at its load t (the worst muscle's
