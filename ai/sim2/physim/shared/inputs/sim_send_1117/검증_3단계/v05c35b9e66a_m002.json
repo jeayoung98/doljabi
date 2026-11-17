@@ -1,0 +1,161 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H073"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H101"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H133"
+   },
+   "rf": {
+    "type": "wall",
+    "near": "H1002",
+    "dx_cm": -18,
+    "dy_cm": -16
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "real",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H101"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H133"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c35b9e66a",
+  "file_name": "1031_파랑_DfLgdpZGasG_8.mp4",
+  "row_id": "v05c35b9e66a_m002",
+  "move_no": 2,
+  "from_frame": 156,
+  "to_frame": 199,
+  "end_type": "top",
+  "unreliable": false,
+  "off_list": {},
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 1,
+    "moved": [
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 3,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 4,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 5,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 6,
+    "moved": [
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 7,
+    "moved": [
+     "lf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 8,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 9,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   }
+  ],
+  "real": {
+   "moved": [
+    "rf"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H101"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H133"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   },
+   "rank_in_candidates": 3
+  }
+ }
+}
