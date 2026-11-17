@@ -166,7 +166,12 @@ EXTRA_LINKS = [("새영상/1117/index.html",   # 결과보기 폴더 기준 경�
                 "새 영상 요청 1117 (재영님 수정본) — 빨강 P2·파랑 P4, 판정 누르면 3D",
                 "SIM2_HANDFIT=1 SIM2_WRISTFIX=1 SIM2_VIEW_HOOK=1 · --person jaeyoung --missing-hold skip (3번 방식) · 172 cm만",
                 "실제 다음 동작 가능/불가/시작 자세 못 풂 — 빨강 18/3/4, 파랑 19/10/20. 요약 physim/sim2_capsule/results/sim_send_1117.md. "
-                "1116(목록 밖 홀드 R21·H133으로 멈춤)을 대체.")]
+                "1116(목록 밖 홀드 R21·H133으로 멈춤)을 대체."),
+               ("새영상/루트_1117/index.html",
+                "재영님 루트 3개 (스타트 → 탑) — 이어지는 GIF + 단계별 판정",
+                "3번 방식 (SIM2_HANDFIT=1 SIM2_WRISTFIX=1 SIM2_VIEW_HOOK=1) · 172 cm · 서버 out_route_1117",
+                "가능 단계/전체: 루트1(파랑 P4) 1/17, 루트2(파랑 P4) 1/16, 루트3(빨강 P2) 4/13. 시작 자세 3개 모두 못 풂. "
+                "실패 단계는 IK 로 이어 붙임(보간, 물리 아님).")]
 
 
 def page(runs):

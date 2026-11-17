@@ -1,0 +1,138 @@
+[
+ {
+  "step": 0,
+  "start_solved": false,
+  "effort": 1.41,
+  "why": "손발 이탈 1.8 cm, 관통 1.6 cm, 부하 1.41"
+ },
+ {
+  "step": 1,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (13 cm 모자람, 나머지 세 점 고정, 벽에 막힘)",
+  "bridged": true
+ },
+ {
+  "step": 2,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (17 cm 모자람, 나머지 세 점 고정, 벽에 막힘)",
+  "bridged": true
+ },
+ {
+  "step": 3,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (19 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 4,
+  "moved": [
+   "RF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 2.1 cm 밀림) / 관통: 오른 발-벽 2 cm",
+  "bridged": true
+ },
+ {
+  "step": 5,
+  "moved": [
+   "RF"
+  ],
+  "verdict": "dynamic",
+  "effort": 1.21,
+  "why": "세 점으로 정적 불가 → 동적 동작 필요 (L_shoulder_abd, t=1.21)",
+  "bridged": false
+ },
+ {
+  "step": 6,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (25 cm 모자람, 나머지 세 점 고정, 벽에 막힘, 홀드 5022·홀드 59·홀드 7213을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 7,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 10.2 cm 밀림) / 관통: 오른 발-벽 1 cm",
+  "bridged": true
+ },
+ {
+  "step": 8,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "pass",
+  "effort": 0.94,
+  "why": "",
+  "bridged": false
+ },
+ {
+  "step": 9,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (14 cm 모자람, 나머지 세 점 고정, 홀드 53·홀드 6661을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 10,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "관통: 오른 허벅지-벽 6 cm",
+  "bridged": true
+ },
+ {
+  "step": 11,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "pass",
+  "effort": 0.81,
+  "why": "",
+  "bridged": false
+ },
+ {
+  "step": 12,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "세 점으로 한계의 3.3배 필요 — 동적으로도 3배까지만 (R_shoulder_flex)",
+  "bridged": true
+ },
+ {
+  "step": 13,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "pass",
+  "effort": 0.76,
+  "why": "",
+  "bridged": false
+ }
+]
