@@ -210,7 +210,9 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
     show(0, true);                                   // hold colours of this step
     const v = VERDICT[data.verdict], badge = v ? v[0] + (data.effort != null ? " " + data.effort : "") : "채점 안 함";
     const text = (s === 0 ? data.label : data.label.replace(/ \(실패 → 이어 붙임\)/, "")) + "  ·  " + badge + (/이어 붙임/.test(data.label) ? " (이어 붙임)" : "");
-    const G = frames.map(f => f.g), seg = G.length - 1;
+    const G = [];                                    // drop repeated poses (an IK bridge saves 8 copies of its end pose): glide instead
+    for (const f of frames) { const p = G[G.length - 1]; if (!p || f.g.some((v, i) => i % 7 < 3 && Math.abs(v - p[i]) > .005)) G.push(f.g); }
+    const seg = G.length - 1;
     if (seg <= 0) { if (lastG) for (let j = 1; j <= 8; j++) shot(pose(lastG, G[0], ease(j / 8)), text); else for (let j = 0; j < 8; j++) shot(pose(G[0], G[0], 0), text); lastG = G[0]; continue; }
     if (lastG) {                                     // the step before ended elsewhere (moves judged one by one): glide over
       let gap = 0;
@@ -219,7 +221,9 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
       for (let j = 1; j <= T; j++) shot(pose(lastG, G[0], ease(j / T)), text);
     }
     lastG = G[seg];
-    const M = Math.max(8, Math.round(per * seg));
+    let path = 0;                                    // how far the body goes in this step: long glides get more frames (about 5 cm a frame)
+    for (let k = 1; k <= seg; k++) { let m = 0; skinMeshes.forEach((_, n) => { m = Math.max(m, Math.hypot(G[k][7 * n] - G[k - 1][7 * n], G[k][7 * n + 1] - G[k - 1][7 * n + 1], G[k][7 * n + 2] - G[k - 1][7 * n + 2])); }); path += m; }
+    const M = Math.max(8, Math.round(per * seg), Math.min(24, Math.round(path / .05)));
     for (let j = s === 0 ? 0 : 1; j <= M; j++) {    // j = 0 of a later step = where the step before ended
       const u = ease(j / M) * seg, k = Math.min(Math.floor(u), seg - 1);
       shot(pose(G[k], G[k + 1], u - k), text);
