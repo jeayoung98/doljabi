@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시뮬 검수 · 진행 상황</title>
+<style>
+:root { --bg:#faf9f5; --fg:#1f1e1c; --mute:#6b6862; --line:#e3e0d8; --card:#fff; --vid:#f0eee7; --warn:#c25e00; --bad:#b42222; --hi:#fff4d6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ecebe6; --mute:#a19e96; --line:#3a3833; --card:#262522; --vid:#2f2d29; --warn:#ff9f43; --bad:#ff6b6b; --hi:#3a3220; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+main { max-width:1240px; margin:0 auto; padding:24px 16px 56px; } h1 { font-size:21px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 6px; }
+.mute { color:var(--mute); font-size:13px; } a { color:inherit; }
+.panel { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin:14px 0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:13px; }
+.card h3 { margin:0 0 6px; font-size:14px; } .card ul { margin:0; padding-left:18px; } .card li { margin:3px 0; }
+.state { display:inline-block; padding:0 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); margin-left:4px; }
+.state.todo { border-color:var(--warn); color:var(--warn); font-weight:600; }
+.bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
+.bar button, .bar label.btn { font:inherit; padding:3px 10px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+.bar button.on { background:var(--fg); color:var(--bg); }
+.wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; background:var(--card); border:1px solid var(--line); }
+th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--mute); white-space:nowrap; }
+tr.vid td { background:var(--vid); font-weight:600; } tr.unrel > td { opacity:.5; } tr.mis > td:first-child { box-shadow:inset 4px 0 var(--warn); }
+.chip { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; color:#fff; margin:1px 1px 1px 0; background:#8a93a3; white-space:nowrap; }
+.chip.pass { background:#1fa046; } .chip.borderline { background:#7d4fd0; } .chip.dynamic { background:#d99200; } .chip.fail { background:#d63a3a; }
+.chip.wait { background:transparent; color:var(--mute); border:1px dashed var(--mute); }
+.tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:4px; margin:1px 2px 1px 0; border:1px solid var(--line); color:var(--mute); }
+.tag.nostart { border-color:var(--warn); color:var(--warn); font-weight:600; } .tag.unrel { border-color:var(--bad); color:var(--bad); font-weight:600; }
+.tag.wait { border-style:dashed; } .tag.src { color:var(--fg); }
+a .chip { text-decoration:underline; cursor:pointer; } small { color:var(--mute); font-size:10px; margin-right:4px; } sup { color:var(--mute); font-size:10px; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin:0 4px 0 1px; vertical-align:middle; border:1px solid var(--mute); }
+.dot.ok { background:#1fa046; border-color:#1fa046; } .dot.no { background:#d63a3a; border-color:#d63a3a; } .dot.meh { background:#d99200; border-color:#d99200; }
+.rv { background:var(--hi); } .rv td { padding:8px 10px; }
+.rvi { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 0; border-bottom:1px dashed var(--line); }
+.rvi .who { min-width:150px; } .rvi button { font:inherit; font-size:12px; padding:1px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+.rvi button.ok.on { background:#1fa046; color:#fff; } .rvi button.no.on { background:#d63a3a; color:#fff; } .rvi button.meh.on { background:#d99200; color:#fff; }
+.rvi select, .rvi input { font:inherit; font-size:12px; padding:1px 4px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:4px; }
+.rvi input { flex:1; min-width:160px; } .mis-note { color:var(--warn); font-size:12px; font-weight:600; }
+button.open { font:inherit; font-size:12px; padding:1px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+</style></head><body><main>
+<h1>시뮬 검수 · 진행 상황</h1>
+<p class="mute" id="upd"></p>
+<div class="panel" id="panel"></div>
+<div class="bar" id="bar">
+  보기: <button data-f="all" class="on">전체</button><button data-f="todo">검수 안 한 것</button><button data-f="mis">시뮬 판정과 체크가 다른 것</button>
+  <button data-f="nostart">시작 자세 못 풂</button><button data-f="real12">기존 실제 12</button>
+  <span style="flex:1"></span><span id="prog" class="mute"></span>
+  <button id="exp">체크 내보내기 (JSON)</button><label class="btn">체크 불러오기<input type="file" id="imp" accept=".json" hidden></label>
+</div>
+<div id="secs"></div>
+<p class="mute">판정: 통과 ≤ 1.0, 경계 ≤ 1.15, 동적 ≤ 3.0, 그 위나 안 닿으면 실패. 가능 = 통과·경계·동적. 칩을 누르면 3D(벽 위 마네킹)가 열린다.
+순위는 재영님 모델의 확신도 순서(1위 = 후보 0). <sup>규칙</sup> = 7번째(후보 6) 이후 발 air·wall 로 넣은 후보.
+'시작 자세 못 풂' = 지금 자세를 풀지 못해 후보를 채점하지 않음. '정합 실패' = 재영님이 영상-벽 맞춤을 믿지 않는다고 표시한 요청(집계 제외).
+'다른 것' = 체크 '가능'인데 시뮬이 실패·채점 안 함, 또는 체크 '불가'인데 시뮬이 가능(애매는 제외).
+체크는 이 브라우저에만 저장되니 내보내기로 파일을 남겨 두세요.</p>
+<script src="progress.js"></script><script src="rows.js"></script>
+<script>
+const KO = {pass:"통과", borderline:"경계", dynamic:"동적", fail:"실패"}, FEAS = ["pass","borderline","dynamic"];
+const CAUSES = ["", "손이 턱 아닌 곳", "발 위치", "시작 자세 못 풂", "정합 문제", "기타"];
+const NAME = {P2:"빨강 (P2)", P4:"파랑 (P4)"}, SRC = {all:"1117", last:"1117 last", cut:"1117 cut", real12:"기존 실제 12"};
+const KEY = "sim_review_1117";
+let REV = {}; try { REV = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { REV = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(REV)); } catch (e) {} updProg(); };
+let FILTER = "all"; const OPEN = new Set();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const rk = (r, i) => r.key + "|" + i.id;
+const mis = (r, i) => { const c = REV[rk(r, i)]; if (!c || !c.v || !r.done) return false;
+  const f = FEAS.includes(i.v); return (c.v === "ok" && !f) || (c.v === "no" && f); };
+const rowMis = r => r.items.some(i => mis(r, i));
+const rowTodo = r => r.done && r.items.some(i => !(REV[rk(r, i)] || {}).v);
+
+function panel() {
+  const P = window.PROGRESS || {}, C = P.counts || {};
+  document.getElementById("upd").textContent = "진행 상황 기준 " + (P.updated || "-") + " · 글은 tools/review_status.json, 숫자는 결과에서 계산";
+  const fv = o => ["pass","borderline","dynamic","fail","none"].filter(k => o[k]).map(k => (KO[k] || "채점 안 함") + " " + o[k]).join(" · ") || "-";
+  const feas = o => FEAS.reduce((a, k) => a + (o[k] || 0), 0);
+  let h = "<div class='card'><h3>받은 데이터: sim_send 1117 = " + Object.keys(C).length + "문제</h3><ul>";
+  for (const p of Object.keys(NAME)) { const c = C[p]; if (!c) continue;
+    h += `<li><b>${NAME[p]}</b>: 요청 ${c.req} · 후보 ${c.cand} · 실제 동작 ${c.real} · 정합 실패 ${c.unrel} → 집계 ${c.used}`
+       + (c.real12 ? ` · 기존 실제 동작 ${c.real12}` : "") + "</li>"; }
+  h += "</ul></div><div class='card'><h3>실행 현황</h3><ul>";
+  for (const r of P.runs || []) h += `<li><b>${esc(r.name)}</b><span class='state${r.state === "끝" ? "" : " todo"}'>${esc(r.state)}</span>`
+     + (r.settings ? `<br><span class='mute'>${esc(r.settings)}</span>` : "") + `<br>${esc(r.detail)}</li>`;
+  h += "</ul></div><div class='card'><h3>결과 숫자 (정합 실패 제외)</h3><ul>";
+  for (const p of Object.keys(NAME)) { const c = C[p]; if (!c) continue;
+    h += `<li><b>${NAME[p]}</b>: 실제 다음 동작 ${c.used}개 중 가능 ${feas(c.real_v)} / 불가 ${c.real_v.fail || 0} / 채점 안 함 ${c.real_v.none || 0}`
+       + `<br><span class='mute'>${fv(c.real_v)}</span><br>시작 자세 못 풂 <b>${c.nostart_used}</b> / ${c.used} (정합 실패 포함 ${c.nostart} / ${c.req})`
+       + (c.wait ? ` · 대기 중 ${c.wait}` : "")
+       + (c.real12 ? `<br>기존 실제 12: 가능 ${feas(c.real12_v)} / 불가 ${c.real12_v.fail || 0} / 채점 안 함 ${c.real12_v.none || 0}` : "") + "</li>"; }
+  h += "</ul></div><div class='card'><h3>판정 규칙 현황</h3><ul>";
+  for (const r of P.rules || []) h += `<li><b>${esc(r.name)}</b><span class='state${r.state === "적용됨" ? "" : " todo"}'>${esc(r.state)}</span><br>${esc(r.detail)}</li>`;
+  document.getElementById("panel").innerHTML = h + "</ul></div>";
+}
+
+function chip(r, i) {
+  const lab = !r.done ? "대기 중" : (KO[i.v] || "채점 안 함"), cls = !r.done ? "wait" : (i.v || "none");
+  const e = i.e != null && FEAS.includes(i.v) ? " " + i.e : "";
+  const s = `<span class='chip ${cls}' title='${esc(i.id + ": " + i.moved + " " + i.why)}'>${lab}${e}</span>`;
+  const c = (REV[rk(r, i)] || {}).v;
+  return (i.link ? `<a href='${esc(i.link)}' target='_blank'>${s}</a>` : s) + (r.done ? `<span class='dot ${c || ""}' title='내 체크'></span>` : "");
+}
+
+function tags(r) {
+  let t = `<span class='tag src'>${SRC[r.src]}</span>`;
+  if (r.chg1116) t += "<span class='tag' title='1116 요청과 실제 다음 자세가 다름 (1117 수정)'>1116과 실제 자세 다름</span>";
+  if (!r.done) t += "<span class='tag wait'>대기 중</span>";
+  else if (!r.solved) t += `<span class='tag nostart' title='${esc(r.start_why)}'>시작 자세 못 풂</span>`;
+  if (r.unrel) t += "<span class='tag unrel'>정합 실패 (집계 제외)</span>";
+  if (r.off) t += `<span class='tag' title='${esc(JSON.stringify(r.off))}'>목록 밖 홀드 → 벽</span>`;
+  return t;
+}
+
+function review(r) {
+  return r.items.map(i => { const c = REV[rk(r, i)] || {}, k = esc(rk(r, i));
+    const who = i.id === "real" ? "실제 다음 동작" : "후보 " + i.id + (i.rule ? " (규칙)" : "");
+    return `<div class='rvi' data-k='${k}'><span class='who'>${chip(r, i)} ${esc(who)} <small>${esc(i.moved)}</small></span>`
+      + ["ok","no","meh"].map(v => `<button class='${v}${c.v === v ? " on" : ""}' data-v='${v}'>${{ok:"실제로 가능",no:"불가능",meh:"애매"}[v]}</button>`).join("")
+      + `<select>${CAUSES.map(x => `<option${c.cause === x ? " selected" : ""} value='${esc(x)}'>${x ? esc(x) : "문제 원인"}</option>`).join("")}</select>`
+      + `<input placeholder='메모' value='${esc(c.memo || "")}'>` + (mis(r, i) ? "<span class='mis-note'>시뮬과 다름</span>" : "") + "</div>"; }).join("");
+}
+
+function render() {
+  const rows = (window.ROWS || []).filter(r => FILTER === "all" || (FILTER === "todo" && rowTodo(r)) || (FILTER === "mis" && rowMis(r))
+    || (FILTER === "nostart" && r.done && !r.solved) || (FILTER === "real12" && r.src === "real12"));
+  let h = "";
+  for (const p of Object.keys(NAME)) {
+    const xs = rows.filter(r => r.p === p); if (!xs.length) continue;
+    h += `<h2>${NAME[p]} <a class='mute' href='${p}/index.html' target='_blank'>3D 목록 열기 →</a> <span class='mute'>${xs.length}줄</span></h2>`
+      + "<div class='wrap'><table><tr><th>동작</th><th>실제 다음 동작</th><th>후보 안 순위</th><th>후보 0~9 판정 (누르면 3D · 점 = 내 체크)</th><th></th></tr>";
+    let lastVid = null;
+    for (const r of xs) {
+      if (r.video !== lastVid) { lastVid = r.video; h += `<tr class='vid'><td colspan='5'>${esc(r.video)} · ${esc(r.file)}</td></tr>`; }
+      const real = r.items.find(i => i.id === "real"), cands = r.items.filter(i => i.id !== "real");
+      const rank = !r.has_real || r.src === "real12" ? "-" : (r.rank == null ? "목록에 없음" : (r.rank + 1) + "위");
+      h += `<tr class='${r.unrel ? "unrel" : ""}${rowMis(r) ? " mis" : ""}'><td>#${r.move} ${tags(r)}</td>`
+        + `<td>${real ? chip(r, real) + " <small>" + esc(real.moved) + "</small><div class='mute'>" + esc((real.why || "").slice(0, 70)) + "</div>" : "-"}</td>`
+        + `<td>${rank}</td><td>${cands.map(i => chip(r, i) + (i.rule ? "<sup>규칙</sup>" : "") + `<small>${esc(i.id)}</small>`).join(" ") || "-"}</td>`
+        + `<td><button class='open' data-key='${esc(r.key)}'>${OPEN.has(r.key) ? "접기" : "검수"}</button></td></tr>`;
+      if (OPEN.has(r.key)) h += `<tr class='rv'><td colspan='5'>${review(r)}</td></tr>`;
+    }
+    h += "</table></div>";
+  }
+  document.getElementById("secs").innerHTML = h || "<p class='mute'>이 보기에 해당하는 줄이 없어요.</p>";
+  updProg();
+}
+
+function updProg() {
+  let n = 0, d = 0, m = 0;
+  for (const r of window.ROWS || []) { if (!r.done) continue; for (const i of r.items) { n++; if ((REV[rk(r, i)] || {}).v) d++; if (mis(r, i)) m++; } }
+  document.getElementById("prog").textContent = `체크 ${d} / ${n} · 시뮬과 다름 ${m}`;
+}
+
+document.getElementById("bar").addEventListener("click", e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  FILTER = f; document.querySelectorAll("#bar [data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === f)); render(); });
+document.getElementById("secs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.classList.contains("open")) { const k = b.dataset.key; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); render(); return; }
+  const box = b.closest(".rvi"); if (!box || !b.dataset.v) return;
+  const c = REV[box.dataset.k] = REV[box.dataset.k] || {}; c.v = c.v === b.dataset.v ? "" : b.dataset.v; save(); render(); });
+document.getElementById("secs").addEventListener("change", e => { const box = e.target.closest(".rvi"); if (!box) return;
+  const c = REV[box.dataset.k] = REV[box.dataset.k] || {};
+  if (e.target.tagName === "SELECT") c.cause = e.target.value; else c.memo = e.target.value; save(); });
+document.getElementById("exp").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(REV, null, 1)], {type:"application/json"}));
+  a.download = "sim_review_1117_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); };
+document.getElementById("imp").onchange = e => { const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { Object.assign(REV, JSON.parse(t)); save(); render(); } catch (err) { alert("JSON 을 읽지 못했어요: " + err); } }); };
+panel(); render();
+</script>
+</main></body></html>
