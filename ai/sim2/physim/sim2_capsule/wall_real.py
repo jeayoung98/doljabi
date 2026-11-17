@@ -23,6 +23,7 @@ import mujoco
 import numpy as np
 
 YELLOW_OK = bool(__import__("os").environ.get("SIM2_YELLOW_OK"))   # see "no_contact" below
+VOLUME_ALL = bool(__import__("os").environ.get("SIM2_VOLUME_ALL"))   # 11/17 (주하님): a volume may be stepped on from every side
 SLAB = 0.30         # how far a panel's collision slab reaches into the wall, m
 
 
@@ -73,6 +74,34 @@ def decimate(verts, faces, max_faces):
         if len(f) <= max_faces:
             return new, f
         size *= 1.25
+
+
+def volume_faces(h, merge_deg=15.0, min_area=0.01):
+    """push_faces of a volume plus every other outward facet of its convex hull (top, sides, ...), not the ones pressed against the wall:
+    [{index, normal, area_m2, center_m}] (what the grader reads of a face)."""
+    from scipy.spatial import ConvexHull
+    P = np.vstack([np.asarray(u["verts_m"], float) for u in h["hulls"]])
+    hull = ConvexHull(P)
+    wn = np.asarray(h["wall_normal"], float)
+    cl = []
+    for s, eq in zip(hull.simplices, hull.equations):
+        n, a, c = eq[:3], 0.5 * np.linalg.norm(np.cross(P[s[1]] - P[s[0]], P[s[2]] - P[s[0]])), P[s].mean(0)
+        for o in cl:
+            if o[0] @ n > np.cos(np.radians(merge_deg)):
+                w = o[1] + a
+                o[2] = (o[2] * o[1] + c * a) / w
+                o[0] = (o[0] * o[1] + n * a) / np.linalg.norm(o[0] * o[1] + n * a)
+                o[1] = w
+                break
+        else:
+            cl.append([n.copy(), a, c])
+    faces = list(h["push_faces"] or [])
+    for n, a, c in cl:
+        if a < min_area or n @ wn < -0.8 or any(np.asarray(f["normal"], float) @ n > np.cos(np.radians(20)) for f in faces):
+            continue                                  # tiny, against the wall, or already a given face
+        faces.append({"index": len(faces), "facing": "extra", "normal": [round(float(v), 4) for v in n], "area_m2": float(a),
+                      "center_m": [round(float(v), 4) for v in c]})
+    return faces
 
 
 MESH_FACES = 1500    # a problem hold drawn from its original mesh: triangles kept (the page stays light)
@@ -134,7 +163,7 @@ def load(path: Path, hulls=False, shape="hulls"):
             # (color "yellow", e.g. R21 5121 in the blue problem) may be stepped on in every problem, like a hold of the problem.
             "no_contact": (h["role"] != "target" and not (YELLOW_OK and h.get("color") == "yellow")) or not h["has_contact_info"],
             "hold_id": h["hold_id"], "role": h["role"], "surface": h["surface"], "no_grip": h["no_grip"],
-            "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": h["push_faces"],
+            "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": volume_faces(h) if VOLUME_ALL and h["surface"] == "volume" and h.get("hulls") else h["push_faces"],
         }
     for h in S["holds"]:
         lookup.setdefault(str(h["hold_id"]), str(h["num"]))

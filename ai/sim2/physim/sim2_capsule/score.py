@@ -140,6 +140,7 @@ def grip_mode(g):
 #             hold (the data's point is on the surface; the limb body would be half inside).
 # SIM2_OWN_DEPTH  metres a hand / foot may sink into the hold it is on (default: any depth, the old rule).
 SEAT = float(os.environ.get("SIM2_SEAT", "0"))
+GRIP_ONLY = bool(os.environ.get("SIM2_GRIP_ONLY"))   # see opts(): hands only on jaws
 # SIM2_HANDFIT=1 (real wall, option): a hand takes a grip by its jaw: the fingertips sit on the jaw line (a_m - b_m) and the
 # palm centre is HAND_BACK x the hand length back from it, on the side the hand pulls from (+dir, below a jug's lip); the
 # fingers point from there to the jaw (the hand's long axis is pulled toward that direction, weight W_ALIGN). A hand on a
@@ -656,6 +657,8 @@ class Sim:
                 faces.append(dict(kind="face", pos=np.asarray(f["center_m"], float), axis=np.asarray(f["normal"], float),
                                   mu=float(self.wall_mu[limb[1]]), cap=self.mass * G * af, rings=None,
                                   label=f"면 {f.get('index', i)} (넓이 {1e4 * f['area_m2']:.0f} cm²)", af=af))
+            if GRIP_ONLY and limb[1] == "H" and out:     # 11/17 (주하님): a hand on a hold that has a jaw takes a jaw, never a face
+                faces = []
             out += sorted(faces, key=lambda o: (-o["af"], -o["axis"][2]))
             for o in out:
                 o["axis"] = o["axis"] / np.linalg.norm(o["axis"])
