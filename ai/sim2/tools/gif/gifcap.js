@@ -164,6 +164,15 @@ export async function makeRoute(group, name, every = 3) {
 // and no cut, poses eased between the saved frames (each body piece: position lerp + quaternion slerp, one ease-in-out per
 // step), the camera rising with the torso. The step and its verdict sit small in a corner and change only when the step does.
 // size: square GIF side in px. per: output frames per saved segment (at least 10 per step). ms: delay per output frame.
+// Hold colours of the flow GIF, away from the limb colours (left arm blue, right arm red, left leg green, right leg purple):
+// OTHER = not this problem's, OK = this problem's holds (can be used), GOAL = the hold the moving limb goes to in this step.
+export const FLOW = { OTHER: 0xa7abb3, OK: 0xe9c46a, GOAL: 0x16d6d0, skinOpacity: 0.8 };
+function flowColors() {
+  const tg = new Set(data.targets || []), a = frames[0].contacts || {}, b = frames[frames.length - 1].contacts || {};
+  const goal = new Set(Object.keys(b).filter(l => b[l] !== a[l]).map(l => String(b[l])));
+  Object.entries(holds).forEach(([n, hs]) => hs.forEach(o => o.mat.color.set(goal.has(n) ? FLOW.GOAL : tg.has(n) ? FLOW.OK : FLOW.OTHER)));
+  skinMeshes.forEach(({ mat }) => { mat.opacity = Math.min(mat.opacity, FLOW.skinOpacity); mat.transparent = true; mat.depthWrite = false; mat.needsUpdate = true; });
+}
 export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, dist = 5, title = group, peek = [] } = {}) {
   setPlay(false);
   const ids = manifest.items.filter(x => x.group === group).map(x => x.id);
@@ -199,6 +208,12 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
     ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.fillRect(8, size - 50, w, 42);
     ctx.fillStyle = "#5b6577"; ctx.fillText(title, 16, size - 33);
     ctx.fillStyle = "#1c2330"; ctx.fillText(text, 16, size - 15);
+    const key = [["문제 홀드", FLOW.OK], ["이번에 잡을 홀드", FLOW.GOAL]];      // small colour key, top left
+    ctx.font = `12px ${FONT}`; let kx = 10;
+    for (const [lab, c] of key) { const lw = ctx.measureText(lab).width;
+      ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.fillRect(kx - 2, 8, lw + 24, 20);
+      ctx.fillStyle = "#" + c.toString(16).padStart(6, "0"); ctx.fillRect(kx + 3, 13, 10, 10);
+      ctx.fillStyle = "#1c2330"; ctx.fillText(lab, kx + 17, 23); kx += lw + 30; }
     const rgba = ctx.getImageData(0, 0, size, size).data;
     pal = pal || quantize(rgba, 256);                // one palette for the whole GIF: smaller, and no colour flicker
     gif.writeFrame(applyPalette(rgba, pal), size, size, total ? { delay: ms } : { palette: pal, delay: ms });
@@ -207,7 +222,7 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
   }
   for (const [s, id] of ids.entries()) {
     await loadItem(id);
-    show(0, true);                                   // hold colours of this step
+    show(0, true); flowColors();                     // hold colours of this step, see-through mannequin
     const v = VERDICT[data.verdict], badge = v ? v[0] + (data.effort != null ? " " + data.effort : "") : "채점 안 함";
     const text = (s === 0 ? data.label : data.label.replace(/ \(실패 → 이어 붙임\)/, "")) + "  ·  " + badge + (/이어 붙임/.test(data.label) ? " (이어 붙임)" : "");
     const G = [];                                    // drop repeated poses (an IK bridge saves 8 copies of its end pose): glide instead
