@@ -232,9 +232,12 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
         for limb, (gp, pos) in goal.items():
             hold, R0, p0, site0 = info[limb]
             dist = np.linalg.norm(site0 - pos)
-            if dist > SNAP_FAR:
+            if f.get("phase") == "settle":              # holding at the end: always on the jaw (the judge puts the hand at the hold's middle, up to ~30 cm off)
+                w = 1.0
+            elif dist > SNAP_FAR:
                 continue
-            w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
+            else:
+                w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
             nrm = gp["nrm"]
             R1, _ = hand_frame(nrm, gp["back"], gp["line"], SIDE[limb])           # palm flat on the face, fingers over the lip
             R = Rot.from_matrix(R1)
