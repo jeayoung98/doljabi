@@ -20,6 +20,23 @@ ul { padding-left:20px; color:var(--mute); }
 </style></head><body><main>
 <h1>시뮬2(캡슐) 결과 보기</h1>
 <p class="sub">벽 1102-01 P2(빨강) · 재영 체형 · 서버 실행. 새 결과가 나오면 번호가 하나씩 늘어난다. 숫자는 폴더의 결과 파일에서 매번 다시 센 값.</p>
+<h2>16. 새 규칙 (턱 → 까치발 → 홀드 윗면 → 실패) <span class='date'>11/17 · 최신</span></h2>
+<div class='card' style='display:block;margin:0 0 8px'><div class='s'>SIM2_JAW_RULE=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1 · SIM2_HAND_FLAT=1 · SIM2_VOLUME_ALL=1 (발 240, 손바닥 중심 규칙은 끔)</div>
+<div class='d'>손은 항상 돌의 턱 위치로 가고, 돌의 면은 힘만 보탠다. 안 닿으면 까치발(발목 60°, 발가락 끝) → 발이 선 돌 윗면 순서로 풀어 보고, 그래도 안 되면 실패.
+까치발·윗면으로 닿아도 동적 동작이 필요한 한계 자세는 실패로 둔다. 시작 자세도 같은 단계로 푼다. 규칙 설명: physim/shared/09_턱_규칙.md</div></div>
+<a class='card' href='19_동적한계는실패/index.html'><div class='t'>19. 동적 한계는 실패 <span class='date'>11/17</span></div><div class='s'>최종 규칙 · 두 개만 확인 (sure_1, 실제 2번)</div><div class='d'>까치발로 닿지만 동적이 필요한 한계 자세는 실패로 둠: 확실한 실패 sure_1 동적 → 실패, 실제 2번은 그대로 동적.</div></a>
+<a class='card' href='18_면은힘만_눈으로비교/index.html'><div class='t'>18. 손은 턱, 면은 힘만 <span class='date'>11/17</span></div><div class='s'>실제 10개(4·8번은 17번) + 확실한 실패 10개</div><div class='d'>실제 10개 중 가능 9 (옛 14번과 같은 수; 5번은 옛 규칙도 시작 자세를 못 풂), 확실한 실패 10개 중 실패 9 (sure_1 동적).</div></a>
+<a class='card' href='17_새규칙_고침_눈으로비교/index.html'><div class='t'>17. 새 규칙 고침 1 (실제 4·8번) <span class='date'>11/17</span></div><div class='s'>손바닥 중심 규칙 끔 · 시작 자세는 손이 면도 누름</div><div class='d'>실제 4번: 시작 자세 못 풂 → 통과, 실제 8번: 시작 자세 못 풂 → 동적(가능).</div></a>
+<a class='card' href='16_새규칙_눈으로비교/index.html'><div class='t'>16. 이전 새 규칙 (실제 12 + 확실한 실패 10) <span class='date'>11/17</span></div><div class='s'>손바닥 중심을 턱 선에 놓기 + 손은 턱만 잡기 (처음 만든 버전)</div><div class='d'>실제 동작 가능 9/12 (옛 14번 11/12), 확실한 실패 10/10. 몸 부하가 커져 성공한 동작 3·4·8번이 실패·시작 못 풂으로 나와 고침.</div></a>
+<div class='card' style='display:block;margin:0 0 8px'><div class='t'>비교 페이지</div><div class='d'>
+<a href='비교_이전규칙_vs_새규칙_일부.html'>이전 새 규칙 vs 옛 규칙 (서버 일부 57개)</a> ·
+<a href='비교_새규칙.html'>16번 비교 (실제 12 + 확실한 실패 10)</a> ·
+<a href='비교_고친규칙_4번_8번.html'>고친 규칙 실제 4·8번</a> ·
+<a href='비교_1단계_실제10개.html'>1단계 실제 10개</a> ·
+<a href='비교_1·2단계_실제와확실한실패.html'>1·2단계 실제 + 확실한 실패</a></div></div>
+<div class='card' style='display:block;margin:0 0 16px'><div class='t'>서버 검증 진행 (다른 세션이 보고한 값)</div><div class='d'>1단계 실제 10개: 이 PC 9/10 (서버 8/10은 면의 힘을 못 쓰던 이전 코드) · 2단계 확실한 실패 10개: 10/10 ·
+3단계 새 영상 실제 10개: 이전 코드 7/10 → 최종 코드로 재실행 중 (out_rule3_s3) · 4단계 20개: 실행 중 (out_rule3_s4)</div></div>
+
 <h2>발전 기록</h2>
 <div class="wrap"><table>
 <tr><th>보기</th><th>날짜</th><th>실제 12개<br>통과 / 가능 / 채점 안 함</th><th>손이 돌 속 1 cm↑<br>(손 수 · 최대 깊이)</th><th>재영님 후보 58개</th><th>확실한 실패</th></tr>
