@@ -38,7 +38,7 @@ function camAt(k) {
 
 async function loadItem(id) {
   select(id);
-  for (let i = 0; i < 100; i++) { if (data && data.id === id && frames.length) { fitItem(); return; } await sleep(100); }
+  for (let i = 0; i < 100; i++) { if (data && (data.id === id || (window.PV && data === PV[id])) && frames.length) { fitItem(); return; } await sleep(100); }
   throw new Error("no data " + id);
 }
 
@@ -158,4 +158,70 @@ export async function makeRoute(group, name, every = 3) {
   const r = await fetch("/save?name=" + encodeURIComponent(name), { method: "POST", body: gif.bytes() });
   fit();
   return `${await r.text()} (${ids.length} items, ${total} frames)`;
+}
+
+// A whole route as one smooth climb (for showing, not checking): the steps' saved frames are played back to back with no stop
+// and no cut, poses eased between the saved frames (each body piece: position lerp + quaternion slerp, one ease-in-out per
+// step), the camera rising with the torso. The step and its verdict sit small in a corner and change only when the step does.
+// size: square GIF side in px. per: output frames per saved segment (at least 10 per step). ms: delay per output frame.
+export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, dist = 5, title = group, peek = [] } = {}) {
+  setPlay(false);
+  const ids = manifest.items.filter(x => x.group === group).map(x => x.id);
+  renderer.setPixelRatio(1); renderer.setSize(size, size, false);
+  camera.aspect = 1; camera.updateProjectionMatrix();
+  const cv = document.createElement("canvas"); cv.width = size; cv.height = size;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  const gif = GIFEncoder();
+  const torso = skinMeshes.map((s, n) => s.part === "T" ? n : -1).filter(n => n >= 0);
+  const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  const dir = out.clone().multiplyScalar(.97).addScaledVector(side, .25).normalize();
+  let camT = null, total = 0, pal = null;
+  const peeks = [];
+  function pose(ga, gb, a) {
+    skinMeshes.forEach(({ mesh }, n) => {
+      const i = 7 * n;
+      mesh.position.set(ga[i] + a * (gb[i] - ga[i]), ga[i + 1] + a * (gb[i + 1] - ga[i + 1]), ga[i + 2] + a * (gb[i + 2] - ga[i + 2]));
+      qa.set(ga[i + 4], ga[i + 5], ga[i + 6], ga[i + 3]); qb.set(gb[i + 4], gb[i + 5], gb[i + 6], gb[i + 3]);
+      mesh.quaternion.copy(qa.slerp(qb, a));
+    });
+    const c = new THREE.Vector3();
+    torso.forEach(n => c.add(skinMeshes[n].mesh.position)); c.multiplyScalar(1 / Math.max(1, torso.length));
+    return c;
+  }
+  function shot(c, text) {
+    camT = camT ? camT.lerp(c, .08) : c.clone();
+    camera.position.copy(camT).addScaledVector(dir, dist); controls.target.copy(camT); camera.lookAt(camT);
+    renderer.render(scene, camera);
+    ctx.drawImage(renderer.domElement, 0, 0, size, size, 0, 0, size, size);
+    ctx.font = `600 13px ${FONT}`;
+    const w = Math.max(ctx.measureText(text).width, ctx.measureText(title).width) + 16;
+    ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.fillRect(8, size - 50, w, 42);
+    ctx.fillStyle = "#5b6577"; ctx.fillText(title, 16, size - 33);
+    ctx.fillStyle = "#1c2330"; ctx.fillText(text, 16, size - 15);
+    const rgba = ctx.getImageData(0, 0, size, size).data;
+    pal = pal || quantize(rgba, 256);                // one palette for the whole GIF: smaller, and no colour flicker
+    gif.writeFrame(applyPalette(rgba, pal), size, size, total ? { delay: ms } : { palette: pal, delay: ms });
+    if (peek.includes(total)) peeks.push(new Promise(r => cv.toBlob(b => r(fetch("/save?name=" + encodeURIComponent(name.replace(/\.gif$/, `_${total}.png`)), { method: "POST", body: b })), "image/png")));
+    total++;
+  }
+  for (const [s, id] of ids.entries()) {
+    await loadItem(id);
+    show(0, true);                                   // hold colours of this step
+    const v = VERDICT[data.verdict], badge = v ? v[0] + (data.effort != null ? " " + data.effort : "") : "채점 안 함";
+    const text = (s === 0 ? data.label : data.label.replace(/ \(실패 → 이어 붙임\)/, "")) + "  ·  " + badge + (/이어 붙임/.test(data.label) ? " (이어 붙임)" : "");
+    const G = frames.map(f => f.g), seg = G.length - 1;
+    if (seg <= 0) { for (let j = 0; j < 8; j++) shot(pose(G[0], G[0], 0), text); continue; }
+    const M = Math.max(8, Math.round(per * seg));
+    for (let j = s === 0 ? 0 : 1; j <= M; j++) {    // j = 0 of a later step = the last frame of the step before
+      const u = ease(j / M) * seg, k = Math.min(Math.floor(u), seg - 1);
+      shot(pose(G[k], G[k + 1], u - k), text);
+    }
+  }
+  for (let j = 0; j < 14; j++) shot(pose(frames[frames.length - 1].g, frames[frames.length - 1].g, 0), "탑 도착");
+  gif.finish();
+  await Promise.all(peeks);
+  const r = await fetch("/save?name=" + encodeURIComponent(name), { method: "POST", body: gif.bytes() });
+  fit();
+  return `${await r.text()} (${ids.length} steps, ${total} frames)`;
 }
