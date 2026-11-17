@@ -1,168 +1,284 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>시뮬 검수 · 진행 상황</title>
+<title>시뮬 검수 작업대</title>
 <style>
-:root { --bg:#faf9f5; --fg:#1f1e1c; --mute:#6b6862; --line:#e3e0d8; --card:#fff; --vid:#f0eee7; --warn:#c25e00; --bad:#b42222; --hi:#fff4d6; }
-@media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ecebe6; --mute:#a19e96; --line:#3a3833; --card:#262522; --vid:#2f2d29; --warn:#ff9f43; --bad:#ff6b6b; --hi:#3a3220; } }
-body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
-main { max-width:1240px; margin:0 auto; padding:24px 16px 56px; } h1 { font-size:21px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 6px; }
-.mute { color:var(--mute); font-size:13px; } a { color:inherit; }
-.panel { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin:14px 0; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:13px; }
-.card h3 { margin:0 0 6px; font-size:14px; } .card ul { margin:0; padding-left:18px; } .card li { margin:3px 0; }
-.state { display:inline-block; padding:0 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); margin-left:4px; }
-.state.todo { border-color:var(--warn); color:var(--warn); font-weight:600; }
-.bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
-.bar button, .bar label.btn { font:inherit; padding:3px 10px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
-.bar button.on { background:var(--fg); color:var(--bg); }
-.wrap { overflow-x:auto; }
-table { width:100%; border-collapse:collapse; font-size:13px; background:var(--card); border:1px solid var(--line); }
-th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } th { color:var(--mute); white-space:nowrap; }
-tr.vid td { background:var(--vid); font-weight:600; } tr.unrel > td { opacity:.5; } tr.mis > td:first-child { box-shadow:inset 4px 0 var(--warn); }
-.chip { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; color:#fff; margin:1px 1px 1px 0; background:#8a93a3; white-space:nowrap; }
+:root { --bg:#faf9f5; --fg:#1f1e1c; --mute:#6b6862; --line:#e3e0d8; --card:#fff; --vid:#f0eee7; --warn:#c25e00; --bad:#b42222; --sel:#e6eefc; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1b19; --fg:#ecebe6; --mute:#a19e96; --line:#3a3833; --card:#262522; --vid:#2f2d29; --warn:#ff9f43; --bad:#ff6b6b; --sel:#2b3446; } }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+body { display:grid; grid-template-rows:auto 1fr; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 12px; border-bottom:1px solid var(--line); background:var(--card); }
+header h1 { font-size:16px; margin:0 8px 0 0; } .mute { color:var(--mute); font-size:12px; }
+button, .btn { font:inherit; font-size:13px; padding:3px 10px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+button.on { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+.work { display:grid; grid-template-columns:330px 1fr 320px; min-height:0; }
+#left { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+#left .ctl { padding:8px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+#list { overflow-y:auto; flex:1; font-size:13px; }
+.g1 { position:sticky; top:0; background:var(--fg); color:var(--bg); padding:3px 8px; font-weight:600; z-index:2; }
+.g2 { background:var(--vid); padding:3px 8px; font-weight:600; font-size:12px; }
+.g3 { padding:2px 8px 0; color:var(--mute); font-size:12px; }
+.it { padding:2px 8px 2px 18px; cursor:pointer; display:flex; gap:6px; align-items:center; }
+.it:hover { background:var(--vid); } .it.sel { background:var(--sel); outline:1px solid #6a8fd8; }
+.it.unrel { opacity:.5; }
+#center { display:flex; flex-direction:column; min-height:0; min-width:0; }
+#tabs { display:flex; flex-wrap:wrap; gap:4px; padding:6px 8px; border-bottom:1px solid var(--line); align-items:center; }
+#tabs button { padding:2px 8px; font-size:12px; } #tabs button.cur { outline:2px solid #6a8fd8; }
+#stage { position:relative; flex:1; min-height:300px; }
+#stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+#no3d { position:absolute; inset:0; display:none; align-items:center; justify-content:center; color:var(--mute); background:var(--bg); }
+#right { border-left:1px solid var(--line); overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+.box h3 { margin:0 0 4px; font-size:13px; color:var(--mute); font-weight:600; }
+.big { font-size:15px; font-weight:600; }
+.chip { display:inline-block; padding:0 7px; border-radius:999px; font-size:12px; color:#fff; background:#8a93a3; white-space:nowrap; }
 .chip.pass { background:#1fa046; } .chip.borderline { background:#7d4fd0; } .chip.dynamic { background:#d99200; } .chip.fail { background:#d63a3a; }
 .chip.wait { background:transparent; color:var(--mute); border:1px dashed var(--mute); }
 .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:4px; margin:1px 2px 1px 0; border:1px solid var(--line); color:var(--mute); }
-.tag.nostart { border-color:var(--warn); color:var(--warn); font-weight:600; } .tag.unrel { border-color:var(--bad); color:var(--bad); font-weight:600; }
-.tag.wait { border-style:dashed; } .tag.src { color:var(--fg); }
-a .chip { text-decoration:underline; cursor:pointer; } small { color:var(--mute); font-size:10px; margin-right:4px; } sup { color:var(--mute); font-size:10px; }
-.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin:0 4px 0 1px; vertical-align:middle; border:1px solid var(--mute); }
+.tag.nostart { border-color:var(--warn); color:var(--warn); font-weight:700; } .tag.unrel { border-color:var(--bad); color:var(--bad); font-weight:700; }
+.tag.wait { border-style:dashed; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; border:1px solid var(--mute); flex:none; }
 .dot.ok { background:#1fa046; border-color:#1fa046; } .dot.no { background:#d63a3a; border-color:#d63a3a; } .dot.meh { background:#d99200; border-color:#d99200; }
-.rv { background:var(--hi); } .rv td { padding:8px 10px; }
-.rvi { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 0; border-bottom:1px dashed var(--line); }
-.rvi .who { min-width:150px; } .rvi button { font:inherit; font-size:12px; padding:1px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
-.rvi button.ok.on { background:#1fa046; color:#fff; } .rvi button.no.on { background:#d63a3a; color:#fff; } .rvi button.meh.on { background:#d99200; color:#fff; }
-.rvi select, .rvi input { font:inherit; font-size:12px; padding:1px 4px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:4px; }
-.rvi input { flex:1; min-width:160px; } .mis-note { color:var(--warn); font-size:12px; font-weight:600; }
-button.open { font:inherit; font-size:12px; padding:1px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
-</style></head><body><main>
-<h1>시뮬 검수 · 진행 상황</h1>
-<p class="mute" id="upd"></p>
-<div class="panel" id="panel"></div>
-<div class="bar" id="bar">
-  보기: <button data-f="all" class="on">전체</button><button data-f="todo">검수 안 한 것</button><button data-f="mis">시뮬 판정과 체크가 다른 것</button>
-  <button data-f="nostart">시작 자세 못 풂</button><button data-f="real12">기존 실제 12</button>
-  <span style="flex:1"></span><span id="prog" class="mute"></span>
-  <button id="exp">체크 내보내기 (JSON)</button><label class="btn">체크 불러오기<input type="file" id="imp" accept=".json" hidden></label>
+.vb { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.vb button { padding:8px 4px; font-size:14px; font-weight:600; }
+.vb button.ok.on { background:#1fa046; border-color:#1fa046; color:#fff; } .vb button.no.on { background:#d63a3a; border-color:#d63a3a; color:#fff; } .vb button.meh.on { background:#d99200; border-color:#d99200; color:#fff; }
+.cb { display:flex; flex-wrap:wrap; gap:4px; } .cb button.on { background:#6a8fd8; border-color:#6a8fd8; color:#fff; }
+kbd { font:11px monospace; border:1px solid var(--line); border-radius:3px; padding:0 3px; color:var(--mute); }
+textarea { width:100%; min-height:56px; font:inherit; font-size:13px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+.nav { display:flex; gap:4px; flex-wrap:wrap; } .mis { color:var(--warn); font-weight:700; }
+#toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:5px 12px; border-radius:6px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+#prog-dlg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:20; overflow:auto; }
+#prog-dlg .in { background:var(--bg); border-radius:10px; padding:14px 16px; max-width:1100px; width:100%; }
+.panel { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; }
+.card h3 { margin:0 0 6px; font-size:14px; } .card ul { margin:0; padding-left:18px; } .card li { margin:3px 0; }
+.state { display:inline-block; padding:0 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); margin-left:4px; }
+.state.todo { border-color:var(--warn); color:var(--warn); font-weight:600; }
+@media (max-width: 1000px) { .work { grid-template-columns:1fr; grid-template-rows:32vh 60vh auto; } #left, #right { border:0; } }
+</style></head><body>
+<header>
+  <h1>시뮬 검수 작업대</h1>
+  <span id="count" class="mute"></span>
+  <span style="flex:1"></span>
+  <button id="showprog">진행 상황</button>
+  <button id="exp">체크 내보내기</button><label class="btn">체크 불러오기<input type="file" id="imp" accept=".json" hidden></label>
+</header>
+<div class="work">
+  <div id="left">
+    <div class="ctl">
+      <button data-tab="todo" class="on">검수 안 한 것</button><button data-tab="done">검수 한 것</button><button data-tab="all">전체</button>
+    </div>
+    <div class="ctl">
+      <button data-p="" class="on">두 문제</button><button data-p="P2">빨강 P2</button><button data-p="P4">파랑 P4</button>
+      <label class="mute"><input type="checkbox" id="fmis"> 시뮬과 내 체크가 다른 것</label>
+      <label class="mute"><input type="checkbox" id="frm"> 실제 동작만</label>
+      <label class="mute"><input type="checkbox" id="fun"> 정합 실패 빼기</label>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="center">
+    <div id="tabs"></div>
+    <div id="stage"><div id="no3d">이 항목은 3D가 없어요</div></div>
+  </div>
+  <div id="right">
+    <div class="box" id="info"></div>
+    <div class="box">
+      <h3>내 체크 <span class="mute">(누르면 저장 → 다음 미검수로)</span></h3>
+      <div class="vb"><button class="ok" data-v="ok">가능 <kbd>1</kbd></button><button class="no" data-v="no">불가능 <kbd>2</kbd></button><button class="meh" data-v="meh">애매 <kbd>3</kbd></button></div>
+      <h3 style="margin-top:8px">문제 원인 <span class="mute">(먼저 고르고 1·2·3)</span></h3>
+      <div class="cb" id="causes"></div>
+      <h3 style="margin-top:8px">메모 <span class="mute"><kbd>M</kbd> 쓰기 · <kbd>Esc</kbd> 끝</span></h3>
+      <textarea id="memo" placeholder="메모"></textarea>
+      <div id="misnote"></div>
+    </div>
+    <div class="box">
+      <div class="nav"><button id="prev">← 이전</button><button id="next">다음 →</button><button id="undo">되돌리기 <kbd>Ctrl+Z</kbd></button></div>
+      <label class="mute"><input type="checkbox" id="auto" checked> 체크하면 다음 미검수로 넘어가기</label>
+      <div class="mute">← → / Enter: 이전·다음 · ↑ ↓: 같은 동작의 실제·후보 · 스페이스: 3D 재생 · , . : 한 프레임</div>
+    </div>
+  </div>
 </div>
-<div id="secs"></div>
-<p class="mute">판정: 통과 ≤ 1.0, 경계 ≤ 1.15, 동적 ≤ 3.0, 그 위나 안 닿으면 실패. 가능 = 통과·경계·동적. 칩을 누르면 3D(벽 위 마네킹)가 열린다.
-순위는 재영님 모델의 확신도 순서(1위 = 후보 0). <sup>규칙</sup> = 7번째(후보 6) 이후 발 air·wall 로 넣은 후보.
-'시작 자세 못 풂' = 지금 자세를 풀지 못해 후보를 채점하지 않음. '정합 실패' = 재영님이 영상-벽 맞춤을 믿지 않는다고 표시한 요청(집계 제외).
-'다른 것' = 체크 '가능'인데 시뮬이 실패·채점 안 함, 또는 체크 '불가'인데 시뮬이 가능(애매는 제외).
-체크는 이 브라우저에만 저장되니 내보내기로 파일을 남겨 두세요.</p>
+<div id="prog-dlg"><div class="in"><div style="display:flex"><h2 style="margin:0;flex:1;font-size:17px">진행 상황</h2><button id="closeprog">닫기</button></div>
+  <p class="mute" id="upd"></p><div class="panel" id="panel"></div>
+  <p class="mute">판정: 통과 ≤ 1.0, 경계 ≤ 1.15, 동적 ≤ 3.0, 그 위나 안 닿으면 실패. 가능 = 통과·경계·동적. 순위 = 재영님 모델의 확신도 순서(1위 = 후보 0).
+  '시작 자세 못 풂' = 지금 자세를 풀지 못해 후보를 채점하지 않음. '정합 실패' = 재영님이 영상-벽 맞춤을 믿지 않는다고 표시(집계 제외).
+  '다른 것' = 체크 '가능'인데 시뮬이 실패·채점 안 함, 또는 체크 '불가능'인데 시뮬이 가능(애매 제외). 체크는 이 브라우저에만 저장되니 내보내기로 파일을 남겨 두세요.</p></div></div>
+<div id="toast"></div>
 <script src="progress.js"></script><script src="rows.js"></script>
 <script>
 const KO = {pass:"통과", borderline:"경계", dynamic:"동적", fail:"실패"}, FEAS = ["pass","borderline","dynamic"];
-const CAUSES = ["", "손이 턱 아닌 곳", "발 위치", "시작 자세 못 풂", "정합 문제", "기타"];
-const NAME = {P2:"빨강 (P2)", P4:"파랑 (P4)"}, SRC = {all:"1117", last:"1117 last", cut:"1117 cut", real12:"기존 실제 12"};
-const KEY = "sim_review_1117";
-let REV = {}; try { REV = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { REV = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(REV)); } catch (e) {} updProg(); };
-let FILTER = "all"; const OPEN = new Set();
+const CAUSES = ["손이 턱 아닌 곳", "발 위치", "시작 자세 못 풂", "정합 문제", "기타"], CKEYS = ["KeyQ","KeyW","KeyE","KeyR","KeyT"];
+const VNAME = {ok:"가능", no:"불가능", meh:"애매"}, NAME = {P2:"빨강 (P2)", P4:"파랑 (P4)"};
+const SRC = {all:"1117", last:"1117 last", cut:"1117 cut", real12:"기존 실제 12"};
+const KEY = "sim_review_1117", CURKEY = "sim_review_1117_cur";
+const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const rk = (r, i) => r.key + "|" + i.id;
-const mis = (r, i) => { const c = REV[rk(r, i)]; if (!c || !c.v || !r.done) return false;
-  const f = FEAS.includes(i.v); return (c.v === "ok" && !f) || (c.v === "no" && f); };
-const rowMis = r => r.items.some(i => mis(r, i));
-const rowTodo = r => r.done && r.items.some(i => !(REV[rk(r, i)] || {}).v);
+let REV = {}; try { REV = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { REV = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(REV)); } catch (e) {} };
+
+// 항목 = (요청 줄, 실제 동작 또는 후보 하나). 키는 이전 페이지와 같은 "<줄 key>|<후보 id>".
+const ALL = [];
+for (const r of window.ROWS || []) {
+  if (!r.done) continue;
+  const its = [...r.items.filter(i => i.id === "real"), ...r.items.filter(i => i.id !== "real")];
+  r.order = its.map(i => r.key + "|" + i.id);
+  for (const i of its) ALL.push({r, i, k: r.key + "|" + i.id, n: ALL.length});
+}
+const BY = Object.fromEntries(ALL.map(e => [e.k, e]));
+const chk = e => (REV[e.k] || {}).v || "";
+const mis = e => { const v = chk(e); if (!v) return false; const f = FEAS.includes(e.i.v); return (v === "ok" && !f) || (v === "no" && f); };
+const who = i => i.id === "real" ? "실제 다음 동작" : "후보 " + i.id + (i.rule ? " (규칙)" : "");
+const chip = i => `<span class='chip ${i.v || "none"}'>${KO[i.v] || "채점 안 함"}${i.e != null && FEAS.includes(i.v) ? " " + i.e : ""}</span>`;
+
+let TAB = "todo", PROB = "", CUR = null, UNDO = [];
+try { CUR = localStorage.getItem(CURKEY); } catch (e) {}
+function visible() {
+  return ALL.filter(e => (TAB === "all" || (TAB === "todo") === !chk(e)) && (!PROB || e.r.p === PROB)
+    && (!$("fmis").checked || mis(e)) && (!$("frm").checked || e.i.id === "real") && (!$("fun").checked || !e.r.unrel));
+}
+
+function renderList() {
+  const vs = visible(); let h = "", p = null, v = null, m = null;
+  for (const e of vs) {
+    const r = e.r;
+    if (r.p !== p) { p = r.p; v = m = null; h += `<div class='g1'>${NAME[p]}</div>`; }
+    if (r.video !== v) { v = r.video; m = null; h += `<div class='g2'>${esc(r.video)} · ${esc(r.file)}</div>`; }
+    if (r.key !== m) { m = r.key; h += `<div class='g3'>#${r.move}${r.solved ? "" : " · 시작 자세 못 풂"}${r.unrel ? " · 정합 실패" : ""}${r.src === "cut" ? " · cut" : ""}</div>`; }
+    h += `<div class='it${e.k === CUR ? " sel" : ""}${r.unrel ? " unrel" : ""}' data-k='${esc(e.k)}'><span class='dot ${chk(e)}'></span>${esc(who(e.i))} ${chip(e.i)}</div>`;
+  }
+  $("list").innerHTML = h || "<p class='mute' style='padding:10px'>여기 해당하는 항목이 없어요.</p>";
+  const done = ALL.filter(chk).length, nm = ALL.filter(mis).length;
+  $("count").textContent = `체크 ${done} / ${ALL.length} · 남은 것 ${ALL.length - done} · 시뮬과 다름 ${nm} · 이 목록 ${vs.length}`;
+  const s = $("list").querySelector(".it.sel"); if (s) s.scrollIntoView({block: "nearest"});
+}
+
+// 3D: 문제마다 iframe 하나 (라이브러리는 한 번만 로드), 항목은 postMessage 로 바꿔 끼움
+const FR = {}, READY = {}, WANT = {};
+function show3d(e) {
+  const p = e.r.p, has = !!e.i.link, id = e.r.key + "__" + e.i.id;
+  for (const q in FR) FR[q].style.visibility = q === p && has ? "visible" : "hidden";
+  $("no3d").style.display = has ? "none" : "flex";
+  if (!has) return;
+  if (!FR[p]) {
+    const f = FR[p] = document.createElement("iframe");
+    f.src = `${p}/index.html?embed#${encodeURIComponent(id)}`; WANT[p] = id;
+    f.onload = () => { READY[p] = true; if (WANT[p] !== id) f.contentWindow.postMessage({select: WANT[p]}, "*"); };
+    $("stage").append(f); return;
+  }
+  WANT[p] = id; if (READY[p]) FR[p].contentWindow.postMessage({select: id}, "*");
+}
+
+function select(k, keepList) {
+  const e = BY[k]; if (!e) return;
+  CUR = k; try { localStorage.setItem(CURKEY, k); } catch (err) {}
+  const r = e.r, i = e.i, c = REV[k] || {};
+  document.querySelectorAll("#list .it").forEach(x => x.classList.toggle("sel", x.dataset.k === k));
+  const s = $("list").querySelector(".it.sel"); if (s) s.scrollIntoView({block: "nearest"});
+  $("tabs").innerHTML = `<span class='mute'>#${r.move} 같은 동작:</span>` + r.order.map(q => { const x = BY[q];
+    return `<button data-k='${esc(q)}' class='${q === k ? "cur" : ""}'><span class='dot ${chk(x)}'></span> ${x.i.id === "real" ? "실제" : x.i.id}${x.i.rule ? "<sup>규칙</sup>" : ""} ${chip(x.i)}</button>`; }).join("");
+  const rank = r.src === "real12" || !r.has_real ? "-" : (r.rank == null ? "목록에 없음" : (r.rank + 1) + "위");
+  let tags = `<span class='tag'>${SRC[r.src]}</span>`;
+  if (!r.solved) tags += `<span class='tag nostart'>시작 자세 못 풂</span>`;
+  if (r.unrel) tags += "<span class='tag unrel'>정합 실패 (집계 제외)</span>";
+  if (r.off) tags += `<span class='tag' title='${esc(JSON.stringify(r.off))}'>목록 밖 홀드 → 벽</span>`;
+  if (r.chg1116) tags += "<span class='tag'>1116과 실제 자세 다름</span>";
+  $("info").innerHTML = `<h3>${NAME[r.p]} · ${esc(r.video)}</h3><div class='mute'>${esc(r.file)}</div>`
+    + `<div class='big'>#${r.move} ${esc(who(i))} <span class='mute'>${esc(i.moved)}</span></div>`
+    + `<div style='margin:4px 0'>시뮬 판정 ${chip(i)} · 실제 동작의 후보 순위 ${rank}</div><div>${tags}</div>`
+    + `<div class='mute' style='margin-top:4px'>${esc(i.why || (!r.solved ? r.start_why : ""))}</div>`;
+  document.querySelectorAll(".vb button").forEach(b => b.classList.toggle("on", c.v === b.dataset.v));
+  $("causes").innerHTML = CAUSES.map((x, j) => `<button data-c='${esc(x)}' class='${c.cause === x ? "on" : ""}'>${esc(x)} <kbd>${CKEYS[j][3]}</kbd></button>`).join("");
+  $("memo").value = c.memo || "";
+  $("misnote").innerHTML = mis(e) ? "<div class='mis'>시뮬 판정과 내 체크가 달라요</div>" : "";
+  show3d(e);
+}
+
+function step(d, onlyTodo) {
+  const vs = visible(), at = CUR && BY[CUR] ? BY[CUR].n : -1;
+  if (!vs.length) return toast("이 목록에 남은 항목이 없어요");
+  let to;
+  if (d > 0) to = vs.find(e => e.n > at && (!onlyTodo || !chk(e))) || vs.find(e => !onlyTodo || !chk(e));
+  else to = [...vs].reverse().find(e => e.n < at) || vs[vs.length - 1];
+  if (to) select(to.k);
+}
+function edit(k, f) { UNDO.push({k, prev: REV[k] ? {...REV[k]} : null}); if (UNDO.length > 200) UNDO.shift(); REV[k] = {...(REV[k] || {})}; f(REV[k]); save(); }
+function setV(v) {
+  if (!CUR) return;
+  edit(CUR, c => { c.v = v; c.memo = $("memo").value; });
+  toast(`${who(BY[CUR].i)} → ${VNAME[v]}`);
+  if ($("auto").checked) { renderList(); step(1, true); } else { renderList(); select(CUR); }
+}
+function setCause(x) { if (!CUR) return; edit(CUR, c => { c.cause = c.cause === x ? "" : x; }); select(CUR); }
+function undo() {
+  const u = UNDO.pop(); if (!u) return toast("되돌릴 것이 없어요");
+  if (u.prev) REV[u.k] = u.prev; else delete REV[u.k];
+  save(); renderList(); select(u.k); toast("되돌렸어요");
+}
+function toast(t) { const x = $("toast"); x.textContent = t; x.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => x.style.opacity = 0, 1200); }
+
+function key(k) {
+  if (k.ctrl && (k.key === "z" || k.key === "Z")) { undo(); return true; }
+  if (k.ctrl) return false;
+  if (k.key === "1") setV("ok"); else if (k.key === "2") setV("no"); else if (k.key === "3") setV("meh");
+  else if (CKEYS.includes(k.code)) setCause(CAUSES[CKEYS.indexOf(k.code)]);
+  else if (k.key === "Enter" || k.key === "ArrowRight") step(1);
+  else if (k.key === "ArrowLeft") step(-1);
+  else if (k.key === "ArrowDown" || k.key === "ArrowUp") { const o = BY[CUR] && BY[CUR].r.order; if (!o) return true;
+    select(o[(o.indexOf(CUR) + (k.key === "ArrowDown" ? 1 : -1) + o.length) % o.length]); }
+  else if (k.key === "m" || k.key === "M") $("memo").focus();
+  else return false;
+  return true;
+}
+addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+  if (key({key: e.key, code: e.code, ctrl: e.ctrlKey || e.metaKey})) e.preventDefault();
+});
+addEventListener("message", e => { if (e.data && e.data.key) key(e.data); });   // 3D(iframe)를 누른 뒤의 키
+
+$("memo").addEventListener("input", () => { if (!CUR) return; const c = REV[CUR] = REV[CUR] || {}; c.memo = $("memo").value; save(); });
+$("list").addEventListener("click", e => { const x = e.target.closest(".it"); if (x) select(x.dataset.k); });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.k); });
+document.querySelector(".vb").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setV(b.dataset.v); });
+$("causes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCause(b.dataset.c); });
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1); $("undo").onclick = undo;
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab;
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b)); renderList(); });
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { PROB = b.dataset.p;
+  document.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("on", x === b)); renderList(); });
+["fmis", "frm", "fun"].forEach(id => $(id).onchange = renderList);
+$("exp").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(REV, null, 1)], {type: "application/json"}));
+  a.download = "sim_review_1117_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); };
+$("imp").onchange = e => { const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { Object.assign(REV, JSON.parse(t)); save(); renderList(); if (CUR) select(CUR); toast("불러왔어요"); }
+                       catch (err) { alert("JSON 을 읽지 못했어요: " + err); } }); e.target.value = ""; };
 
 function panel() {
   const P = window.PROGRESS || {}, C = P.counts || {};
-  document.getElementById("upd").textContent = "진행 상황 기준 " + (P.updated || "-") + " · 글은 tools/review_status.json, 숫자는 결과에서 계산";
+  $("upd").textContent = "기준 " + (P.updated || "-") + " · 글은 tools/review_status.json, 숫자는 결과에서 계산";
   const fv = o => ["pass","borderline","dynamic","fail","none"].filter(k => o[k]).map(k => (KO[k] || "채점 안 함") + " " + o[k]).join(" · ") || "-";
   const feas = o => FEAS.reduce((a, k) => a + (o[k] || 0), 0);
   let h = "<div class='card'><h3>받은 데이터: sim_send 1117 = " + Object.keys(C).length + "문제</h3><ul>";
   for (const p of Object.keys(NAME)) { const c = C[p]; if (!c) continue;
-    h += `<li><b>${NAME[p]}</b>: 요청 ${c.req} · 후보 ${c.cand} · 실제 동작 ${c.real} · 정합 실패 ${c.unrel} → 집계 ${c.used}`
-       + (c.real12 ? ` · 기존 실제 동작 ${c.real12}` : "") + "</li>"; }
+    h += `<li><b>${NAME[p]}</b>: 요청 ${c.req} · 후보 ${c.cand} · 실제 동작 ${c.real} · 정합 실패 ${c.unrel} → 집계 ${c.used}` + (c.real12 ? ` · 기존 실제 동작 ${c.real12}` : "") + "</li>"; }
   h += "</ul></div><div class='card'><h3>실행 현황</h3><ul>";
   for (const r of P.runs || []) h += `<li><b>${esc(r.name)}</b><span class='state${r.state === "끝" ? "" : " todo"}'>${esc(r.state)}</span>`
      + (r.settings ? `<br><span class='mute'>${esc(r.settings)}</span>` : "") + `<br>${esc(r.detail)}</li>`;
-  h += "</ul></div><div class='card'><h3>결과 숫자 (정합 실패 제외)</h3><ul>";
+  h += "</ul></div><div class='card'><h3>결과 숫자 (정합 실패·cut 제외)</h3><ul>";
   for (const p of Object.keys(NAME)) { const c = C[p]; if (!c) continue;
     h += `<li><b>${NAME[p]}</b>: 실제 다음 동작 ${c.used}개 중 가능 ${feas(c.real_v)} / 불가 ${c.real_v.fail || 0} / 채점 안 함 ${c.real_v.none || 0}`
-       + `<br><span class='mute'>${fv(c.real_v)}</span><br>시작 자세 못 풂 <b>${c.nostart_used}</b> / ${c.used} (정합 실패 포함 ${c.nostart} / ${c.req})`
-       + (c.wait ? ` · 대기 중 ${c.wait}` : "")
+       + `<br><span class='mute'>${fv(c.real_v)}</span><br>시작 자세 못 풂 <b>${c.nostart_used}</b> / ${c.used} (정합 실패 포함 ${c.nostart} / ${c.req})` + (c.wait ? ` · 대기 중 ${c.wait}` : "")
        + (c.real12 ? `<br>기존 실제 12: 가능 ${feas(c.real12_v)} / 불가 ${c.real12_v.fail || 0} / 채점 안 함 ${c.real12_v.none || 0}` : "") + "</li>"; }
   h += "</ul></div><div class='card'><h3>판정 규칙 현황</h3><ul>";
   for (const r of P.rules || []) h += `<li><b>${esc(r.name)}</b><span class='state${r.state === "적용됨" ? "" : " todo"}'>${esc(r.state)}</span><br>${esc(r.detail)}</li>`;
-  document.getElementById("panel").innerHTML = h + "</ul></div>";
+  $("panel").innerHTML = h + "</ul></div>";
 }
+$("showprog").onclick = () => $("prog-dlg").style.display = "flex";
+$("closeprog").onclick = () => $("prog-dlg").style.display = "none";
+$("prog-dlg").onclick = e => { if (e.target.id === "prog-dlg") e.target.style.display = "none"; };
 
-function chip(r, i) {
-  const lab = !r.done ? "대기 중" : (KO[i.v] || "채점 안 함"), cls = !r.done ? "wait" : (i.v || "none");
-  const e = i.e != null && FEAS.includes(i.v) ? " " + i.e : "";
-  const s = `<span class='chip ${cls}' title='${esc(i.id + ": " + i.moved + " " + i.why)}'>${lab}${e}</span>`;
-  const c = (REV[rk(r, i)] || {}).v;
-  return (i.link ? `<a href='${esc(i.link)}' target='_blank'>${s}</a>` : s) + (r.done ? `<span class='dot ${c || ""}' title='내 체크'></span>` : "");
-}
-
-function tags(r) {
-  let t = `<span class='tag src'>${SRC[r.src]}</span>`;
-  if (r.chg1116) t += "<span class='tag' title='1116 요청과 실제 다음 자세가 다름 (1117 수정)'>1116과 실제 자세 다름</span>";
-  if (!r.done) t += "<span class='tag wait'>대기 중</span>";
-  else if (!r.solved) t += `<span class='tag nostart' title='${esc(r.start_why)}'>시작 자세 못 풂</span>`;
-  if (r.unrel) t += "<span class='tag unrel'>정합 실패 (집계 제외)</span>";
-  if (r.off) t += `<span class='tag' title='${esc(JSON.stringify(r.off))}'>목록 밖 홀드 → 벽</span>`;
-  return t;
-}
-
-function review(r) {
-  return r.items.map(i => { const c = REV[rk(r, i)] || {}, k = esc(rk(r, i));
-    const who = i.id === "real" ? "실제 다음 동작" : "후보 " + i.id + (i.rule ? " (규칙)" : "");
-    return `<div class='rvi' data-k='${k}'><span class='who'>${chip(r, i)} ${esc(who)} <small>${esc(i.moved)}</small></span>`
-      + ["ok","no","meh"].map(v => `<button class='${v}${c.v === v ? " on" : ""}' data-v='${v}'>${{ok:"실제로 가능",no:"불가능",meh:"애매"}[v]}</button>`).join("")
-      + `<select>${CAUSES.map(x => `<option${c.cause === x ? " selected" : ""} value='${esc(x)}'>${x ? esc(x) : "문제 원인"}</option>`).join("")}</select>`
-      + `<input placeholder='메모' value='${esc(c.memo || "")}'>` + (mis(r, i) ? "<span class='mis-note'>시뮬과 다름</span>" : "") + "</div>"; }).join("");
-}
-
-function render() {
-  const rows = (window.ROWS || []).filter(r => FILTER === "all" || (FILTER === "todo" && rowTodo(r)) || (FILTER === "mis" && rowMis(r))
-    || (FILTER === "nostart" && r.done && !r.solved) || (FILTER === "real12" && r.src === "real12"));
-  let h = "";
-  for (const p of Object.keys(NAME)) {
-    const xs = rows.filter(r => r.p === p); if (!xs.length) continue;
-    h += `<h2>${NAME[p]} <a class='mute' href='${p}/index.html' target='_blank'>3D 목록 열기 →</a> <span class='mute'>${xs.length}줄</span></h2>`
-      + "<div class='wrap'><table><tr><th>동작</th><th>실제 다음 동작</th><th>후보 안 순위</th><th>후보 0~9 판정 (누르면 3D · 점 = 내 체크)</th><th></th></tr>";
-    let lastVid = null;
-    for (const r of xs) {
-      if (r.video !== lastVid) { lastVid = r.video; h += `<tr class='vid'><td colspan='5'>${esc(r.video)} · ${esc(r.file)}</td></tr>`; }
-      const real = r.items.find(i => i.id === "real"), cands = r.items.filter(i => i.id !== "real");
-      const rank = !r.has_real || r.src === "real12" ? "-" : (r.rank == null ? "목록에 없음" : (r.rank + 1) + "위");
-      h += `<tr class='${r.unrel ? "unrel" : ""}${rowMis(r) ? " mis" : ""}'><td>#${r.move} ${tags(r)}</td>`
-        + `<td>${real ? chip(r, real) + " <small>" + esc(real.moved) + "</small><div class='mute'>" + esc((real.why || "").slice(0, 70)) + "</div>" : "-"}</td>`
-        + `<td>${rank}</td><td>${cands.map(i => chip(r, i) + (i.rule ? "<sup>규칙</sup>" : "") + `<small>${esc(i.id)}</small>`).join(" ") || "-"}</td>`
-        + `<td><button class='open' data-key='${esc(r.key)}'>${OPEN.has(r.key) ? "접기" : "검수"}</button></td></tr>`;
-      if (OPEN.has(r.key)) h += `<tr class='rv'><td colspan='5'>${review(r)}</td></tr>`;
-    }
-    h += "</table></div>";
-  }
-  document.getElementById("secs").innerHTML = h || "<p class='mute'>이 보기에 해당하는 줄이 없어요.</p>";
-  updProg();
-}
-
-function updProg() {
-  let n = 0, d = 0, m = 0;
-  for (const r of window.ROWS || []) { if (!r.done) continue; for (const i of r.items) { n++; if ((REV[rk(r, i)] || {}).v) d++; if (mis(r, i)) m++; } }
-  document.getElementById("prog").textContent = `체크 ${d} / ${n} · 시뮬과 다름 ${m}`;
-}
-
-document.getElementById("bar").addEventListener("click", e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return;
-  FILTER = f; document.querySelectorAll("#bar [data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === f)); render(); });
-document.getElementById("secs").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.classList.contains("open")) { const k = b.dataset.key; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); render(); return; }
-  const box = b.closest(".rvi"); if (!box || !b.dataset.v) return;
-  const c = REV[box.dataset.k] = REV[box.dataset.k] || {}; c.v = c.v === b.dataset.v ? "" : b.dataset.v; save(); render(); });
-document.getElementById("secs").addEventListener("change", e => { const box = e.target.closest(".rvi"); if (!box) return;
-  const c = REV[box.dataset.k] = REV[box.dataset.k] || {};
-  if (e.target.tagName === "SELECT") c.cause = e.target.value; else c.memo = e.target.value; save(); });
-document.getElementById("exp").onclick = () => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(REV, null, 1)], {type:"application/json"}));
-  a.download = "sim_review_1117_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); };
-document.getElementById("imp").onchange = e => { const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { try { Object.assign(REV, JSON.parse(t)); save(); render(); } catch (err) { alert("JSON 을 읽지 못했어요: " + err); } }); };
-panel(); render();
+panel(); renderList();
+if (CUR && BY[CUR] && !chk(BY[CUR])) select(CUR); else step(1, true);
 </script>
-</main></body></html>
+</body></html>

@@ -109,6 +109,14 @@ def build_viewer(rows, raw, dst, wall):
                   "applyManifest(); (function () { const id = decodeURIComponent(location.hash.slice(1)); const it = manifest.items.find(x => x.id === id);"
                   " if (it) { openState.add(it.group); renderList(); select(id); } })(); if (!manifest.items.length)")
     t = t.replace("setInterval(poll, 3000);", "")          # 결과는 고정 파일: 다시 읽지 않음
+    # ?embed: 검수 페이지(review_page.html) 안의 iframe 으로 쓸 때. 목록을 숨기고, 부모가 보낸 {select: id} 로 항목만 바꿔 끼우며
+    # (3D 라이브러리는 한 번만 로드), 재생(스페이스)·한 프레임(, .) 말고 키는 부모로 넘긴다.
+    t = t.replace('fit(); view("back");',
+                  'if (location.search.includes("embed")) { $("side").style.display = "none"; $("main").style.left = "0"; $("hint").style.display = "none";'
+                  ' addEventListener("message", e => { if (e.data && e.data.select) select(e.data.select); });'
+                  ' document.addEventListener("keydown", e => { if ([",", ".", " "].includes(e.key)) return; e.preventDefault(); e.stopImmediatePropagation();'
+                  ' parent.postMessage({ key: e.key, code: e.code, ctrl: e.ctrlKey || e.metaKey }, "*"); }, true); }\n'
+                  'fit(); view("back");', 1)
     (v / "index.html").write_text(t, encoding="utf-8")
 
 
