@@ -24,7 +24,11 @@ import numpy as np
 
 # SIM2_VOLUME_FOOT=1 (11/17, 주하님): a hold outside the problem (notTarget) that is a volume (surface "volume" or is_volume_auto: R21,
 # H1002, ...) may be stood on like the wall: a foot may use it (pressing faces, its top), a hand never ("foot_only"); other notTarget holds stay obstacles.
-VOLUME_FOOT = bool(__import__("os").environ.get("SIM2_VOLUME_FOOT"))
+_VF = __import__("os").environ.get("SIM2_VOLUME_FOOT", "")
+VOLUME_FOOT = bool(_VF)
+# SIM2_VOLUME_FOOT=strict: only real volumes: surface "volume", or is_volume_auto with the box's shortest side >= VOL_DEPTH and longest >= VOL_LONG
+VOLUME_STRICT = _VF.lower() == "strict"
+VOL_DEPTH, VOL_LONG = 0.19, 0.50   # 19 cm: R21 (a yellow volume the 1117 requests stand on) is 19.6 cm deep
 YELLOW_OK = bool(__import__("os").environ.get("SIM2_YELLOW_OK"))   # see "no_contact" below
 TOP_FACE = bool(__import__("os").environ.get("SIM2_JAW_RULE"))   # 11/17: every other hold gets its top facet too (score.set_level 2: 홀드 윗면)
 VOLUME_ALL = bool(__import__("os").environ.get("SIM2_VOLUME_ALL"))   # 11/17 (주하님): a volume may be stepped on from every side
@@ -130,8 +134,16 @@ MESH_FACES = 1500    # a problem hold drawn from its original mesh: triangles ke
 
 def foot_only_of(h):
     """SIM2_VOLUME_FOOT: a volume outside the problem that only a foot may use."""
-    return bool(VOLUME_FOOT and h["role"] != "target" and h["has_contact_info"]
-                and (h.get("surface") == "volume" or h.get("is_volume_auto")))
+    if not (VOLUME_FOOT and h["role"] != "target" and h["has_contact_info"]):
+        return False
+    if h.get("surface") == "volume":
+        return True
+    if not h.get("is_volume_auto"):
+        return False
+    if not VOLUME_STRICT:
+        return True
+    side = sorted(2 * float(v) for v in h["box"]["half_m"])
+    return side[0] >= VOL_DEPTH and side[-1] >= VOL_LONG
 
 
 def pushes(h):
