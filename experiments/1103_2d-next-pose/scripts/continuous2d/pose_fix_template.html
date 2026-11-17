@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관절 정답 시트</title>
+<style>
+  :root { --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4; --card: #ffffff; --accent: #15803d; --chosen: #dcfce7; --warn: #b45309; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #4ade80; --chosen: #14532d; --warn: #fbbf24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 12px 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; }
+  .status { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+  .wrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .stage { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; flex: 1 1 640px; max-width: 920px; }
+  canvas#cv { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+  .side { flex: 0 1 360px; display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  canvas#loupe { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .pts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .pts button { padding: 4px 2px; font: 12px/1.3 inherit; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--fg); cursor: pointer; }
+  .pts button.l { border-left: 4px solid #2563eb; }
+  .pts button.r { border-left: 4px solid #dc2626; }
+  .pts button.c { border-left: 4px solid #16a34a; }
+  .pts button.sel { outline: 2px solid var(--accent); }
+  .pts button.fixed { background: var(--chosen); }
+  .pts button.hidden { text-decoration: line-through; color: var(--muted); }
+  .pts button.unsure::after { content: " ?"; color: var(--warn); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button, .nav button { padding: 6px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); cursor: pointer; }
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .nav .save { margin-left: auto; border-color: var(--accent); }
+  textarea { width: 100%; min-height: 48px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  .sel-info { font-size: 13px; margin-bottom: 6px; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+  details { margin-top: 12px; }
+  details li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>관절 정답 시트</h1>
+  <p class="note"><b>틀린 점만</b> 고치세요. 손 안 댄 점은 맞은 걸로 봐요. 점 옆 이름표는 <b>이름</b> 버튼이나 <kbd>L</kbd>로 켜고 끄고, 꺼져 있어도 마우스를 올린 점과 고른 점은 이름이 나와요 (파랑 = 왼쪽, 빨강 = 오른쪽). 점을 <b>끌면</b> 옮겨지고, 오른쪽 목록에서 점을 고른 뒤 사진을 <b>클릭</b>하면 그 자리로 옮겨져요 (손가락처럼 겹친 점은 목록으로). 가려져서 위치를 알 수 없으면 <b>안 보임</b>, 대충만 알겠으면 <b>애매</b>. 답은 이 브라우저에 자동 저장되고, 다 하면 <b>결과 저장</b>을 누르세요.</p>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="status"><span id="pos"></span><span id="count"></span></div>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <div class="side">
+      <div class="panel"><canvas id="loupe" width="320" height="200"></canvas></div>
+      <div class="panel">
+        <div class="sel-info" id="selinfo">점을 고르세요</div>
+        <div class="row">
+          <button id="bHide">안 보임 <kbd>H</kbd></button>
+          <button id="bUnsure">애매 <kbd>U</kbd></button>
+          <button id="bReset">원래대로 <kbd>R</kbd></button>
+          <button id="bLabel">이름 <kbd>L</kbd></button>
+        </div>
+      </div>
+      <div class="panel"><div class="pts" id="pts"></div></div>
+      <div class="panel"><textarea id="memo" placeholder="이 프레임 메모 (예: 다른 사람이 겹침, 흐림)"></textarea></div>
+    </div>
+  </div>
+  <div class="nav">
+    <button id="prev">← 이전 <kbd>←</kbd></button>
+    <button id="next">다음 <kbd>→</kbd></button>
+    <button id="first">안 본 첫 프레임</button>
+    <button id="save" class="save">결과 저장 (CSV)</button>
+  </div>
+  <details>
+    <summary>단축키·기준</summary>
+    <ul>
+      <li><kbd>→</kbd> 다음 프레임 (지금 프레임은 '봤음'으로 표시) · <kbd>←</kbd> 이전 · <kbd>Tab</kbd> 다음 점 고르기 · <kbd>Esc</kbd> 고르기 풀기</li>
+      <li><kbd>H</kbd> 고른 점 안 보임 켜고 끄기 · <kbd>U</kbd> 애매 켜고 끄기 · <kbd>R</kbd> 고른 점을 모델 위치로 되돌리기 · <kbd>L</kbd> 점 이름표 켜고 끄기</li>
+      <li>이름표는 손 3점은 손목 반대쪽, 발 점은 발목 반대쪽, 나머지는 몸 가운데 반대쪽에 붙어요. 겹쳐서 안 읽히면 오른쪽 확대경(3배)에서 보세요</li>
+      <li>파랑 = 사람의 왼쪽, 빨강 = 오른쪽, 초록 = 코. 뒤에서 찍은 영상은 화면 왼쪽이 사람의 왼쪽</li>
+      <li>손 3점: 엄지는 중간 마디, 검지·새끼는 손가락 뿌리 관절(너클). 발끝은 엄지발가락</li>
+      <li>좌우가 통째로 바뀐 점(왼무릎이 오른무릎 자리에 있음)은 각각 맞는 자리로 옮기기</li>
+      <li>옮긴 점은 원래 자리에 작은 회색 점이 남아요</li>
+    </ul>
+  </details>
+</main>
+<script>
+const NAMES = __NAMES__;
+const SIDE = __SIDE__;
+const BONES = __BONES__;
+const ITEMS = __ITEMS__;
+const KEY = "pose_fix_v2";
+const COL = { l: "#2563eb", r: "#dc2626", c: "#16a34a" };
+// 이름표: 왼/오른은 색으로 보이니 빼고, 이름표는 기준점(손 → 손목, 발 → 발목, 귀 → 코, 나머지 → 몸 가운데) 반대쪽에
+const SHORT = NAMES.map(n => n.replace(/^(왼|오른)/, ""));
+const PARENT = {};
+NAMES.forEach((n, j) => {
+  const side = n.startsWith("왼") ? "왼" : "오른";
+  if (/엄지|검지|새끼/.test(n)) PARENT[j] = NAMES.indexOf(side + "손목");
+  else if (/뒤꿈치|발끝/.test(n)) PARENT[j] = NAMES.indexOf(side + "발목");
+  else if (/귀/.test(n)) PARENT[j] = 0;
+});
+const LABEL_KEY = "pose_fix_v2_labels";
+let labels = true;
+try { labels = localStorage.getItem(LABEL_KEY) !== "off"; } catch (e) {}
+let hover = -1;
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const get = q => {
+  if (!state[q]) state[q] = { pts: ITEMS.find(it => it.q === q).pts.map(p => p.slice()), st: NAMES.map(() => ""), un: NAMES.map(() => false), memo: "", seen: false };
+  return state[q];
+};
+const firstOpen = () => { const i = ITEMS.findIndex(it => !(state[it.q] && state[it.q].seen)); return i < 0 ? 0 : i; };
+let cur = firstOpen(), sel = -1, armed = false, drag = false, img = new Image(), mouse = null;
+
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const lp = document.getElementById("loupe"), lctx = lp.getContext("2d");
+const ptsBox = document.getElementById("pts");
+NAMES.forEach((n, j) => {
+  const b = document.createElement("button");
+  b.textContent = n; b.className = SIDE[j];
+  b.onclick = () => { sel = j; armed = true; refreshSide(); draw(); };
+  ptsBox.appendChild(b);
+});
+
+function load() {
+  const it = ITEMS[cur];
+  img = new Image();
+  img.onload = () => { cv.width = img.width; cv.height = img.height; draw(); };
+  img.src = "data:image/jpeg;base64," + it.img;
+  sel = -1; armed = false;
+  document.getElementById("memo").value = get(it.q).memo;
+  refreshSide();
+}
+
+function drawPts(c, s, ox, oy, scale, r) {
+  const it = ITEMS[cur], S = get(it.q);
+  c.lineWidth = Math.max(1.5, 2 * scale / 1);
+  BONES.forEach(([a, b]) => {
+    if (S.st[a] === "hidden" || S.st[b] === "hidden") return;
+    const pa = S.pts[a], pb = S.pts[b];
+    c.strokeStyle = SIDE[a] === SIDE[b] ? COL[SIDE[a]] : COL.c;
+    c.globalAlpha = 0.8;
+    c.beginPath(); c.moveTo((pa[0] - ox) * scale, (pa[1] - oy) * scale); c.lineTo((pb[0] - ox) * scale, (pb[1] - oy) * scale); c.stroke();
+  });
+  c.globalAlpha = 1;
+  S.pts.forEach((p, j) => {
+    const o = it.pts[j];
+    if (S.st[j] === "fixed") {
+      c.fillStyle = "#a8a29e";
+      c.beginPath(); c.arc((o[0] - ox) * scale, (o[1] - oy) * scale, r * 0.6, 0, 7); c.fill();
+    }
+    const x = (p[0] - ox) * scale, y = (p[1] - oy) * scale;
+    c.beginPath(); c.arc(x, y, r, 0, 7);
+    if (S.st[j] === "hidden") { c.strokeStyle = "#a8a29e"; c.lineWidth = 2; c.stroke(); }
+    else { c.fillStyle = COL[SIDE[j]]; c.fill(); c.strokeStyle = "#ffffff"; c.lineWidth = 1.5; c.stroke(); }
+    if (j === sel) { c.strokeStyle = "#facc15"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.stroke(); }
+  });
+  // 이름표끼리, 이름표와 점이 겹치지 않게 (점 자리를 먼저 막아 둠)
+  const boxes = S.pts.map(p => [(p[0] - ox) * scale, (p[1] - oy) * scale, 2 * r + 4, 2 * r + 4]);
+  S.pts.forEach((p, j) => { if (labels || j === sel || j === hover) drawLabel(c, S, j, ox, oy, scale, r, boxes); });
+}
+
+function drawLabel(c, S, j, ox, oy, scale, r, boxes) {
+  const p = S.pts[j];
+  let q = PARENT[j] !== undefined ? S.pts[PARENT[j]] : null;
+  if (!q) {  // 몸 가운데 = 어깨·엉덩이 4점 평균. 코는 위쪽으로
+    q = [1, 2, 7, 8].reduce((a, k) => [a[0] + S.pts[k][0] / 4, a[1] + S.pts[k][1] / 4], [0, 0]);
+  }
+  let dx = p[0] - q[0], dy = p[1] - q[1];
+  const d = Math.hypot(dx, dy);
+  if (d < 1e-6) { dx = 0; dy = -1; } else { dx /= d; dy /= d; }
+  c.font = "bold 13px system-ui, 'Malgun Gothic', sans-serif";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  const w = c.measureText(SHORT[j]).width;
+  const px = (p[0] - ox) * scale, py = (p[1] - oy) * scale;
+  // 겹치면 기준점 반대쪽으로 더 밀어냄
+  let k = r + 12, x, y, t;
+  for (t = 0; t < 15; t++) {
+    x = px + dx * k; y = py + dy * k;
+    if (!boxes.some(b => Math.abs(b[0] - x) < (b[2] + w + 6) / 2 && Math.abs(b[1] - y) < (b[3] + 18) / 2)) break;
+    k += 7;
+  }
+  boxes.push([x, y, w + 6, 18]);
+  if (t > 0) {  // 밀려난 이름표는 점과 선으로 이음
+    c.strokeStyle = COL[SIDE[j]]; c.lineWidth = 1.5; c.globalAlpha = 0.9;
+    c.beginPath(); c.moveTo(px + dx * r, py + dy * r); c.lineTo(x - dx * (w / 2 + 3), y - dy * 9); c.stroke();
+  }
+  c.globalAlpha = S.st[j] === "hidden" ? 0.5 : 0.9;
+  c.fillStyle = COL[SIDE[j]];
+  c.fillRect(x - w / 2 - 3, y - 9, w + 6, 18);
+  c.globalAlpha = 1;
+  c.fillStyle = "#ffffff";
+  c.fillText(SHORT[j], x, y);
+  if (j === sel) { c.strokeStyle = "#facc15"; c.lineWidth = 2; c.strokeRect(x - w / 2 - 3, y - 9, w + 6, 18); }
+}
+
+function setLabels(on) {
+  labels = on;
+  try { localStorage.setItem(LABEL_KEY, on ? "on" : "off"); } catch (e) {}
+  document.getElementById("bLabel").firstChild.textContent = on ? "이름 끄기 " : "이름 켜기 ";
+  draw();
+}
+
+function draw() {
+  if (!img.width) return;
+  ctx.drawImage(img, 0, 0);
+  drawPts(ctx, null, 0, 0, 1, 5);
+  // 확대경: 마우스(없으면 고른 점) 주변을 3배로
+  const S = get(ITEMS[cur].q);
+  const c = mouse || (sel >= 0 ? S.pts[sel] : null);
+  lctx.fillStyle = "#000"; lctx.fillRect(0, 0, lp.width, lp.height);
+  if (c) {
+    const z = 3, w = lp.width / z, h = lp.height / z, ox = c[0] - w / 2, oy = c[1] - h / 2;
+    lctx.drawImage(img, ox, oy, w, h, 0, 0, lp.width, lp.height);
+    drawPts(lctx, null, ox, oy, z, 6);
+    lctx.strokeStyle = "#facc15"; lctx.lineWidth = 1;
+    lctx.beginPath(); lctx.moveTo(lp.width / 2 - 8, lp.height / 2); lctx.lineTo(lp.width / 2 + 8, lp.height / 2);
+    lctx.moveTo(lp.width / 2, lp.height / 2 - 8); lctx.lineTo(lp.width / 2, lp.height / 2 + 8); lctx.stroke();
+  }
+}
+
+function refreshSide() {
+  const it = ITEMS[cur], S = get(it.q);
+  const n = ITEMS.filter(x => state[x.q] && state[x.q].seen).length;
+  document.getElementById("bar").style.width = (100 * n / ITEMS.length) + "%";
+  document.getElementById("count").textContent = `본 프레임 ${n} / ${ITEMS.length}`;
+  const nf = S.st.filter(s => s === "fixed").length, nh = S.st.filter(s => s === "hidden").length;
+  document.getElementById("pos").textContent = `프레임 ${cur + 1} / ${ITEMS.length} (Q${it.q})${S.seen ? " · 봤음" : ""} · 고침 ${nf} · 안 보임 ${nh}`;
+  [...ptsBox.children].forEach((b, j) => {
+    b.classList.toggle("sel", j === sel);
+    b.classList.toggle("fixed", S.st[j] === "fixed");
+    b.classList.toggle("hidden", S.st[j] === "hidden");
+    b.classList.toggle("unsure", S.un[j]);
+  });
+  document.getElementById("selinfo").textContent = sel < 0 ? "점을 고르세요 (사진에서 점을 누르거나 목록에서)"
+    : `${NAMES[sel]}${armed ? " — 사진을 클릭하면 그 자리로 옮겨요" : ""}${S.st[sel] === "hidden" ? " · 안 보임" : S.st[sel] === "fixed" ? " · 고침" : ""}${S.un[sel] ? " · 애매" : ""}`;
+}
+
+function toImg(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height];
+}
+function nearest(p) {
+  const S = get(ITEMS[cur].q);
+  let best = -1, bd = 14 * cv.width / cv.getBoundingClientRect().width;
+  S.pts.forEach((q, j) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = j; } });
+  return best;
+}
+function place(p) {
+  const S = get(ITEMS[cur].q);
+  S.pts[sel] = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  if (S.st[sel] !== "hidden") S.st[sel] = "fixed";
+  persist();
+}
+cv.addEventListener("pointerdown", e => {
+  const p = toImg(e);
+  if (armed && sel >= 0) { place(p); armed = false; drag = true; }
+  else { const j = nearest(p); if (j >= 0) { sel = j; drag = true; } else { sel = -1; } }
+  cv.setPointerCapture(e.pointerId);
+  refreshSide(); draw();
+});
+cv.addEventListener("pointermove", e => {
+  mouse = toImg(e);
+  if (drag && sel >= 0) { place(mouse); refreshSide(); }
+  hover = drag ? -1 : nearest(mouse);
+  draw();
+});
+cv.addEventListener("pointerup", () => { drag = false; });
+cv.addEventListener("pointerleave", () => { mouse = null; hover = -1; draw(); });
+
+function toggle(kind) {
+  if (sel < 0) return;
+  const S = get(ITEMS[cur].q), o = ITEMS[cur].pts[sel];
+  if (kind === "hide") {
+    if (S.st[sel] === "hidden") { S.st[sel] = (S.pts[sel][0] !== o[0] || S.pts[sel][1] !== o[1]) ? "fixed" : ""; }
+    else S.st[sel] = "hidden";
+  } else if (kind === "unsure") S.un[sel] = !S.un[sel];
+  else if (kind === "reset") { S.pts[sel] = o.slice(); S.st[sel] = ""; S.un[sel] = false; }
+  persist(); refreshSide(); draw();
+}
+document.getElementById("bHide").onclick = () => toggle("hide");
+document.getElementById("bUnsure").onclick = () => toggle("unsure");
+document.getElementById("bReset").onclick = () => toggle("reset");
+document.getElementById("bLabel").onclick = () => setLabels(!labels);
+document.getElementById("memo").oninput = e => { get(ITEMS[cur].q).memo = e.target.value; persist(); };
+
+function go(d) {
+  if (d > 0) { get(ITEMS[cur].q).seen = true; persist(); }
+  cur = Math.min(ITEMS.length - 1, Math.max(0, cur + d));
+  load();
+}
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+document.getElementById("first").onclick = () => { cur = firstOpen(); load(); };
+document.getElementById("save").onclick = () => {
+  get(ITEMS[cur].q).seen = true; persist(); refreshSide();
+  const esc = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = ["q,점번호,점이름,상태,확실도,원래x,원래y,고친x,고친y,메모"];
+  ITEMS.forEach(it => {
+    const S = state[it.q];
+    if (!S || !S.seen) return;
+    NAMES.forEach((n, j) => {
+      const st = S.st[j] === "fixed" ? "고침" : S.st[j] === "hidden" ? "안 보임" : "그대로";
+      rows.push([it.q, j, n, st, S.un[j] ? "애매" : "확실", it.pts[j][0], it.pts[j][1], S.pts[j][0], S.pts[j][1], esc(j === 0 ? S.memo : "")].join(","));
+    });
+  });
+  const blob = new Blob(["﻿" + rows.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "관절_정답_결과.csv";
+  a.click();
+};
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "h" || e.key === "H") toggle("hide");
+  else if (e.key === "u" || e.key === "U") toggle("unsure");
+  else if (e.key === "r" || e.key === "R") toggle("reset");
+  else if (e.key === "l" || e.key === "L") setLabels(!labels);
+  else if (e.key === "Escape") { sel = -1; armed = false; refreshSide(); draw(); }
+  else if (e.key === "Tab") { e.preventDefault(); sel = (sel + 1) % NAMES.length; armed = true; refreshSide(); draw(); }
+});
+setLabels(labels);
+load();
+</script>
+</body>
+</html>

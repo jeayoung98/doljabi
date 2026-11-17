@@ -61,3 +61,15 @@
 | `results/notion_qa/fig3_results.png` |
 | `results/notion_qa/fig4_recall.png` |
 | `results/notion_qa/fig5_curve.png` |
+
+## 그림·화면 모음 (포트폴리오용)
+
+| 파일 | 내용 |
+| --- | --- |
+| `figures/force8_types.png` | 8방향 힘 표시: 유형별 예시 |
+| `figures/force8_white.png` | 8방향 힘 표시: 하얀색 문제 |
+| `viewers/보라_외곽선힘방향_기본.html` | 외곽선 힘 방향 화면 (기본, 보라 문제) — 브라우저로 열기 |
+| `viewers/보라_외곽선힘방향_단계계수.html` | 외곽선 힘 방향 + 단계 계수 화면 (보라 문제) |
+| `viewers/보라_외곽선힘방향_검수.html` | 외곽선 힘 방향 검수 화면 |
+| `viewers/하얀_외곽선힘방향_기본.html` | 외곽선 힘 방향 화면 (하얀색 문제) |
+| `docs/보라_단계계수_결과.md` | 단계 계수 라벨 결과 정리 |

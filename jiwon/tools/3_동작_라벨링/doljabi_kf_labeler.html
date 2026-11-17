@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>돌잡이 대표 동작 라벨러 v2</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#161920; --panel2:#1d2129; --line:#2a2f3a; --line2:#373d4a;
+  --text:#e7e9ee; --muted:#8a92a2; --accent:#4f8cff;
+  --fail:#ff5d5d; --warn:#ffb020; --ok:#37cf8c; --mark:#ffd84d; --excl:#7d8596;
+  --auto:#c792ea; --lh:#4f8cff; --rh:#ff8c42; --lf:#37cf8c; --rf:#b58cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#4a5263;background:#232833}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#3f7af0}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none}
+select:focus,input:focus{border-color:var(--accent)}
+kbd{font:11px/1 ui-monospace,Consolas,monospace;background:#262b35;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:#cfd4dd}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,Consolas,"D2Coding",monospace}
+
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+header .brand{font-weight:700;font-size:15px;margin-right:8px}
+header .sp{flex:1}
+header label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+#worker.need{border-color:var(--warn);box-shadow:0 0 0 2px #ffb02040}
+
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 380px;min-height:0;min-width:0}
+aside{background:var(--panel);min-height:0;display:flex;flex-direction:column}
+#side{border-right:1px solid var(--line)}
+#panel{border-left:1px solid var(--line);overflow:auto;padding:12px}
+.side-head{padding:10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+#counts{color:var(--muted);font-size:12px}
+#list{overflow:auto;flex:1}
+.item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #1f232b;cursor:pointer}
+.item:hover{background:#1b1f27}
+.item.cur{background:#1f2a40}
+.item .nm{flex:1;min-width:0}
+.item .nm>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sub{font-size:11px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:#3a404c}
+.dot.review{background:var(--auto)} .vb.auto{color:var(--auto)}
+.dot.done{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.working{background:var(--accent)} .dot.excluded{background:var(--excl)}
+.vb{font-size:11px;padding:1px 6px;border-radius:10px;border:1px solid currentColor;flex:none}
+.vb.done,.vb.ok{color:var(--ok)} .vb.excluded{color:var(--excl)} .vb.n{color:var(--muted)}
+b.w{color:var(--warn);font-weight:500}
+.empty{padding:24px;color:var(--muted);text-align:center}
+
+#center{display:flex;flex-direction:column;min-height:0;min-width:0;padding:10px;gap:8px}
+#stage{flex:1;min-height:0;background:#000;border-radius:8px;position:relative;overflow:hidden}
+#stage video{width:100%;height:100%;object-fit:contain;display:block}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:20px;pointer-events:none}
+#overlay.err{color:var(--fail)}
+#kfBadge{position:absolute;left:10px;top:10px;background:var(--mark);color:#111;font-weight:700;padding:3px 10px;border-radius:12px;display:none}
+#info{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#fnum{font:700 26px/1 ui-monospace,Consolas,monospace}
+#ftot{color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.badge{font-size:11px;padding:2px 7px;border-radius:10px;background:#252a34;color:var(--muted)}
+.badge.ok{color:var(--ok)} .badge.bad{color:var(--fail);background:#3a1d22} .badge.vfr{color:var(--warn)}
+#jump{width:90px}
+
+#tl{position:relative;height:34px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer;user-select:none;touch-action:none}
+.trseg{position:absolute;top:9px;height:14px;border-radius:3px;opacity:.55}
+.trseg.on{opacity:1;box-shadow:0 0 0 1px #fff8}
+.kft{position:absolute;top:2px;bottom:2px;width:3px;background:var(--mark);border-radius:2px;pointer-events:none}
+#ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;pointer-events:none;box-shadow:0 0 4px #000}
+
+#strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:104px}
+#strip .kf{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid transparent;border-radius:6px;padding:2px;cursor:pointer}
+#strip .kf:hover{border-color:var(--line2)}
+#strip .kf.cur{border-color:var(--mark)}
+#strip .kf img,#strip .kf .phd{height:72px;min-width:40px;border-radius:4px;background:#000;display:block}
+#strip .kf .phd{width:54px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#strip .kf .cap{font-size:11px;font-family:ui-monospace,Consolas,monospace;color:var(--muted)}
+#strip .kf.cur .cap{color:var(--mark)}
+#strip .arr{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:54px;padding:0 4px;border-radius:6px;cursor:pointer;font-size:11px}
+#strip .arr:hover{background:#1b1f27}
+#strip .arr.on{background:#232a36;outline:1px solid var(--line2)}
+#strip .arr .ln{font-size:18px;line-height:1;color:var(--muted)}
+#strip .arr.on .ln{color:var(--text)}
+#strip .gap{flex:none;align-self:center;font-size:11px;color:var(--muted);padding:0 2px}
+.kft.on{width:5px;background:#fff}
+.kfgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kfcard{border:2px solid var(--line);border-radius:6px;padding:3px;background:var(--panel2);cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.kfcard.cur{border-color:var(--mark)}
+.kfcard img,.kfcard .phd{width:100%;height:120px;object-fit:contain;background:#000;border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.kfcard .cap{display:flex;align-items:center;gap:4px;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.kfcard .cap b{color:var(--mark)}
+.kfcard .cap .sp{flex:1}
+#strip .arr .fl,.trrow .fl{color:var(--warn);font-size:10px}
+.endtag{color:#111;background:var(--mark);border-radius:8px;padding:0 5px;font-size:10px;font-weight:700}
+.autobox{border:1px solid var(--auto);background:#c792ea14;border-radius:8px;padding:8px;margin-top:8px;font-size:12px}
+.vgrid4{grid-template-columns:repeat(4,1fr)} .vgrid4 .vbtn{padding:7px 6px}
+.vbtn.on.end{background:#3a3418;border-color:var(--mark)}
+.chips{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:80px}
+.chip{font-size:10px;padding:0 4px;border-radius:8px;color:#111;font-weight:600}
+
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row .sp{flex:1}
+.markbox{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;flex-wrap:wrap}
+#btnKf{border-color:var(--mark)}
+.limb{min-width:76px}
+.limb.on{color:#111;font-weight:700}
+
+#panel h3{font-size:12px;color:var(--muted);font-weight:600;margin:16px 0 8px;letter-spacing:.02em}
+#panel h3:first-child{margin-top:0}
+.fileinfo .fn{font-weight:600;word-break:break-all}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vbtn{padding:9px 8px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.vbtn.on.done{background:#173a2b;border-color:var(--ok)}
+.vbtn.on.excluded{background:#2a2d33;border-color:var(--excl)}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.cmp figure{margin:0;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.cmp img,.cmp .phd{width:100%;height:220px;object-fit:contain;background:#000;border-radius:6px;border:1px solid var(--line)}
+.cmp .phd{display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:8px;font-size:12px}
+.cmp figcaption{font-size:11px;color:var(--muted);text-align:center}
+.cmp figcaption b{color:var(--mark)}
+.cmp .mid{font-size:20px;color:var(--muted)}
+.kflist{display:flex;flex-direction:column}
+.kfrow{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.kfrow.cur{border-color:var(--mark)}
+.kfrow a{color:var(--text);text-decoration:underline dotted;cursor:pointer;font-family:ui-monospace,Consolas,monospace}
+.kfrow .x{margin-left:auto}
+.trrow{display:flex;align-items:center;gap:6px;padding:3px 0 3px 18px;font-size:12px;color:var(--muted);cursor:pointer}
+.trrow.on{color:var(--text)}
+.mini{padding:1px 6px;font-size:11px}
+.warns{margin:0;padding-left:18px;color:var(--warn)}
+.warns li{margin:3px 0}
+.notices{margin:4px 0 0;padding-left:18px;color:#d9c27a;font-size:12px}
+.okmsg{color:var(--ok)}
+
+footer{display:flex;gap:14px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:12px;flex-wrap:wrap}
+footer .sp{flex:1}
+footer a{color:var(--muted);cursor:pointer;text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:#2b3140;border:1px solid var(--line2);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+#toast.show{opacity:1}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:20px 24px;max-width:760px;width:calc(100% - 32px)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 4px;font-size:18px}
+dialog h4{margin:18px 0 6px;font-size:14px}
+dialog ol{margin:4px 0;padding-left:20px} dialog li{margin:5px 0}
+dialog .lbl{display:flex;flex-direction:column;gap:4px;margin:10px 0;color:var(--muted)}
+dialog .lbl input{width:100%;color:var(--text)}
+dialog .chk{display:flex;gap:6px;align-items:center;margin:8px 0}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--panel2)}
+.step .who{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.03em}
+.callout{border-left:3px solid var(--warn);padding:6px 10px;background:#ffb02014;border-radius:4px;margin:8px 0}
+#sMsg{min-height:20px;margin:6px 0}
+#sMsg.ok{color:var(--ok)} #sMsg.err{color:var(--fail)}
+#sync{cursor:pointer}
+.code{font-family:ui-monospace,Consolas,monospace;background:#0b0d11;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+#drop{position:fixed;inset:0;background:#4f8cff22;border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:20px;z-index:20;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">돌잡이 대표 동작 라벨러 <span class="muted" style="font-weight:400">v2</span></div>
+    <label>작업자
+      <select id="worker"><option value="">선택</option><option>주하</option><option>재영</option><option>지원</option><option>유진</option><option>효정</option></select>
+    </label>
+    <button id="btnGuide">시작 가이드</button>
+    <button id="btnSheet">시트 설정</button>
+    <span class="sp"></span>
+    <button id="btnOpen">영상 열기</button>
+    <button id="btnFolder">폴더 열기</button>
+    <button id="btnPull" title="시트의 전체 작업 내역을 불러와요 (다른 사람 작업 포함)">⟳ 시트 불러오기</button>
+    <button id="btnPush" class="primary" title="내 브라우저의 라벨을 전부 시트로 다시 보내요">시트로 전체 보내기</button>
+    <button id="btnImport" title="CSV 백업 불러오기">CSV↑</button>
+    <button id="btnExport" title="CSV 백업 내보내기">CSV↓</button>
+    <input type="file" id="fOpen" multiple hidden accept=".mp4,.mov,.m4v,video/mp4,video/quicktime">
+    <input type="file" id="fFolder" webkitdirectory hidden>
+    <input type="file" id="fImport" multiple hidden accept=".csv,text/csv">
+  </header>
+
+  <main>
+    <aside id="side">
+      <div class="side-head">
+        <div id="counts"></div>
+        <select id="filter">
+          <option value="batch" selected>검수 묶음 (10개씩)</option>
+          <option value="all">전체 보기</option>
+          <option value="review">자동 제안 (검수 필요)만</option>
+          <option value="todo">미작업만</option>
+          <option value="working">작업 중만</option>
+          <option value="warn">확인 필요만</option>
+          <option value="done">완료만</option>
+          <option value="excluded">제외만</option>
+        </select>
+      </div>
+      <div id="list"></div>
+    </aside>
+
+    <section id="center">
+      <div id="stage"><video id="v" muted playsinline preload="auto"></video><div id="overlay">왼쪽에서 영상을 선택하세요</div><div id="kfBadge"></div></div>
+
+      <div id="info">
+        <span><span id="fnum">–</span> <span id="ftot"></span></span>
+        <span id="ftime" class="muted mono"></span>
+        <span id="ffps" class="badge"></span>
+        <span id="fvfr" class="badge vfr" hidden>VFR</span>
+        <span id="fver" class="badge"></span>
+        <span class="sp" style="flex:1"></span>
+        <label class="muted">프레임 이동 <input id="jump" type="number" min="0" placeholder="번호"></label>
+      </div>
+
+      <div id="tl"><div id="tlSegs"></div><div id="ph"></div></div>
+
+      <div class="row">
+        <button data-step="-999999" title="처음 (Home)">⏮</button>
+        <button data-step="-10" title="Shift+←">−10</button>
+        <button data-step="-1" title="←">−1</button>
+        <button id="btnPlay" title="Space" style="min-width:64px">▶ 재생</button>
+        <button data-step="1" title="→">+1</button>
+        <button data-step="10" title="Shift+→">+10</button>
+        <button data-step="999999" title="끝 (End)">⏭</button>
+        <select id="speed" title="재생 속도">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+        <span class="sp"></span>
+        <button id="btnPrev" title="↑">↑ 이전 영상</button>
+        <button id="btnNext" title="↓">↓ 다음 영상</button>
+      </div>
+
+      <div class="markbox">
+        <button id="btnKf"><kbd>Enter</kbd> 대표 동작 추가</button>
+        <button id="btnDelKf" title="현재 프레임의 대표 동작 삭제"><kbd>Del</kbd> 삭제</button>
+        <button id="btnPrevKf"><kbd>[</kbd> 이전 대표 동작</button>
+        <button id="btnNextKf"><kbd>]</kbd> 다음 대표 동작</button>
+        <span class="sp" style="flex:1"></span>
+        <span class="muted">위치 수정: 타임라인의 노란 표시를 끌기 · 오른쪽 목록의 ←현재</span>
+      </div>
+
+      <div id="strip"></div>
+    </section>
+
+    <aside id="panel"></aside>
+  </main>
+
+  <footer>
+    <span><kbd>←</kbd><kbd>→</kbd> 1프레임 · <kbd>Shift</kbd> 10프레임</span>
+    <span><kbd>Space</kbd> 재생/정지</span>
+    <span><kbd>Enter</kbd> 대표 동작 추가 · <kbd>Del</kbd> 삭제</span>
+    <span><kbd>[</kbd><kbd>]</kbd> 이전/다음 대표 동작</span>
+    <span><kbd>D</kbd> 완료 · <kbd>X</kbd> 제외</span>
+    <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd> 이전/다음 영상</span>
+    <span>타임라인 노란 표시 끌기 = 위치 수정</span>
+    <span class="sp"></span>
+    <span id="sync" class="badge"></span>
+    <span id="saved"></span>
+    <a id="btnReset">이 브라우저의 라벨 삭제</a>
+  </footer>
+</div>
+<div id="toast"></div>
+<div id="drop">영상 또는 CSV 파일을 놓으세요</div>
+
+<dialog id="dlgSheet">
+  <h2>구글 시트 연결 (v2 대표 동작)</h2>
+  <div class="muted">팀 시트 <b>"돌잡이 대표 동작 v2"</b>(버전 1과 다른 스프레드시트)에 이미 연결돼 있어요.</div>
+  <label class="lbl">웹 앱 URL<input id="sUrl" type="text" placeholder="https://script.google.com/macros/s/……/exec"></label>
+  <label class="lbl">팀 비밀번호<input id="sTok" type="text"></label>
+  <label class="chk"><input id="sAuto" type="checkbox" checked> 바꿀 때마다 자동으로 시트에 전송</label>
+  <div id="sMsg"></div>
+  <div class="row"><button id="sTest">연결 테스트</button><span class="sp"></span><button id="sClose">닫기</button><button id="sSave" class="primary">저장</button></div>
+</dialog>
+
+<dialog id="dlgGuide">
+  <h2>대표 동작 라벨링 (v2)</h2>
+  <div class="muted">영상마다 <b>동작이 바뀔 때의 대표 장면</b>(A동작, B동작, C동작 …) 위치만 찍어요. 사지·결말 같은 건 없어요.</div>
+  <div class="step"><div class="who">처음 한 번</div>
+    <ol>
+      <li><b>대표동작 검수툴 열기(v2).bat</b>을 더블클릭하면 서버가 켜지고 크롬에 이 툴이 열려요 (드라이브 영상을 다운로드 없이 바로 열기 위해 필요)</li>
+      <li>위쪽 <b>작업자</b>에서 내 이름 선택</li>
+    </ol>
+  </div>
+  <div class="step"><div class="who">검수</div>
+    <ol>
+      <li>목록에 자동으로 찾은 대표 동작이 들어 있는 영상이 <b>10개씩</b> 나와요 (영상 파일은 드라이브에서 바로 열림)</li>
+      <li><kbd>[</kbd> <kbd>]</kbd>로 대표 동작을 하나씩 넘기며 확인 → 오른쪽에 장면 썸네일이 순서대로 보여요</li>
+      <li>위치가 어긋남 → 타임라인의 <b>노란 표시를 끌거나</b>, 맞는 프레임으로 가서 오른쪽 카드의 <b>←현재</b></li>
+      <li>빠진 동작 → 그 프레임에서 <kbd>Enter</kbd> · 필요 없는 동작 → 그 장면에서 <kbd>Del</kbd> 또는 카드의 ✕</li>
+      <li>다 맞으면 <kbd>D</kbd> 완료 → 목록에서 빠지고 다음 영상이 열려요. 안 쓸 영상은 <kbd>X</kbd> 제외</li>
+      <li>완료한 영상을 다시 고치려면 필터를 <b>완료만</b>으로. 실수는 <kbd>Ctrl</kbd>+<kbd>Z</kbd></li>
+    </ol>
+  </div>
+  <div class="row" style="margin-top:12px"><span class="sp"></span><button id="gClose" class="primary">확인</button></div>
+</dialog>
+
+
+
+<script>
+'use strict';
+/* ============ 상수 ============ */
+const $ = s => document.querySelector(s);
+const video = $('#v');
+const STATUS = {done:{label:'완료', key:'D'}, excluded:{label:'제외', key:'X'}};
+const COLS = ['row_id','video_id','file_name','worker','status','source','kf_no','frame','kf_count','fps','total_frames','drive_id','note'];
+const KEY = 'doljabi-kf-labeler:v2';
+
+const S = {
+  worker:'', labels:{}, videos:[], cur:-1,
+  frame:0, stopAt:null,
+  url:null, gen:0, delta:0, calibrated:false,
+  seeking:false, target:null, pending:null, vstate:'', playing:false,
+};
+
+/* ============ 유틸 ============ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, w=2) => String(n).padStart(w, '0');
+function fmtTime(t){ if(!isFinite(t)) return ''; const m=Math.floor(t/60), s=t-m*60; return `${pad(m)}:${s.toFixed(3).padStart(6,'0')}`; }
+let toastT;
+function toast(msg, ms=2200){ const el=$('#toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'), ms); }
+
+function save(mark=true){
+  if(mark){ const v=curVideo(); if(v && v.id) markDirty(v.id); }
+  try{ localStorage.setItem(KEY, JSON.stringify({worker:S.worker, labels:S.labels}));
+       const d=new Date(); $('#saved').textContent=`자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+  catch(e){ $('#saved').textContent='⚠ 자동 저장 안 됨 — CSV로 자주 내보내세요'; }
+}
+function loadStore(){
+  try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d){ S.worker=d.worker||''; S.labels=d.labels||{}; } }catch(e){}
+}
+
+/* ============ 파일 ID (내용 기반 해시 — 구간 라벨러와 같은 방식이라 video_id가 서로 맞아요) ============ */
+async function fileId(file){
+  const CH = 1<<20;
+  const a = new Uint8Array(await file.slice(0, CH).arrayBuffer());
+  const b = new Uint8Array(await file.slice(Math.max(0, file.size-CH)).arrayBuffer());
+  let h1 = 0x811c9dc5 ^ (file.size % 0x7fffffff), h2 = 0x9e3779b9 ^ Math.floor(file.size / 0x7fffffff);
+  const mix = arr => { for(let i=0;i<arr.length;i++){ const x=arr[i]; h1=Math.imul(h1^x,16777619); h2=Math.imul(h2^x,0x5bd1e995); h2^=h2>>>15; } };
+  mix(a); mix(b);
+  return 'v' + (h1>>>0).toString(16).padStart(8,'0') + (h2>>>0).toString(16).padStart(8,'0').slice(0,3);
+}
+
+/* ============ MP4/MOV 파싱: 프레임별 정확한 표시 시각 ============ */
+const fourcc = (dv,p) => String.fromCharCode(dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2),dv.getUint8(p+3));
+async function readHeader(file,pos){
+  const dv = new DataView(await file.slice(pos,pos+16).arrayBuffer());
+  if(dv.byteLength<8) return null;
+  let size=dv.getUint32(0), hdr=8; const type=fourcc(dv,4);
+  if(size===1){ if(dv.byteLength<16) return null; size=dv.getUint32(8)*4294967296+dv.getUint32(12); hdr=16; }
+  else if(size===0) size=file.size-pos;
+  return {size,type,hdr};
+}
+async function loadMoov(file){
+  let pos=0;
+  while(pos+8<=file.size){
+    const h=await readHeader(file,pos);
+    if(!h || h.size<8) break;
+    if(h.type==='moov') return new DataView(await file.slice(pos+h.hdr,pos+h.size).arrayBuffer());
+    pos+=h.size;
+  }
+  throw new Error('MP4/MOV 구조(moov)를 찾지 못했어요');
+}
+function kids(dv,start,end){
+  const out=[]; let p=start;
+  while(p+8<=end){
+    let size=dv.getUint32(p), hdr=8; const type=fourcc(dv,p+4);
+    if(size===1){ size=dv.getUint32(p+8)*4294967296+dv.getUint32(p+12); hdr=16; }
+    else if(size===0) size=end-p;
+    if(size<hdr || p+size>end) break;
+    out.push({type,start:p+hdr,end:p+size}); p+=size;
+  }
+  return out;
+}
+const child = (dv,box,type) => box ? kids(dv,box.start,box.end).find(b=>b.type===type) : undefined;
+const timescaleOf = (dv,b) => dv.getUint32(b.start + (dv.getUint8(b.start)===1 ? 20 : 12));
+
+function parseMoov(dv){
+  const top = kids(dv,0,dv.byteLength);
+  const mvhd = top.find(b=>b.type==='mvhd');
+  const movieTs = mvhd ? timescaleOf(dv,mvhd) : 1000;
+  for(const trak of top.filter(b=>b.type==='trak')){
+    const mdia=child(dv,trak,'mdia'); const hdlr=child(dv,mdia,'hdlr');
+    if(!hdlr || fourcc(dv,hdlr.start+8)!=='vide') continue;
+    const ts = timescaleOf(dv, child(dv,mdia,'mdhd'));
+    const stbl = child(dv, child(dv,mdia,'minf'), 'stbl');
+    const stts = child(dv,stbl,'stts'), ctts = child(dv,stbl,'ctts'), stsd = child(dv,stbl,'stsd');
+    if(!stts) continue;
+    const codec = stsd && stsd.end-stsd.start>=16 ? fourcc(dv,stsd.start+12) : '?';
+    const durs=[]; let n=dv.getUint32(stts.start+4), p=stts.start+8;
+    for(let e=0;e<n;e++){ const c=dv.getUint32(p), d=dv.getUint32(p+4); p+=8; for(let k=0;k<c;k++) durs.push(d); }
+    const N=durs.length; if(!N) continue;
+    const cts=new Float64Array(N); let t=0;
+    for(let i=0;i<N;i++){ cts[i]=t; t+=durs[i]; }
+    if(ctts){ const n2=dv.getUint32(ctts.start+4); let q=ctts.start+8, i=0;
+      for(let e=0;e<n2;e++){ const c=dv.getUint32(q), o=dv.getInt32(q+4); q+=8; for(let k=0;k<c&&i<N;k++) cts[i++]+=o; } }
+    // edit list
+    let mediaStart=null, emptyDelay=0;
+    const elst = child(dv, child(dv,trak,'edts'), 'elst');
+    if(elst){ const v=dv.getUint8(elst.start), cnt=dv.getUint32(elst.start+4); let q=elst.start+8;
+      for(let e=0;e<cnt;e++){ let segDur, mt;
+        if(v===1){ segDur=dv.getUint32(q)*4294967296+dv.getUint32(q+4); mt=Number(dv.getBigInt64(q+8)); q+=20; }
+        else { segDur=dv.getUint32(q); mt=dv.getInt32(q+4); q+=12; }
+        if(mediaStart!==null) break;
+        if(mt===-1) emptyDelay+=segDur/movieTs; else mediaStart=mt; } }
+    if(mediaStart===null) mediaStart=0;
+    const sorted=Array.from(cts).sort((a,b)=>a-b);
+    const sd=durs.slice().sort((a,b)=>a-b); const medDur=sd[sd.length>>1]/ts;
+    let pts=sorted.map(c=>(c-mediaStart)/ts+emptyDelay).filter(x=>x>-medDur/2);
+    const M=pts.length;
+    const mid=new Float64Array(M);
+    let dmin=Infinity, dmax=0;
+    for(let i=0;i<M;i++){ const nx=i+1<M?pts[i+1]:pts[i]+medDur; const d=nx-pts[i]; mid[i]=pts[i]+d/2; if(i+1<M){ dmin=Math.min(dmin,d); dmax=Math.max(dmax,d);} }
+    const span = M>1 ? pts[M-1]-pts[0] : 0;
+    const fps = M>1 ? (M-1)/span : 1/medDur;
+    return {pts:Float64Array.from(pts), mid, total:M, fps:Math.round(fps*1000)/1000, vfr: M>2 && dmax/dmin>1.5, frameDur:medDur, codec};
+  }
+  throw new Error('비디오 트랙을 찾지 못했어요');
+}
+async function analyze(file){ return parseMoov(await loadMoov(file)); }
+
+/* ============ 영상 목록 ============ */
+async function addFiles(files){
+  const vids=[...files].filter(f=>/\.(mp4|mov|m4v)$/i.test(f.name));
+  const csvs=[...files].filter(f=>/\.csv$/i.test(f.name));
+  if(csvs.length) await importCSVFiles(csvs);
+  let added=0;
+  for(const f of vids){
+    const ex=S.videos.find(v=>v.name===f.name);
+    if(ex && ex.drive && !ex.local){ ex.file=f; ex.local=true; added++; continue; }   // 드라이브 항목을 내 PC 파일로 대체
+    if(ex && ex.file && ex.file.size===f.size) continue;
+    S.videos.push({file:f, local:true, name:f.name, id:null, meta:null, err:null, dup:''}); added++;
+  }
+  sortVideos();
+  mapByName();
+  renderList();
+  if(added) toast(`영상 ${added}개 추가됨`);
+  if(S.cur<0 && S.videos.length) selectFirst();
+  // 라벨(CSV·시트)과 이름으로 못 맞춘 영상만 내용 해시 (드라이브 폴더면 파일 읽기가 느려서 전부 읽지 않음)
+  for(const v of S.videos){ if(!v.id){ try{ v.id=await fileId(v.file); }catch(e){ v.err='파일을 읽을 수 없어요'; } } }
+  markDups();
+  renderList();
+}
+function sortVideos(){
+  const cur=curVideo();
+  S.videos.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(cur) S.cur=S.videos.indexOf(cur);
+}
+// CSV·시트의 file_name으로 영상과 라벨을 바로 연결 (해시는 영상을 열 때 확인).
+// drive_id가 있는 라벨은 영상 파일이 없어도 목록에 넣고, 열 때 구글 드라이브에서 바로 받아옴
+function mapByName(){
+  const byName={};
+  for(const l of Object.values(S.labels)) if(l.file_name) byName[l.file_name]=l.video_id;
+  for(const v of S.videos) if(!v.id && byName[v.name]){ v.id=byName[v.name]; v.byName=true; }
+  const have=new Set(S.videos.map(v=>v.id)), names=new Set(S.videos.map(v=>v.name));
+  let n=0;
+  for(const l of Object.values(S.labels)){
+    if(!l.drive_id || have.has(l.video_id) || names.has(l.file_name)) continue;
+    S.videos.push({file:null, drive:l.drive_id, name:l.file_name, id:l.video_id, byName:true, meta:null, err:null, dup:''}); n++;
+  }
+  if(n) sortVideos();
+}
+
+/* ---- 구글 드라이브에서 바로 받기 (링크 공유된 파일) ---- */
+// 브라우저가 드라이브를 직접 부르면 403이라, localhost 서버(scripts/seq_labeler_server.py)로 열었을 때는 그 서버가 대신 받아줌
+const DRIVE_RELAY = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const driveUrl = id => DRIVE_RELAY ? `/drive?id=${encodeURIComponent(id)}` : `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+function fetchDrive(v){
+  if(v.file) return Promise.resolve(v.file);
+  if(v.loading) return v.loading;
+  v.loading=(async()=>{
+    let r; const ac=new AbortController(); let got=0;
+    // localhost 서버는 다 받은 뒤 한 번에 줘서 첫 바이트가 늦을 수 있음 → 서버 진행률을 대신 보여주고, 끊지 않음
+    const stall=DRIVE_RELAY ? setInterval(async()=>{ if(curVideo()!==v) return; try{ const c=(await (await fetch('/drive_status?ids='+v.drive)).json())[v.drive]||{};
+        if(c.state==='downloading') $('#overlay').textContent=`구글 드라이브에서 불러오는 중… ${(c.got/1048576).toFixed(0)}${c.total?` / ${(c.total/1048576).toFixed(0)}`:''} MB`; }catch(e){} }, 700)
+      : setTimeout(()=>{ if(!got) ac.abort(); }, 15000);
+    const clearStall=()=>{ clearInterval(stall); clearTimeout(stall); };
+    try{ r=await fetch(driveUrl(v.drive), {signal:ac.signal}); }
+    catch(e){ clearStall(); throw new Error(DRIVE_RELAY ? '구글 드라이브에서 영상을 못 받았어요 (인터넷 또는 폴더 링크 공유 확인)' : '드라이브 영상은 localhost 서버로 열어야 돼요 (자동추출 PC의 "대표동작 검수툴 열기(v2).bat"). 아니면 폴더 열기로 PC 파일 사용'); }
+    if(!r.ok || /text\/html/.test(r.headers.get('content-type')||'')){ clearStall(); throw new Error('드라이브에서 못 받았어요 (폴더 링크 공유가 꺼졌을 수 있어요)'); }
+    const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[];
+    for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; v.progress=total?got/total:0;
+      if(curVideo()===v) $('#overlay').textContent=`구글 드라이브에서 불러오는 중… ${(got/1048576).toFixed(0)}${total?` / ${(total/1048576).toFixed(0)}`:''} MB`; }
+    clearStall();
+    v.file=new File(parts, v.name, {type:'video/mp4'}); v.cache={state:'done'};
+    renderList();
+    return v.file;
+  })();
+  v.loading.catch(()=>{}).finally(()=>{ v.loading=null; });
+  return v.loading;
+}
+// 묶음에서 다음 영상을 미리 받아두고, 멀리 있는 드라이브 영상은 메모리에서 비움
+function prefetchAround(){
+  const b=inBatchMode()?batchVideos():[...document.querySelectorAll('#list .item')].map(e=>+e.dataset.i);
+  const p=b.indexOf(S.cur), keep=new Set([S.cur, b[p+1], b[p+2]]);
+  for(let i=0;i<S.videos.length;i++){ const v=S.videos[i]; if(v.drive && !v.local && v.file && !keep.has(i)) v.file=null; }
+  const nx=S.videos[b[p+1]]; if(nx && nx.drive && !nx.file && !nx.stream) fetchDrive(nx).catch(()=>{ nx.stream=true; });
+}
+function markDups(){
+  const byId={};
+  for(const v of S.videos){ if(v.id) (byId[v.id]=byId[v.id]||[]).push(v); }
+  for(const v of S.videos){
+    v.dup='';
+    if(!v.id) continue;
+    const same=byId[v.id].filter(x=>x!==v);
+    if(same.length) v.dup=same.map(x=>x.name).join(', ');
+    const l=S.labels[v.id];
+    if(l && l.file_name && l.file_name!==v.name) v.dup=(v.dup?v.dup+', ':'')+l.file_name+'(라벨됨)';
+  }
+}
+const curVideo = () => S.videos[S.cur];
+const curMeta = () => { const v=curVideo(); return v && v.meta; };
+
+async function select(i){
+  if(i<0 || i>=S.videos.length) return;
+  pause();
+  S.cur=i; S.frame=0; S.vstate=''; S.stopAt=null; S.lockTr=null; thumbQ.length=0;
+  const v=curVideo();
+  renderList(); renderPanel();
+  $('#overlay').className=''; $('#overlay').textContent='분석 중…';
+  if(!v.file && v.drive && !v.stream){
+    $('#overlay').textContent='구글 드라이브에서 불러오는 중…';
+    try{ await fetchDrive(v); }catch(e){ v.stream=true; }   // 파일로 못 읽으면 드라이브 주소로 바로 재생
+    if(S.videos[S.cur]!==v) return;
+  }
+  if(v.stream && !v.file){
+    // 드라이브에서 바로 재생: 프레임 시각은 시트의 fps·프레임 수로 계산 (파일을 받은 경우보다 1프레임 정도 어긋날 수 있음)
+    const l=S.labels[v.id];
+    if(!v.meta){ const fps=+(l&&l.fps)||30, N=+(l&&l.total_frames)||0;
+      if(!N){ v.err='드라이브 영상을 열 수 없어요 (프레임 수 정보 없음) — 폴더 열기로 PC 파일을 쓰세요'; }
+      else { const pts=new Float64Array(N), mid=new Float64Array(N); for(let k=0;k<N;k++){ pts[k]=k/fps; mid[k]=(k+0.5)/fps; }
+        v.meta={pts, mid, total:N, fps, vfr:false, frameDur:1/fps, codec:'drive'}; } }
+  } else {
+    if(!v.id){ try{ v.id=await fileId(v.file); }catch(e){} }
+    else if(v.byName && v.hashOk===undefined){ try{ v.hashOk = (await fileId(v.file))===v.id; }catch(e){} }
+    if(!v.meta && !v.err){ try{ v.meta=await analyze(v.file); }catch(e){ v.err=e.message; } }
+  }
+  if(S.videos[S.cur]!==v) return;
+  if(v.err){ video.removeAttribute('src'); video.load(); $('#overlay').className='err'; $('#overlay').textContent=v.err; renderAll(); return; }
+  const l=S.labels[v.id]; if(l && !v.stream){ l.fps=v.meta.fps; l.total_frames=v.meta.total; l.file_name=v.name; }
+  if(S.url && S.url.startsWith('blob:')) URL.revokeObjectURL(S.url);
+  S.url = v.file ? URL.createObjectURL(v.file) : driveUrl(v.drive);
+  S.gen++; S.calibrated=false; S.delta=0; S.seeking=false; S.pending=null; S.target=0;
+  const gen=S.gen;
+  if('requestVideoFrameCallback' in video){
+    const cb=(now,md)=>{ if(gen!==S.gen) return; onFrame(md.mediaTime); video.requestVideoFrameCallback(cb); };
+    video.requestVideoFrameCallback(cb);
+    setTimeout(()=>{ if(gen===S.gen && !S.calibrated){ S.calibrated=true; S.delta=0; renderFrame(); } },1500);
+  } else { S.calibrated=true; S.vstate='na'; }
+  video.src=S.url;
+  $('#overlay').textContent='';
+  renderAll();
+  const it=document.querySelector(`.item[data-i="${i}"]`); if(it) it.scrollIntoView({block:'nearest'});
+  prefetchAround();
+}
+const CODEC_NAME = {drive:'드라이브에서 바로 재생', hvc1:'HEVC (H.265)', hev1:'HEVC (H.265)', avc1:'H.264', avc3:'H.264', vp09:'VP9', av01:'AV1'};
+const HEVC_OK = (()=>{ try{ return !!(video.canPlayType('video/mp4; codecs="hvc1.1.6.L93.B0"') || (window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"'))); }catch(e){ return false; } })();
+video.addEventListener('error',()=>{
+  if(!video.getAttribute('src')) return;
+  const M=curMeta(); const c=M?M.codec:'?'; const name=CODEC_NAME[c]||c;
+  $('#overlay').className='err';
+  if(c==='hvc1'||c==='hev1'){
+    $('#overlay').innerHTML=`이 영상은 <b>${name}</b>인데, 지금 브라우저가 HEVC를 재생하지 못해요.<br><br>
+      ① <b>Chrome</b>: 주소창에 <span class="mono">chrome://gpu</span> → "Video Acceleration Information"에 <span class="mono">Decode hevc</span>가 있으면 가능<br>
+      ② <b>Edge</b>: Microsoft Store에서 <b>HEVC 비디오 확장</b> 설치 후 Edge로 이 파일 열기<br>
+      ③ 둘 다 안 되면 H.264로 변환한 작업용 사본을 쓰세요 (프레임 번호는 그대로 유지됨)`;
+  } else {
+    $('#overlay').textContent=`이 브라우저에서 재생할 수 없는 영상이에요 (코덱: ${name}).`;
+  }
+});
+
+/* ============ 프레임 탐색 ============ */
+function nearestIdx(t){
+  const M=curMeta(); if(!M) return 0;
+  const p=M.pts; let lo=0, hi=p.length-1;
+  while(lo<hi){ const m=(lo+hi)>>1; if(p[m]+S.delta<t) lo=m+1; else hi=m; }
+  if(lo>0 && Math.abs(p[lo-1]+S.delta-t)<Math.abs(p[lo]+S.delta-t)) lo--;
+  return lo;
+}
+function floorIdx(t){
+  const M=curMeta(); if(!M) return 0;
+  const p=M.pts; let lo=0, hi=p.length-1;
+  while(lo<hi){ const m=(lo+hi+1)>>1; if(p[m]+S.delta<=t+1e-6) lo=m; else hi=m-1; }
+  return lo;
+}
+// 실제로 화면에 표시된 프레임이 목표 프레임인지 확인. 다르면 한 번 재시도, 그래도 다르면 표시된 프레임으로 맞춤
+function verify(mt){
+  const M=curMeta(); if(!M || S.playing) return;
+  const idx=nearestIdx(mt);
+  if(idx===S.target){ S.vstate='ok'; S.frame=idx; }
+  else if(!S.retried){ S.retried=true; doSeek(S.target); return; }
+  else { S.vstate='bad'; S.frame=idx; }
+  renderFrame();
+}
+// A→B 재생 중 B에 닿으면 멈춤
+function checkStop(){
+  if(S.stopAt===null || S.frame<S.stopAt) return false;
+  const t=S.stopAt; S.stopAt=null; S.playing=false; video.pause(); renderPlay(); seekFrame(t); return true;
+}
+function onFrame(mt){
+  const M=curMeta(); if(!M) return;
+  S.lastMT=mt; S.mtAfterSeek=true;
+  if(!S.calibrated){ S.delta=mt-M.pts[0]; S.calibrated=true; S.vstate='ok'; renderFrame(); return; }
+  if(S.playing){ S.frame=nearestIdx(mt); if(!checkStop()) renderFrame(); return; }
+  if(S.seeking || S.pending!==null) return;
+  verify(mt);
+}
+function seekFrame(i){
+  const M=curMeta(); if(!M || !video.getAttribute('src')) return;
+  if(S.playing) pause(false);
+  S.lockTr=null;
+  i=Math.max(0,Math.min(M.total-1,Math.round(i)));
+  S.frame=i; S.retried=false; S.vstate=S.vstate==='na'?'na':'wait';
+  renderFrame();
+  if(S.seeking){ S.pending=i; S.target=i; return; }
+  doSeek(i);
+}
+function doSeek(i){
+  const M=curMeta(); S.target=i;
+  const t=M.mid[i]+S.delta;
+  if(Math.abs(video.currentTime-t)<1e-7){ if(S.lastMT!==undefined && !S.seeking) verify(S.lastMT); return; }
+  S.seeking=true; S.mtAfterSeek=false;
+  video.currentTime=t;
+}
+video.addEventListener('seeked',()=>{
+  S.seeking=false;
+  if(S.playing) return;
+  if(S.pending!==null){ const p=S.pending; S.pending=null; doSeek(p); if(S.seeking) return; }
+  if(!('requestVideoFrameCallback' in video)){ S.vstate='na'; renderFrame(); return; }
+  if(S.mtAfterSeek) verify(S.lastMT);
+});
+const step = n => seekFrame(S.frame+n);
+
+function play(){
+  if(!curMeta() || !video.getAttribute('src')) return;
+  S.playing=true; video.play().catch(()=>{ S.playing=false; renderPlay(); }); renderPlay();
+  const rvfc='requestVideoFrameCallback' in video;
+  const tick=()=>{ if(!S.playing) return;
+    if(!rvfc){ S.frame=floorIdx(video.currentTime); if(checkStop()) return; renderFrame(); }
+    else if(S.stopAt!==null && floorIdx(video.currentTime)>=S.stopAt){ S.frame=S.stopAt; checkStop(); return; }   // 프레임 콜백이 늦어도 B에서 멈추도록
+    requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function pause(snap=true){
+  S.stopAt=null;
+  if(!S.playing) return;
+  S.playing=false; video.pause(); renderPlay();
+  if(snap){ setTimeout(()=>seekFrame(('requestVideoFrameCallback' in video)?S.frame:floorIdx(video.currentTime)),30); }
+}
+video.addEventListener('timeupdate',()=>{ if(S.playing && S.stopAt!==null && floorIdx(video.currentTime)>=S.stopAt){ S.frame=S.stopAt; checkStop(); } });
+video.addEventListener('ended',()=>{ S.playing=false; S.stopAt=null; renderPlay(); seekFrame(curMeta()?curMeta().total-1:0); });
+const togglePlay = () => S.playing ? pause() : play();
+
+/* ============ 썸네일 (보이지 않는 두 번째 video로 장면 프레임을 캡처) ============ */
+const TV=document.createElement('video'); TV.muted=true; TV.preload='auto'; TV.playsInline=true;
+const thumbs=new Map(), thumbQ=[]; let thumbBusy=false;
+const thumbKey = (id,f) => id+':'+f;
+const once = (el,ev,ms=5000) => new Promise(r=>{ const t=setTimeout(()=>{ el.removeEventListener(ev,h); r(false); },ms); const h=()=>{ clearTimeout(t); r(true); }; el.addEventListener(ev,h,{once:true}); });
+function needThumbs(){
+  const v=curVideo(), l=curLabel(); if(!v || !v.meta || !l || !S.url) return;
+  for(const f of l.kf) if(!thumbs.has(thumbKey(v.id,f)) && !thumbQ.includes(f)) thumbQ.push(f);
+  runThumbs();
+}
+async function runThumbs(){
+  if(thumbBusy) return; thumbBusy=true;
+  try{
+    while(thumbQ.length){
+      const v=curVideo(), M=curMeta(); if(!v || !M || !S.url) break;
+      if(TV.getAttribute('src')!==S.url){ TV.src=S.url; if(!await once(TV,'loadeddata')) break; }
+      const f=thumbQ.shift(); const key=thumbKey(v.id,f);
+      if(thumbs.has(key) || f>=M.total) continue;
+      TV.currentTime=M.mid[f]+S.delta;
+      if(!await once(TV,'seeked')) continue;
+      if(curVideo()!==v) break;
+      const vw=TV.videoWidth, vh=TV.videoHeight; if(!vw) continue;
+      const sc=Math.min(1, 360/Math.max(vw,vh));
+      const c=document.createElement('canvas'); c.width=Math.round(vw*sc); c.height=Math.round(vh*sc);
+      c.getContext('2d').drawImage(TV,0,0,c.width,c.height);
+      try{ thumbs.set(key, c.toDataURL('image/jpeg',0.75)); }catch(e){ thumbQ.length=0; break; }   // 드라이브 바로 재생은 썸네일 불가
+      renderStrip(); renderPanel();
+    }
+  } finally { thumbBusy=false; }
+}
+
+/* ============ 라벨 편집 ============ */
+function requireWorker(){
+  if(S.worker) return true;
+  $('#worker').classList.add('need'); $('#worker').focus(); toast('작업자를 먼저 선택하세요'); return false;
+}
+function ensureLabel(){
+  const v=curVideo(); if(!v || !v.id) return null;
+  let l=S.labels[v.id];
+  if(!l) l=S.labels[v.id]={video_id:v.id, file_name:v.name, worker:S.worker, status:'', note:'', fps:'', total_frames:'', kf:[], drive_id:v.drive||''};
+  if(!l.worker || l.worker==='자동') l.worker=S.worker;   // 자동 제안을 고치거나 검수하면 그 사람 탭으로 옮겨감
+  l.file_name=v.name;
+  if(v.meta && !v.stream){ l.fps=v.meta.fps; l.total_frames=v.meta.total; }
+  return l;
+}
+// 자동 제안을 사람이 고쳤는지 기록 (source 열: auto / auto_edited / manual)
+const touch = l => { if(l.auto) l.edited=true; };
+const curLabel = () => { const v=curVideo(); return v && v.id ? S.labels[v.id] : null; };
+const canEdit = () => !!(curVideo() && curVideo().id) && requireWorker();
+
+/* ---- 되돌리기 / 다시 실행 (Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y) ---- */
+S.undo=[]; S.redo=[];
+const clone = o => o ? JSON.parse(JSON.stringify(o)) : null;
+function snap(desc){
+  const v=curVideo(); if(!v || !v.id) return;
+  S.undo.push({id:v.id, name:v.name, before:clone(S.labels[v.id]), desc});
+  if(S.undo.length>300) S.undo.shift();
+  S.redo=[];
+}
+function applyHist(from, to, word){
+  const h=from.pop();
+  if(!h){ toast(word==='되돌림'?'되돌릴 작업이 없어요':'다시 실행할 작업이 없어요'); return; }
+  to.push({id:h.id, name:h.name, before:clone(S.labels[h.id]), desc:h.desc});
+  if(h.before) S.labels[h.id]=h.before; else delete S.labels[h.id];
+  markDirty(h.id); save(false);
+  const i=S.videos.findIndex(v=>v.id===h.id);
+  if(i>=0 && i!==S.cur) select(i); else renderAll();
+  toast(`${word}: ${h.desc}${i!==S.cur?` (${h.name})`:''}`);
+}
+const undo = () => applyHist(S.undo, S.redo, '되돌림');
+const redo = () => applyHist(S.redo, S.undo, '다시 실행');
+
+/* ---- 동작 장면 ---- */
+function addKf(){
+  if(!curMeta() || !canEdit()) return;
+  const l0=curLabel();
+  if(l0 && l0.kf.includes(S.frame)){ toast('이미 대표 동작이에요'); return; }
+  snap(`대표 동작 추가 f${S.frame}`);
+  const l=ensureLabel();
+  l.kf.push(S.frame); l.kf.sort((a,b)=>a-b); touch(l);
+  save(); renderAll(); toast(`대표 동작 #${l.kf.indexOf(S.frame)+1} 추가: f${S.frame}`);
+}
+function delKf(f=S.frame){
+  const l=curLabel(); if(!l || !l.kf.includes(f)){ toast('현재 프레임은 대표 동작이 아니에요 ([ ] 로 이동)'); return; }
+  if(!canEdit()) return;
+  snap(`대표 동작 f${f} 삭제`);
+  ensureLabel(); touch(l);
+  l.kf=l.kf.filter(x=>x!==f);
+  save(); renderAll(); toast('삭제됨 (Ctrl+Z로 되돌리기)');
+}
+function moveKf(from, to){
+  const l=curLabel(); if(!l || from===to || !canEdit()) return;
+  if(l.kf.includes(to)){ toast('그 프레임은 이미 대표 동작이에요'); return; }
+  snap(`대표 동작 f${from} → f${to} 이동`);
+  ensureLabel(); touch(l);
+  l.kf=l.kf.map(x=>x===from?to:x).sort((a,b)=>a-b);
+  save(); renderAll(); toast(`이동: f${from} → f${to}`);
+}
+function gotoKf(dir){
+  const l=curLabel(); if(!l || !l.kf.length) return;
+  const f = dir>0 ? l.kf.find(x=>x>S.frame) : [...l.kf].reverse().find(x=>x<S.frame);
+  if(f!==undefined) seekFrame(f); else toast(dir>0?'마지막 장면이에요':'첫 장면이에요');
+}
+function setStatus(st){
+  if(!canEdit()) return;
+  const l0=curLabel();
+  const next = l0 && l0.status===st ? (l0.auto && !l0.edited ? 'auto' : '') : st;
+  snap(next ? `상태 → ${STATUS[st].label}` : `${STATUS[st].label} 해제`);
+  const oldBatch=S.batch.slice(), curId=curVideo().id;
+  const l=ensureLabel(); l.status=next;
+  save(); renderAll();
+  const w=derive(l).warnings;
+  if(STATUS[next] && w.length){ toast('⚠ '+w[0], 3500); return; }
+  toast(STATUS[next] ? `${STATUS[st].label}` : `${STATUS[st].label} 해제`);
+  if(STATUS[next] && inBatchMode()) advanceAfterDone(oldBatch, curId);
+}
+
+/* ============ 파생 정보 (경고, 행) ============ */
+function derive(l){
+  const W=[], N=[], k=l.kf;
+  if(l.status==='auto') N.push('자동 제안이에요 — [ ] 로 대표 동작을 넘기며 확인하고, 맞으면 D 완료');
+  if(l.status==='done' && !k.length) W.push('대표 동작이 하나도 없어요 (안 쓸 영상이면 X 제외)');
+  if(l.status==='excluded' && !l.note) N.push('제외 이유를 영상 메모에 적어주세요');
+  for(let i=0;i+1<k.length;i++) if(k[i+1]-k[i]<3) N.push(`#${i+1}과 #${i+2}가 ${k[i+1]-k[i]}프레임 차이예요`);
+  const tot=+l.total_frames||Infinity;
+  if(k.some(f=>f>=tot)) W.push('프레임 범위를 넘는 대표 동작이 있어요');
+  // 행: 대표 동작 하나당 한 행
+  const base={video_id:l.video_id, file_name:l.file_name, worker:l.worker, status:l.status||(k.length?'working':''), source:l.auto?(l.edited?'auto_edited':'auto'):'manual', kf_count:k.length, fps:l.fps, total_frames:l.total_frames, drive_id:l.drive_id||''};
+  const rows=k.map((f,i)=>({...base, row_id:`${l.video_id}_k${pad(i+1,3)}`, kf_no:i+1, frame:f, note:i===0&&l.note?`[영상] ${l.note}`:''}));
+  if(!rows.length && (l.status || l.note)) rows.push({...base, row_id:`${l.video_id}_video`, note:l.note?`[영상] ${l.note}`:''});
+  return {warnings:W, notices:N, rows};
+}
+function statusOf(id){
+  const l=id && S.labels[id];
+  if(!l || (!l.kf.length && !l.status)) return 'todo';
+  if(l.status==='excluded') return 'excluded';
+  if(l.status==='auto') return 'review';
+  if(derive(l).warnings.length) return 'warn';
+  return l.status==='done' ? 'done' : 'working';
+}
+
+/* ============ 검수 묶음: 검수할 영상을 10개씩만 목록에 보여주고, 끝낸 영상은 빠짐 ============ */
+const BATCH = 10;
+S.batch = [];
+const PENDING = new Set(['review', 'working', 'warn']);
+const isPending = v => !!(v && v.id && PENDING.has(statusOf(v.id)));
+const vidIndex = id => S.videos.findIndex(v=>v.id===id);
+// 목록은 항상 10개: 끝낸 영상이 빠지면 그 자리를 다음 검수대기 영상으로 바로 채움
+function batchVideos(){
+  S.batch = S.batch.filter(id => isPending(S.videos[vidIndex(id)]));
+  if(S.batch.length < BATCH){
+    const have=new Set(S.batch);
+    for(const v of S.videos){ if(S.batch.length>=BATCH) break; if(isPending(v) && !have.has(v.id)) S.batch.push(v.id); }
+  }
+  const b=S.batch.map(vidIndex).filter(i=>i>=0);
+  warmCache(b);
+  return b;
+}
+/* ---- 목록 10개 영상을 localhost 서버가 디스크(out/drive_cache)에 미리 받아둠 → 열 때 기다림 거의 없음 ---- */
+S.warmed=new Set(); S.pollT=null;
+const driveOnly = v => v && v.drive && !v.local;
+function warmCache(idx){
+  if(!DRIVE_RELAY) return;
+  const ids=idx.map(i=>S.videos[i]).filter(v=>driveOnly(v) && !S.warmed.has(v.drive)).map(v=>{ S.warmed.add(v.drive); v.cache=v.cache||{state:'queued'}; return v.drive; });
+  if(ids.length) fetch('/drive_cache?ids='+ids.join(',')).catch(()=>{});
+  pollCache();
+}
+function pollCache(){
+  if(S.pollT || !DRIVE_RELAY) return;
+  S.pollT=setInterval(async()=>{
+    const need=S.batch.map(id=>S.videos[vidIndex(id)]).filter(v=>driveOnly(v) && !(v.cache && /done|error/.test(v.cache.state)));
+    if(!need.length){ clearInterval(S.pollT); S.pollT=null; renderList(); return; }
+    try{ const j=await (await fetch('/drive_status?ids='+need.map(v=>v.drive).join(','))).json(); for(const v of need) if(j[v.drive]) v.cache=j[v.drive]; }catch(e){}
+    renderList();
+  }, 1500);
+}
+const cacheBadge = v => {
+  if(!driveOnly(v)) return '';
+  const c=v.cache||{};
+  if(v.file || c.state==='done') return `<span class="vb ok" title="미리 받아둠 — 바로 열려요">✓ 준비</span>`;
+  if(c.state==='downloading') return `<span class="vb n" title="드라이브에서 미리 받는 중">↓ ${c.total?Math.round(c.got/c.total*100):0}%</span>`;
+  if(c.state==='error') return `<span class="vb n" style="color:var(--fail)" title="${esc(c.error||'')}">⚠ 못 받음</span>`;
+  return `<span class="vb n" title="미리받기 차례를 기다리는 중">☁ 대기</span>`;
+};
+const inBatchMode = () => $('#filter').value==='batch';
+function selectFirst(){ const b = inBatchMode() ? batchVideos() : []; select(b.length ? b[0] : 0); }
+// 완료·제외로 현재 영상이 묶음에서 빠지면, 묶음에서 그다음 영상으로 (묶음이 비면 다음 10개)
+function advanceAfterDone(oldBatch, curId){
+  const pos = oldBatch.indexOf(curId);
+  const b = batchVideos();
+  if(!b.length){ toast('검수할 영상을 다 끝냈어요 🎉', 3000); return; }
+  const nextId = oldBatch.slice(pos+1).find(id => S.batch.includes(id));
+  select(nextId ? vidIndex(nextId) : b[0]);
+}
+
+/* ============ CSV ============ */
+function csvCell(v){ v=String(v ?? ''); return /[",\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function exportCSV(){
+  const labels=Object.values(S.labels).filter(l=>l.kf.length || l.status || l.note);
+  if(!labels.length){ toast('내보낼 라벨이 없어요'); return; }
+  const warnN=labels.filter(l=>derive(l).warnings.length).length;
+  if(warnN && !confirm(`확인 필요한 영상이 ${warnN}개 있어요. 그래도 내보낼까요?`)) return;
+  labels.sort((a,b)=>(a.file_name||'').localeCompare(b.file_name||'',undefined,{numeric:true}));
+  const lines=[COLS.join(',')];
+  for(const l of labels) for(const r of derive(l).rows) lines.push(COLS.map(c=>csvCell(r[c])).join(','));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const d=new Date(); const name=`doljabi_kf_${S.worker||'all'}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  toast(`✓ CSV 저장됨: ${name} (영상 ${labels.length}개 · ${lines.length-1}행)`, 3500);
+}
+function parseCSV(text){
+  text=text.replace(/^\ufeff/,'');
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); f=''; rows.push(row); row=[]; }
+    else f+=c; }
+  if(f!=='' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(x=>x.trim()!==''));
+}
+// 행(객체) → 라벨. v2 행(frame)은 그대로, v1 동작 시퀀스 행(from_frame·to_frame)은 장면 위치만 뽑아 '자동 제안'으로
+function labelsFromRows(objs){
+  const groups={}, out={};
+  for(const o of objs) if(o.video_id) (groups[o.video_id]=groups[o.video_id]||[]).push(o);
+  for(const [vid,rs] of Object.entries(groups)){
+    const f=rs[0], isV2=('frame' in f), src=f.source||'';
+    const l={video_id:vid, file_name:f.file_name, worker:f.worker, status:'', note:'', fps:f.fps, total_frames:f.total_frames, kf:[], drive_id:f.drive_id||'', auto:true, edited:false};
+    const kf=new Set();
+    for(const r of rs){
+      const m=(r.note||'').match(/^\[영상\] (.*?)(?: \/ (.*))?$/); if(m) l.note=m[1];
+      for(const c of (isV2?['frame']:['from_frame','to_frame'])){ const n=r[c]; if(n!=='' && n!=null && isFinite(+n)) kf.add(+n); }
+    }
+    l.kf=[...kf].sort((a,b)=>a-b);
+    if(isV2){ l.status=(STATUS[f.status]||f.status==='auto')?f.status:''; l.auto=src.startsWith('auto')||f.status==='auto'; l.edited=src==='auto_edited'; }
+    else { l.status='auto'; l.worker='자동'; l.note=''; }
+    out[vid]=l;
+  }
+  return out;
+}
+function importRows(rows, skip){
+  const h=rows[0].map(s=>s.trim());
+  if(!h.includes('video_id') || !(h.includes('frame')||h.includes('from_frame'))) throw new Error('video_id·frame 열이 없어요');
+  const objs=rows.slice(1).map(r=>{ const o={}; h.forEach((k,i)=>o[k]=(r[i]??'').trim()); return o; });
+  let n=0, over=0;
+  for(const [vid,l] of Object.entries(labelsFromRows(objs))){ if(skip && skip.has(vid)) continue; if(S.labels[vid]) over++; S.labels[vid]=l; n++; }
+  return {n,over};
+}
+async function importCSVFiles(files){
+  let n=0, over=0;
+  for(const f of files){ try{ const rows=parseCSV(await f.text()); const r=importRows(rows); n+=r.n; over+=r.over;
+      const vi=rows[0].indexOf('video_id'); rows.slice(1).forEach(x=>{ if(x[vi]) markDirty(x[vi].trim()); }); }catch(e){ alert(`${f.name}: ${e.message}`); } }
+  S.undo=[]; S.redo=[];
+  mapByName(); save(false); markDups(); renderAll();
+  if(S.cur<0 && S.videos.length) selectFirst();
+  toast(`CSV에서 영상 ${n}개 불러옴${over?` (기존 ${over}개 덮어씀)`:''}`);
+}
+
+/* ============ 렌더링 ============ */
+function renderAll(){ S.sig=null; renderList(); renderPanel(); renderTimeline(); renderFrame(); renderPlay(); needThumbs(); }
+function renderList(){
+  const flt=$('#filter').value; const c={all:0,review:0,todo:0,working:0,warn:0,done:0,excluded:0}; const html=[];
+  const sts=S.videos.map(v=>statusOf(v.id)); sts.forEach(st=>{ c.all++; c[st]++; });
+  const show = flt==='batch' ? batchVideos() : S.videos.map((v,i)=>i).filter(i=>flt==='all' || flt===sts[i]);
+  show.forEach(i=>{
+    const v=S.videos[i], st=sts[i];
+    const l=v.id && S.labels[v.id];
+    const nMove=l ? l.kf.length : 0;
+    html.push(`<div class="item ${i===S.cur?'cur':''}" data-i="${i}"><span class="dot ${st}"></span><div class="nm"><div title="${esc(v.name)}">${esc(v.name)}</div><div class="sub">${v.id||'…'}${l&&l.worker&&l.worker!==S.worker&&l.worker!=='자동'?` · <b style="color:var(--accent)">${esc(l.worker)}</b>`:''}${v.err?' · <b class=w>오류</b>':''}${v.dup?` · <b class=w>동일 파일: ${esc(v.dup)}</b>`:''}</div></div>${cacheBadge(v)}${nMove?`<span class="vb n">${nMove}장면</span>`:''}${l&&l.status==='auto'?`<span class="vb auto">자동</span>`:''}${l&&STATUS[l.status]?`<span class="vb ${l.status}">${STATUS[l.status].label}</span>`:''}</div>`);
+  });
+  // 시트·CSV에는 있는데 아직 영상 파일을 안 연 검수대기 영상 → 폴더를 열라고 안내
+  const opened=new Set(S.videos.map(v=>v.id)), names=new Set(S.videos.map(v=>v.name));
+  const missing=Object.values(S.labels).filter(l=>!opened.has(l.video_id) && !names.has(l.file_name) && PENDING.has(statusOf(l.video_id)));
+  let tail='';
+  if(missing.length && (flt==='batch' || flt==='review')){
+    const shown=missing.slice(0,8).map(l=>`<div>· ${esc(l.file_name)}</div>`).join('');
+    tail=`<div class="empty" style="text-align:left;padding:12px"><b style="color:var(--auto)">시트에서 검수대기 ${missing.length}개를 불러왔어요</b><br>영상 파일이 아직 없어요 → 위쪽 <b>폴더 열기</b>로 그 영상들이 있는 폴더를 고르세요<div class="muted mono" style="font-size:11px;margin-top:6px">${shown}${missing.length>8?`<div>… 외 ${missing.length-8}개</div>`:''}</div></div>`;
+  }
+  $('#list').innerHTML = (html.join('') + tail) || `<div class="empty">${!S.videos.length?'영상을 열어주세요<br><small>CSV↑ (또는 시트 불러오기) → 폴더 열기</small>':flt==='batch'?'검수할 영상이 없어요<br><small>자동 제안 CSV나 시트를 불러왔는지, 같은 이름의 영상 폴더를 열었는지 확인</small>':'해당하는 영상이 없어요'}</div>`;
+  const left = c.review+c.working+c.warn;
+  const ready = show.filter(i=>{ const v=S.videos[i]; return !driveOnly(v) || v.file || (v.cache&&v.cache.state==='done'); }).length;
+  $('#counts').textContent = (flt==='batch' ? `남은 영상 ${left}개 · 목록 ${show.length}개 중 ${ready}개 준비됨 · 완료 ${c.done}개 ─ ` : '') + `전체 ${c.all} · 검수대기 ${c.review} · 완료 ${c.done} · 작업중 ${c.working} · 확인필요 ${c.warn} · 제외 ${c.excluded} · 미작업 ${c.todo}`;
+}
+const thumbImg = (f, cls='') => { const v=curVideo(); const src=v && thumbs.get(thumbKey(v.id,f)); return src ? `<img src="${src}" class="${cls}">` : `<div class="phd ${cls}">f${f}</div>`; };
+function renderPanel(){
+  const P=$('#panel');
+  if(P.contains(document.activeElement) && document.activeElement.matches('input')) return;   // 메모 입력 중엔 다시 그리지 않음
+  const v=curVideo();
+  if(!v){ P.innerHTML='<div class="empty">왼쪽에서 영상을 선택하세요</div>'; return; }
+  const l=S.labels[v.id]; const d=l?derive(l):null; const k=l?l.kf:[];
+  let h=`<h3>영상</h3><div class="fileinfo"><div class="fn">${esc(v.name)}</div><div class="muted mono">${v.id||''}</div>`;
+  if(v.dup) h+=`<div style="color:var(--warn);margin-top:4px">⚠ 동일 파일 감지: ${esc(v.dup)}</div>`;
+  if(v.hashOk===false) h+=`<div style="color:var(--warn);margin-top:4px">⚠ 파일 이름은 같은데 내용이 자동 제안 때와 달라요 (프레임이 어긋날 수 있음)</div>`;
+  if(v.stream) h+=`<div style="color:var(--warn);margin-top:4px">드라이브에서 바로 재생 중 — 프레임이 1프레임 정도 어긋날 수 있어요</div>`;
+  if(l && l.worker) h+=`<div class="muted" style="margin-top:2px">작업자: ${esc(l.worker)}</div>`;
+  h+=`</div><h3>영상 상태</h3><div class="vgrid">`;
+  for(const [s,o] of Object.entries(STATUS)) h+=`<button class="vbtn ${s} ${l&&l.status===s?'on':''}" data-act="status" data-v="${s}"><span>${o.label}</span><kbd>${o.key}</kbd></button>`;
+  h+=`</div>`;
+  if(l && l.status==='auto') h+=`<div class="autobox"><b style="color:var(--auto)">자동 제안</b> — 자동으로 찾은 대표 동작 위치예요. <kbd>[</kbd> <kbd>]</kbd>로 넘기며 확인하고 틀린 곳만 고친 뒤 <kbd>D</kbd> 완료.<br><span class="muted">위치 수정: 노란 표시 끌기 · ←현재 / 추가: Enter / 삭제: Del · ✕</span></div>`;
+  h+=`<h3>대표 동작 (${k.length}개)</h3>`;
+  if(!k.length) h+=`<div class="muted">아직 없어요 — 동작이 바뀌는 장면에서 <kbd>Enter</kbd></div>`;
+  h+=`<div class="kfgrid">`;
+  k.forEach((f,j)=>{
+    h+=`<div class="kfcard ${f===S.frame?'cur':''}" data-act="seek" data-f="${f}">${thumbImg(f)}<div class="cap"><b>#${j+1}</b> f${f}<span class="sp"></span>
+      <button class="mini" data-act="move" data-f="${f}" title="이 대표 동작을 현재 프레임(${S.frame})으로 옮기기">←현재</button>
+      <button class="mini" data-act="del" data-f="${f}" title="삭제">✕</button></div></div>`;
+  });
+  h+=`</div>`;
+  h+=`<h3>영상 메모</h3><input type="text" data-act="vnote" style="width:100%" placeholder="(선택) 제외 이유, 애매한 점 등" value="${esc(l?l.note:'')}">`;
+  if(l && (k.length || l.status)){
+    h+=`<h3>체크</h3>`;
+    if(d.warnings.length) h+=`<ul class="warns">${d.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+    if(d.notices.length) h+=`<ul class="notices">${d.notices.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+    if(!d.warnings.length && !d.notices.length) h+=`<div class="okmsg">✓ 통과${l.status==='done'?'':' — 다 했으면 D 완료'}</div>`;
+  }
+  P.innerHTML=h;
+  const cur=P.querySelector('.kfcard.cur'); if(cur) cur.scrollIntoView({block:'nearest'});
+}
+function renderStrip(){
+  const el=$('#strip'); const v=curVideo(), l=curLabel();
+  if(!v || !l || !l.kf.length){ el.innerHTML='<div class="muted" style="padding:8px">대표 동작을 추가하면 여기에 #1, #2, #3 … 순서로 보여요 (<kbd>Enter</kbd>)</div>'; return; }
+  let h='';
+  l.kf.forEach((f,j)=>{
+    if(j>0) h+=`<div class="gap">${f-l.kf[j-1]}f</div>`;
+    h+=`<div class="kf ${f===S.frame?'cur':''}" data-f="${f}">${thumbImg(f)}<div class="cap">#${j+1} · ${f}</div></div>`;
+  });
+  el.innerHTML=h;
+  const cur=el.querySelector('.kf.cur'); if(cur) cur.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function renderTimeline(){
+  const M=curMeta(); const box=$('#tlSegs');
+  if(!M){ box.innerHTML=''; return; }
+  const l=curLabel(); const T=M.total;
+  box.innerHTML=(l?l.kf:[]).map((f,j)=>`<div class="kft ${f===S.frame?'on':''}" style="left:calc(${(f+0.5)/T*100}% - 1px)" title="#${j+1} f${f}"></div>`).join('');
+}
+function renderMarks(){
+  const l=curLabel(); const off=!curMeta();
+  const atKf = !!(l && l.kf.includes(S.frame));
+  $('#btnKf').disabled=off || atKf; $('#btnDelKf').disabled=off || !atKf;
+  $('#btnPrevKf').disabled=$('#btnNextKf').disabled=off || !(l && l.kf.length);
+  const kb=$('#kfBadge'); const j=l?l.kf.indexOf(S.frame):-1;
+  kb.style.display = j>=0 ? 'block' : 'none'; kb.textContent = j>=0 ? `대표 동작 #${j+1}` : '';
+}
+function renderFrame(){
+  const M=curMeta();
+  if(!M){ $('#fnum').textContent='–'; $('#ftot').textContent=''; $('#ftime').textContent=''; $('#ffps').textContent=''; $('#fvfr').hidden=true; $('#fver').textContent=''; $('#ph').style.left='0'; }
+  else {
+    $('#fnum').textContent=S.frame;
+    $('#ftot').textContent=`/ ${M.total-1}  (총 ${M.total}프레임)`;
+    $('#ftime').textContent=fmtTime(M.pts[S.frame]);
+    $('#ffps').textContent=`${CODEC_NAME[M.codec]||M.codec} · ${M.fps} fps`;
+    $('#fvfr').hidden=!M.vfr; $('#fvfr').title='가변 프레임레이트 영상 — 프레임 번호 기준이라 문제없어요';
+    const vb=$('#fver');
+    const st = S.playing ? '' : S.vstate;
+    vb.className='badge '+(st==='ok'?'ok':st==='bad'?'bad':'');
+    vb.textContent = st==='ok'?'✓ 프레임 확인됨' : st==='bad'?'⚠ 표시 프레임 보정됨' : st==='wait'?'…' : st==='na'?'검증 불가 브라우저' : '';
+    $('#ph').style.left = `calc(${(S.frame+0.5)/M.total*100}% - 1px)`;
+  }
+  // 대표 동작 목록이나 '지금 대표 동작 위에 있는지'가 바뀔 때만 스트립·패널 다시 그림 (재생 중 매 프레임 그리지 않도록)
+  const l=curLabel();
+  const sig=[S.cur, l?l.kf.join(','):'', l?l.kf.indexOf(S.frame):-1].join('|');
+  if(sig!==S.sig){ S.sig=sig; renderStrip(); renderMarks(); renderTimeline(); renderPanel(); }
+}
+function renderPlay(){ $('#btnPlay').textContent = S.playing ? '❚❚ 정지' : '▶ 재생'; }
+
+/* ============ 이벤트 ============ */
+document.addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
+$('#btnOpen').onclick=()=>$('#fOpen').click();
+$('#btnFolder').onclick=()=>$('#fFolder').click();
+$('#btnImport').onclick=()=>$('#fImport').click();
+$('#btnExport').onclick=exportCSV;
+$('#fOpen').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+$('#fFolder').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+$('#fImport').onchange=e=>{ importCSVFiles([...e.target.files]); e.target.value=''; };
+$('#worker').onchange=e=>{ S.worker=e.target.value; e.target.classList.remove('need'); e.target.blur(); save(false); renderList(); };
+$('#filter').onchange=e=>{ e.target.blur(); renderList(); };
+$('#speed').onchange=e=>{ video.playbackRate=+e.target.value; e.target.blur(); };
+$('#list').onclick=e=>{ const it=e.target.closest('.item'); if(it) select(+it.dataset.i); };
+$('#btnPlay').onclick=togglePlay;
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>step(+b.dataset.step));
+$('#btnKf').onclick=addKf;
+$('#btnDelKf').onclick=()=>delKf();
+$('#btnPrevKf').onclick=()=>gotoKf(-1); $('#btnNextKf').onclick=()=>gotoKf(1);
+$('#strip').onclick=e=>{ const t=e.target.closest('[data-f]'); if(t) seekFrame(+t.dataset.f); };
+// ↑↓: 지금 목록(검수 묶음 등)에 보이는 영상 안에서 이동
+function stepList(d){ const items=[...document.querySelectorAll('#list .item')].map(e=>+e.dataset.i); if(!items.length) return;
+  const p=items.indexOf(S.cur); const n = p<0 ? items[0] : items[p+d]; if(n!==undefined) select(n); }
+$('#btnPrev').onclick=()=>stepList(-1); $('#btnNext').onclick=()=>stepList(1);
+$('#jump').onkeydown=e=>{ if(e.key==='Enter'){ seekFrame(+e.target.value); e.target.blur(); } };
+$('#btnReset').onclick=()=>{ if(confirm('이 브라우저에 저장된 라벨을 전부 지울까요? (시트는 그대로예요)') && confirm('정말 지울까요?')){ S.labels={}; S.dirty.clear(); S.undo=[]; S.redo=[]; persistDirty(); save(false); markDups(); renderAll(); toast('이 브라우저의 라벨 삭제됨 (시트는 그대로)'); } };
+
+// 타임라인 클릭/드래그. 노란 장면 표시를 잡고 끌면 그 장면을 놓은 프레임으로 옮김
+(()=>{ const tl=$('#tl'); let drag=false, kfDrag=null;
+  const frameAt=e=>{ const M=curMeta(); const r=tl.getBoundingClientRect(); return Math.max(0,Math.min(M.total-1,Math.floor((e.clientX-r.left)/r.width*M.total))); };
+  const kfNear=e=>{ const M=curMeta(), l=curLabel(); if(!M||!l) return null; const r=tl.getBoundingClientRect(), x=e.clientX-r.left;
+    let best=null, bd=7; for(const k of l.kf){ const d=Math.abs((k+0.5)/M.total*r.width - x); if(d<bd){ bd=d; best=k; } } return best; };
+  tl.addEventListener('pointerdown',e=>{ if(!curMeta()) return; drag=true; tl.setPointerCapture(e.pointerId); kfDrag=kfNear(e); seekFrame(kfDrag ?? frameAt(e)); });
+  tl.addEventListener('pointermove',e=>{ if(!curMeta()) return; if(drag) seekFrame(frameAt(e)); else tl.style.cursor = kfNear(e)!==null ? 'ew-resize' : 'pointer'; });
+  tl.addEventListener('pointerup',e=>{ if(drag && kfDrag!==null){ const to=frameAt(e); if(to!==kfDrag) moveKf(kfDrag, to); } drag=false; kfDrag=null; });
+})();
+
+// 오른쪽 패널
+$('#panel').addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]'); if(!t || t.disabled) return;
+  const act=t.dataset.act;
+  if(act==='status') setStatus(t.dataset.v);
+  else if(act==='move') moveKf(+t.dataset.f, S.frame);
+  else if(act==='del') delKf(+t.dataset.f);
+  else if(act==='seek') seekFrame(+t.dataset.f);
+});
+$('#panel').addEventListener('change',e=>{
+  const t=e.target; if(t.dataset.act!=='vnote' || !canEdit()) return;
+  snap('영상 메모 변경');
+  const l=ensureLabel(); l.note=t.value.trim();
+  t.blur(); save(); renderAll();
+});
+
+// 키보드 (한글 입력 상태에서도 동작하도록 e.code 사용)
+document.addEventListener('keydown',e=>{
+  const tg=e.target;
+  if(document.querySelector('dialog[open]')) return;
+  if(tg.matches('input,textarea,select')){ if(e.key==='Escape') tg.blur(); return; }
+  if((e.ctrlKey||e.metaKey) && !e.altKey){
+    if(e.code==='KeyZ'){ e.preventDefault(); e.shiftKey?redo():undo(); }
+    else if(e.code==='KeyY'){ e.preventDefault(); redo(); }
+    return;
+  }
+  if(e.altKey) return;
+  const c=e.code; let ok=true;
+  if(c==='ArrowRight') step(e.shiftKey?10:1);
+  else if(c==='ArrowLeft') step(e.shiftKey?-10:-1);
+  else if(c==='ArrowUp') stepList(-1);
+  else if(c==='ArrowDown') stepList(1);
+  else if(c==='Space') togglePlay();
+  else if(c==='Home') seekFrame(0);
+  else if(c==='End') seekFrame(1e9);
+  else if(c==='Enter'||c==='NumpadEnter'||c==='KeyK') addKf();
+  else if(c==='Delete'||c==='Backspace') delKf();
+  else if(c==='BracketLeft') gotoKf(-1);
+  else if(c==='BracketRight') gotoKf(1);
+  else if(c==='KeyD') setStatus('done');
+  else if(c==='KeyX') setStatus('excluded');
+  else if(c==='Escape') pause();
+  else ok=false;
+  if(ok) e.preventDefault();
+});
+
+// 드래그 앤 드롭
+(()=>{ let n=0; const d=$('#drop');
+  window.addEventListener('dragenter',e=>{ e.preventDefault(); n++; d.style.display='flex'; });
+  window.addEventListener('dragleave',()=>{ if(--n<=0){ n=0; d.style.display='none'; } });
+  window.addEventListener('dragover',e=>e.preventDefault());
+  window.addEventListener('drop',e=>{ e.preventDefault(); n=0; d.style.display='none'; addFiles(e.dataTransfer.files); });
+})();
+
+window.addEventListener('beforeunload',e=>{ if(S.dirty.size && sheetOn()){ e.preventDefault(); e.returnValue=''; } });
+
+/* ============ 구글 시트 동기화 ============ */
+const SHEET_KEY = KEY+':sheet', DIRTY_KEY = KEY+':dirty';
+// 팀 공용 시트 (hjkim1412 계정 "돌잡이 대표 동작 v2", 스크립트 scripts/kf_sheet_Code.gs) — 받은 사람은 설정 없이 바로 연결됨
+const DEFAULT_SHEET = {url:'https://script.google.com/macros/s/<배포ID>/exec', token:'SET_TEAM_SHEET_TOKEN', auto:true};
+// 버전 1 시트 "돌잡이 동작 시퀀스" (읽기만): 아직 v2에 없는 영상의 자동 제안 위치를 여기서 가져옴
+const V1_SHEET = {url:'https://script.google.com/macros/s/<배포ID>/exec', token:'SET_TEAM_SHEET_TOKEN'};
+S.sheet={...DEFAULT_SHEET}; S.dirty=new Set(); S.redirty=new Set(); S.syncing=false; S.syncAgain=false; S.syncT=null;
+const sheetOn = () => !!(S.sheet.url && S.sheet.token);
+const NUM_COLS = ['kf_no','frame','kf_count','fps','total_frames'];
+const BOOL_COLS = [];
+const SCRIPT_KIND = 'kf', SCRIPT_VER = 1;
+const OLD_SCRIPT = '시트 스크립트가 옛날 버전이에요 → scripts/kf_sheet_Code.gs 로 바꾸고 새 버전으로 배포하세요';
+const WRONG_SHEET = '이 URL은 대표 동작(v2)용 시트가 아니에요 (버전 1 시트일 수 있어요)';
+function checkKind(j){ if(j.kind!==SCRIPT_KIND) throw new Error(WRONG_SHEET); if(!(j.version>=SCRIPT_VER)) throw new Error(OLD_SCRIPT); }
+function loadSheetCfg(){
+  // 예전에 저장한 설정이 비어 있으면(주소·비밀번호 없음) 팀 기본 시트를 그대로 씀
+  try{ const c=JSON.parse(localStorage.getItem(SHEET_KEY)||'{}'); if(c.url && c.token) Object.assign(S.sheet, c); else if(c.auto===false) S.sheet.auto=false; }catch(e){}
+  try{ const d=localStorage.getItem(DIRTY_KEY); if(d) S.dirty=new Set(JSON.parse(d)); }catch(e){}
+}
+function saveSheetCfg(){ try{ localStorage.setItem(SHEET_KEY, JSON.stringify(S.sheet)); }catch(e){} }
+function persistDirty(){ try{ localStorage.setItem(DIRTY_KEY, JSON.stringify([...S.dirty])); }catch(e){} }
+function markDirty(id){ S.dirty.add(id); if(S.syncing) S.redirty.add(id); persistDirty(); scheduleSync(); }
+function scheduleSync(){
+  renderSync();
+  if(!sheetOn() || !S.sheet.auto) return;
+  clearTimeout(S.syncT); S.syncT=setTimeout(syncDirty, 1500);
+}
+function setSync(st, msg){ S.syncState=st; S.syncMsg=msg||''; if(st==='ok') S.syncAt=new Date(); renderSync(); }
+function renderSync(){
+  const el=$('#sync'); if(!el) return;
+  const n=S.dirty.size;
+  if(!sheetOn()){ el.className='badge'; el.textContent=n?`시트 미연결 · 미전송 ${n}`:'시트 미연결'; el.title='클릭해서 시트 설정'; return; }
+  if(S.syncState==='busy'){ el.className='badge'; el.textContent=S.syncMsg||'시트 전송 중…'; return; }
+  if(S.syncState==='err'){ el.className='badge bad'; el.textContent=`⚠ 시트 전송 실패${n?` · 미전송 ${n}`:''}`; el.title=S.syncMsg+' (클릭해서 재시도)'; return; }
+  if(n){ el.className='badge'; el.textContent=`시트 대기 ${n}`; el.title='클릭해서 지금 전송'; return; }
+  el.className='badge ok'; el.title='';
+  el.textContent=S.syncAt?`시트 ✓ ${pad(S.syncAt.getHours())}:${pad(S.syncAt.getMinutes())}:${pad(S.syncAt.getSeconds())}`:'시트 ✓ 연결됨';
+}
+async function apiCheck(r){
+  let j; try{ j=await r.json(); }catch(e){ throw new Error('응답을 읽을 수 없어요 (URL이 /exec로 끝나는지, 액세스 권한이 "모든 사용자"인지 확인)'); }
+  if(!j.ok) throw new Error(j.error||'실패'); return j;
+}
+async function apiGet(params, cfg=S.sheet){
+  const u=new URL(cfg.url.trim()); u.searchParams.set('token', cfg.token); for(const k in params) u.searchParams.set(k, params[k]);
+  let r; try{ r=await fetch(u.toString(), {redirect:'follow'}); }catch(e){ throw new Error('연결 실패 (URL·인터넷·배포 설정 확인)'); }
+  return apiCheck(r);
+}
+async function apiPost(body){
+  let r; try{ r=await fetch(S.sheet.url.trim(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({...body, token:S.sheet.token}), redirect:'follow'}); }
+  catch(e){ throw new Error('연결 실패 (URL·인터넷·배포 설정 확인)'); }
+  return apiCheck(r);
+}
+function sheetVals(r){
+  const o={};
+  for(const c of COLS){ let v=r[c]; if(v===undefined||v===null) v='';
+    if(BOOL_COLS.includes(c)) v = v==='' ? '' : v==='TRUE';
+    else if(NUM_COLS.includes(c) && v!=='' && isFinite(+v)) v=+v;
+    o[c]=v; }
+  return o;
+}
+async function syncDirty(manual=false){
+  clearTimeout(S.syncT);
+  if(!sheetOn()){ openSheetDlg(); return; }
+  if(S.syncing){ S.syncAgain=true; return; }
+  const ids=[...S.dirty]; if(!ids.length){ setSync('ok'); return; }
+  S.syncing=true; S.redirty.clear(); setSync('busy');
+  const rows=[];
+  for(const id of ids){ const l=S.labels[id]; if(!l) continue;
+    const tab=l.worker||S.worker||'미지정';
+    for(const r of derive(l).rows) rows.push({tab, values:sheetVals(r)}); }
+  try{
+    if(!S.verOK){ checkKind(await apiGet({action:'ping'})); S.verOK=true; }
+    await apiPost({video_ids:ids, rows});
+    ids.forEach(id=>{ if(!S.redirty.has(id)) S.dirty.delete(id); });
+    persistDirty(); setSync('ok');
+    toast(manual ? `✓ 시트로 보냄: 영상 ${ids.length}개 · ${rows.length}행` : '✓ 시트에 저장됨', manual?3000:1500);
+  }catch(e){ setSync('err', e.message); toast('⚠ 시트 전송 실패: '+e.message, 4000); }
+  finally{ S.syncing=false; S.redirty.clear(); if(S.syncAgain){ S.syncAgain=false; scheduleSync(); } }
+}
+async function pullSheet(silent){
+  if(!sheetOn()){ if(!silent) openSheetDlg(); return; }
+  setSync('busy','시트 불러오는 중…');
+  try{
+    const j=await apiGet({action:'all'});
+    checkKind(j);
+    let j1={rows:[]};   // 버전 1(동작 시퀀스) 결과 → v2에 아직 없는 영상의 자동 제안. 못 읽어도 v2 작업은 계속
+    try{ j1=await apiGet({action:'all'}, V1_SHEET); }catch(e){ toast('버전 1 시트를 못 읽어서 자동 제안 없이 열어요: '+e.message, 4000); }
+    S.verOK=true; S.undo=[]; S.redo=[];
+    const v1=labelsFromRows(j1.rows||[]), v2=labelsFromRows(j.rows);
+    for(const id of Object.keys(S.labels)) if(!S.dirty.has(id)) delete S.labels[id];
+    for(const src of [v1, v2]) for(const [id,l] of Object.entries(src)) if(!S.dirty.has(id)) S.labels[id]=l;
+    mapByName(); save(false); markDups(); renderAll(); setSync('ok');
+    if(S.cur<0 && S.videos.length) selectFirst();   // 열자마자 첫 영상부터
+    if(!silent) toast(`시트에서 영상 ${Object.keys(S.labels).length}개 불러옴 (v2 작업 ${Object.keys(v2).length}개)${S.dirty.size?` · 내 미전송 ${S.dirty.size}개는 유지`:''}`, 3500);
+    if(S.dirty.size) scheduleSync();
+  }catch(e){ setSync('err', e.message); if(!silent) toast('불러오기 실패: '+e.message, 4000); }
+}
+function openSheetDlg(){
+  $('#sUrl').value=S.sheet.url; $('#sTok').value=S.sheet.token; $('#sAuto').checked=S.sheet.auto!==false;
+  $('#sMsg').textContent=''; $('#sMsg').className=''; $('#dlgSheet').showModal();
+}
+$('#btnSheet').onclick=openSheetDlg;
+$('#sClose').onclick=()=>$('#dlgSheet').close();
+$('#sTest').onclick=async()=>{
+  const cfg={url:$('#sUrl').value.trim(), token:$('#sTok').value.trim()};
+  const m=$('#sMsg'); m.className=''; m.textContent='확인 중…';
+  if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(cfg.url)){ m.className='err'; m.textContent='URL은 https://script.google.com/…/exec 형식이어야 해요'; return; }
+  try{ const j=await apiGet({action:'ping'}, cfg);
+    try{ checkKind(j); }catch(e){ m.className='err'; m.textContent='⚠ 연결은 됐지만 '+e.message; return; }
+    m.className='ok'; m.textContent=`✓ 연결됨: "${j.name}" (탭: ${j.tabs.join(', ')})`; }
+  catch(e){
+    const u=new URL(cfg.url); u.searchParams.set('action','ping'); u.searchParams.set('token',cfg.token);
+    m.className='err';
+    m.innerHTML=`✕ ${esc(e.message)}<br><a href="${esc(u.toString())}" target="_blank" style="color:var(--accent)">→ 이 주소를 새 탭에서 직접 열어보기</a> <span class="muted">(결과 화면으로 원인을 알 수 있어요)</span>`;
+  }
+};
+$('#sSave').onclick=()=>{
+  S.verOK=false; S.sheet.url=$('#sUrl').value.trim(); S.sheet.token=$('#sTok').value.trim(); S.sheet.auto=$('#sAuto').checked;
+  saveSheetCfg(); $('#dlgSheet').close(); renderSync();
+  if(sheetOn()) pullSheet(false);
+};
+$('#btnPull').onclick=()=>pullSheet(false);
+$('#btnPush').onclick=()=>{
+  if(!sheetOn()){ openSheetDlg(); return; }
+  Object.values(S.labels).forEach(l=>{ if(l.kf.length||l.status||l.note) S.dirty.add(l.video_id); });
+  persistDirty(); syncDirty(true);
+};
+$('#sync').onclick=()=>{ if(!sheetOn()) openSheetDlg(); else syncDirty(true); };
+$('#btnGuide').onclick=()=>$('#dlgGuide').showModal();
+$('#gClose').onclick=()=>$('#dlgGuide').close();
+
+/* ============ 시작 ============ */
+loadStore();
+loadSheetCfg();
+$('#worker').value=S.worker;
+if(!S.worker) $('#worker').classList.add('need');
+save(false); renderAll();
+renderSync();
+if(sheetOn()) pullSheet(false);   // 시작할 때 팀 시트에서 불러오고 결과를 알림
+if(!sheetOn() || !S.worker) $('#dlgGuide').showModal();
+$('#saved').insertAdjacentHTML('beforebegin', `<span class="badge ${HEVC_OK?'ok':'bad'}" title="이 브라우저의 아이폰(HEVC) 영상 재생 가능 여부">HEVC 재생 ${HEVC_OK?'가능':'불가'}</span>`);
+</script>
+</body>
+</html>

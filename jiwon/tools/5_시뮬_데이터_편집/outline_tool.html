@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>홀드 외곽선 라벨러</title>
+<style>
+:root{--bg:#f4f4f1;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#dddcd6;--acc:#d8352a;--sel:#ffd400}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,"Segoe UI","Malgun Gothic",sans-serif}
+body{display:grid;grid-template-columns:1fr 340px;height:100vh}
+#main{display:flex;min-width:0;min-height:0;height:100vh}
+#wrap{flex:1;min-width:0;position:relative;overflow:hidden;background:#e7e6e1;cursor:default}
+#wrap.cross{cursor:crosshair} #wrap.pan{cursor:grab}
+#refv{flex:1;min-width:0;position:relative;overflow:hidden;background:#2a2a28;border-left:2px solid #111;cursor:grab}
+#refv[hidden]{display:none}
+#refimg{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#refcap{position:absolute;left:8px;top:8px;background:#000a;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px}
+#busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#000c;color:#fff;padding:4px 12px;border-radius:14px;display:none}
+canvas{display:block}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px 12px}
+h1{font-size:15px;margin:0 0 2px}
+h2{font-size:13px;margin:12px 0 6px}
+.hint{color:var(--muted);font-size:12px}
+button,select{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.grid button{text-align:left}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+select{width:100%}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:3px;padding:0 3px;background:#fafaf8;color:var(--muted)}
+#info{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafaf8;min-height:44px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.types button{font-size:12px;padding:3px 4px;display:flex;gap:4px;align-items:center}
+.types button i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.types button.sg{outline:2px dashed #888}
+ul{list-style:none;padding:0;margin:0;max-height:180px;overflow:auto}
+li{display:flex;gap:6px;align-items:center;padding:3px 6px;border:1px solid var(--line);border-radius:6px;margin:3px 0;cursor:pointer;font-size:12px}
+li.sel{border-color:var(--acc);background:#fdf1ef}
+li .sw{width:10px;height:10px;border-radius:2px;flex:none}
+li .t{flex:1}
+li button{padding:0 6px}
+#log{white-space:pre-wrap;font:11px ui-monospace,monospace;background:#1d1d1b;color:#ddd;border-radius:6px;padding:6px;max-height:140px;overflow:auto;display:none}
+#msg{min-height:16px;color:var(--acc);font-size:12px}
+@media (max-width:760px){body{grid-template-columns:1fr;grid-template-rows:1fr 320px}#main{height:auto}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="main"><div id="wrap"><canvas id="cv"></canvas><div id="busy"></div></div><div id="refv" hidden><img id="refimg" alt="참고 사진"><div id="refcap"></div></div></div>
+<aside>
+  <h1 id="ttl">홀드 외곽선 라벨러</h1>
+  <div class="hint" id="status">불러오는 중…</div>
+
+  <h2>도구</h2>
+  <div class="grid">
+    <button data-m="select">↖ 고르기 <kbd>V</kbd></button>
+    <button data-m="add">＋ 클릭 추가 <kbd>A</kbd></button>
+    <button data-m="draw">✎ 새로 그리기 <kbd>D</kbd></button>
+    <button data-m="redraw">↺ 외곽선 다시 그리기 <kbd>R</kbd></button>
+    <button id="bEdit">◇ 점 수정 <kbd>E</kbd></button>
+    <button data-m="box">▭ 영역 선택 <kbd>B</kbd></button>
+    <button id="bMerge">⧉ 합치기 <kbd>M</kbd></button>
+    <button id="bDel">🗑 벽으로 <kbd>Del</kbd></button>
+  </div>
+  <div class="hint" id="modeHint" style="margin-top:6px"></div>
+
+  <h2>고른 것</h2>
+  <div id="info" class="hint">홀드를 클릭하세요. <kbd>Shift</kbd>+클릭 = 여러 개.</div>
+  <div class="row" id="roleRow" style="display:none"><label style="width:100%">이 수정본은 <select id="role"></select></label></div>
+
+  <h2>문제 소속 <span class="hint"><kbd>Q</kbd> 검정 · <kbd>W</kbd> 빨강 · <kbd>0</kbd> 없음 (누를 때마다 넣기/빼기)</span></h2>
+  <div class="row" id="pbtns"></div>
+  <div class="hint" id="psum"></div>
+
+  <h2>유형 <span class="hint">숫자키 · <kbd>Enter</kbd> = AI 제안 확정</span></h2>
+  <div class="types" id="types"></div>
+  <div class="row"><button id="bSug">AI 제안 받기</button><span class="hint" id="sug"></span></div>
+
+  <h2>보기</h2>
+  <div class="row"><button id="bHide">외곽선 숨김 <kbd>H</kbd></button><button id="bSeg">채워 보기</button><button id="bLab" class="on">문제 홀드 이름</button><button id="bFit">전체 <kbd>F</kbd></button><button id="bUndo">되돌리기 <kbd>Ctrl+Z</kbd></button></div>
+  <div class="hint">선: <b style="color:#e62828">빨강 굵게</b> 문제 홀드 · 흰색 다른 홀드 · <b style="color:#c9a800">노랑</b> 고른 것 · 점선 = 내가 고친 것</div>
+
+  <h2>참고 사진</h2>
+  <div class="row" id="refbtns"></div>
+  <div class="row"><label><input id="fRef" type="file" accept="image/*,.heic,.HEIC" multiple style="display:none"><span class="hint" style="text-decoration:underline;cursor:pointer">＋ 사진 추가 (HEIC 그대로 가능)</span></label></div>
+  <div class="hint">누르면 오른쪽에 나란히 열립니다. 사진 위 휠 = 확대, 드래그 = 이동, 더블클릭 = 전체.</div>
+
+  <h2>고친 목록 <span id="cnt" class="hint"></span></h2>
+  <ul id="list"></ul>
+  <div class="row" style="margin-top:6px"><span class="hint" id="saved">-</span></div>
+
+  <h2>반영</h2>
+  <div class="row"><button id="bApplyP">문제 소속만 반영 (몇 초)</button><button id="bRebuild" class="pri">고친 내용으로 다시 만들기</button></div>
+  <div class="hint">문제 소속(Q/W/0)만 바꿨으면 왼쪽 버튼으로 충분합니다. 외곽선·벽으로·합치기를 바꿨으면 오른쪽.</div>
+  <div class="hint">빌드 → 고해상도 홀드 → 이 화면 외곽선 → 전달 zip 까지 한 번에 (약 15~20분).</div>
+  <div id="log"></div>
+  <div id="msg"></div>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), wrap = $("wrap");
+const TYPES = [{v: "jug", n: "jug", c: "#2f9e44"}, {v: "crimp", n: "crimp", c: "#e8590c"}, {v: "sloper", n: "sloper", c: "#1c7ed6"},
+  {v: "pinch", n: "pinch", c: "#ae3ec9"}, {v: "pocket", n: "pocket", c: "#f08c00"}, {v: "volume", n: "volume", c: "#868e96"},
+  {v: "chip", n: "코딱지", c: "#e64980"}, {v: "unknown", n: "모르겠음", c: "#fab005"}, {v: "nothold", n: "홀드 아님", c: "#495057"}];
+const TC = Object.fromEntries(TYPES.map(t => [t.v, t]));
+let img = new Image(), seg = new Image(), FR, HOLDS = [], OUTL = {}, WALL = "wall", HAS_SERVER = true;
+let EDITS = [], TYPEMAP = {}, SUG = {}, PROBMAP = {}, PROBLEMS = [], PROBREV = 0;   // PROBMAP: hold_id -> 문제 id 목록 (도구에서 바꾼 것)                        // TYPEMAP: hold_id -> 유형 (손대지 않은 홀드), SUG: 키 -> 제안
+const S = { mode: "select", sel: new Set(), selEdit: -1, draft: [], undo: [], hide: false, seg: false, lab: true, redrawId: null };
+let s = 1, ox = 0, oy = 0, panning = false, spaceDown = false, mouse = null, drag = null, box = null;
+
+// ---------- 좌표
+const toPx = (x, y) => [(x - FR.x0) * FR.ppc, (FR.y1 - y) * FR.ppc];
+const toScr = (x, y) => { const [u, v] = toPx(x, y); return [ox + u * s, oy + v * s]; };
+const scr2cm = (px, py) => [+(FR.x0 + (px - ox) / s / FR.ppc).toFixed(2), +(FR.y1 - (py - oy) / s / FR.ppc).toFixed(2)];
+const cm2px = q => toPx(q[0], q[1]);
+function fit() { const w = wrap.clientWidth, h = wrap.clientHeight; s = Math.min(w / FR.width, h / FR.height) * 0.97; ox = (w - FR.width * s) / 2; oy = (h - FR.height * s) / 2; draw(); }
+function resize() { cv.width = wrap.clientWidth * devicePixelRatio; cv.height = wrap.clientHeight * devicePixelRatio; cv.style.width = wrap.clientWidth + "px"; cv.style.height = wrap.clientHeight + "px"; draw(); }
+function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
+function area(poly) { let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); return Math.abs(a / 2); }
+function innerPt(poly) {                                       // 다각형 안의 점 (가운데에 가까운 것)
+  const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]), cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length;
+  if (inPoly([cx, cy], poly)) return [cx, cy];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); let best = poly[0], bd = 1e9;
+  for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const p = [x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * j / 12]; const d = Math.hypot(p[0] - cx, p[1] - cy); if (d < bd && inPoly(p, poly)) { bd = d; best = p; } }
+  return best;
+}
+const holdOf = id => HOLDS.find(h => h.hold_id === id);
+const mainPoly = id => (OUTL[id]?.polys_cm || []).slice().sort((a, b) => area(b) - area(a))[0];
+const holdPt = id => { const p = mainPoly(id); return p ? innerPt(p) : null; };
+const replaced = () => { const r = new Set(); for (const id in OUTL) { const p = holdPt(id); if (p && EDITS.some(e => e.parts.some(pp => inPoly(p, pp)))) r.add(id); } return r; };
+let REPL = new Set();
+
+// ---------- 그리기
+function pathCm(pts) { ctx.beginPath(); pts.forEach((q, k) => { const [X, Y] = toScr(q[0], q[1]); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); }
+const effP = id => PROBMAP[id] ?? holdOf(id)?.problem_ids ?? [];
+const effPE = e => e.problem_ids ?? (e.source_id ? (HOLDS.find(h => h.source_id === e.source_id)?.problem_ids || []) : []);
+function pColor(ps) { if (!ps.length) return null; const c = ps.map(p => PROBLEMS.find(q => q.problem_id === p)?.colors?.[0]); const q = PROBLEMS.find(q => q.problem_id === ps[0]); return ps.length > 1 ? "#9c36b5" : q?.display_color || (c[0] === "black" ? "#111111" : "#e62828"); }
+function pName(ps) { return ps.map(p => (PROBLEMS.find(q => q.problem_id === p)?.name || p).replace(" 홀드 문제", "")).join("+"); }
+function editColor(e) { return e.kind === "wall" ? "#9a9a9a" : pColor(effPE(e)) || (e.hold_type ? TC[e.hold_type].c : "#2b8cff"); }
+function draw() {
+  if (!FR) return;
+  const d = devicePixelRatio; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(s, s); ctx.imageSmoothingEnabled = s < 2; ctx.drawImage(img, 0, 0);
+  if (S.seg) { ctx.globalAlpha = 0.35; ctx.drawImage(seg, 0, 0); ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (!S.hide) for (const [id, o] of Object.entries(OUTL)) {
+    const sel = S.sel.has(id), rep = REPL.has(id), pc = pColor(effP(id)), tg = !!pc, ty = TYPEMAP[id];
+    for (const pl of o.polys_cm) {
+      pathCm(pl);
+      if (sel) { ctx.fillStyle = "#ffd40030"; ctx.fill(); }
+      if (rep) { ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.strokeStyle = "#0006"; ctx.stroke(); ctx.setLineDash([]); continue; }
+      const col = sel ? "#ffd400" : tg ? pc : ty ? TC[ty].c : "#ffffffd8";
+      if (!sel) { ctx.lineWidth = tg ? 5 : 2.8; ctx.strokeStyle = pc === "#111111" ? "#fffd" : "#0007"; ctx.stroke(); }
+      ctx.lineWidth = sel ? 3 : tg ? 2.6 : 1.3; ctx.strokeStyle = col; ctx.stroke();
+    }
+  }
+  EDITS.forEach((e, i) => {
+    const c = editColor(e), on = i === S.selEdit;
+    for (const pl of e.parts) { pathCm(pl); ctx.fillStyle = c + (on ? "44" : "26"); ctx.fill(); ctx.setLineDash([7, 4]); ctx.lineWidth = on ? 3 : 2; ctx.strokeStyle = on ? "#ffd400" : c; ctx.stroke(); ctx.setLineDash([]); }
+    if (on) for (const pl of e.parts) for (const q of pl) { const [X, Y] = toScr(q[0], q[1]); ctx.fillStyle = "#ffd400"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, Y, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }
+  });
+  if (S.draft.length) {
+    ctx.beginPath(); S.draft.forEach((q, k) => { const [X, Y] = toScr(q[0], q[1]); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    if (mouse) ctx.lineTo(mouse[0], mouse[1]); ctx.lineWidth = 2; ctx.strokeStyle = "#111"; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+    S.draft.forEach(q => { const [X, Y] = toScr(q[0], q[1]); ctx.fillStyle = "#111"; ctx.fillRect(X - 3, Y - 3, 6, 6); });
+  }
+  if (box) { ctx.strokeStyle = "#ffd400"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]); ctx.strokeRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); ctx.setLineDash([]); }
+  if (S.lab) {
+    ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const h of HOLDS) { const ps = effP(h.hold_id); if (ps.length && !REPL.has(h.hold_id)) label(holdPt(h.hold_id) || h.center_cm, `${pName(ps)} ${h.source_id || h.hold_id}`, (pColor(ps) || "#444") + "dd"); }
+    EDITS.forEach(e => { const ps = effPE(e); if (ps.length && e.kind === "hold") label(innerPt(e.parts[0]), `${pName(ps)} ${e.source_id || "추가"} ✎`, pColor(ps) + "dd"); });
+  }
+}
+function label(c, t, bg) { const [X, Y] = toScr(c[0], c[1]), w = ctx.measureText(t).width + 8; ctx.fillStyle = bg; ctx.fillRect(X - w / 2, Y - 9, w, 18); ctx.fillStyle = "#fff"; ctx.fillText(t, X, Y); }
+
+// ---------- 상태·패널
+const MH = { select: "홀드 클릭 = 고르기, Shift+클릭 = 여러 개, Shift+드래그 = 네모로 여러 개. 노란 점은 끌어서 옮기고, 선 위 클릭 = 점 추가, Alt+점 클릭 = 점 삭제.",
+  add: "홀드 위를 한 번 클릭하면 AI(MobileSAM)가 외곽선을 만듭니다. 그 안에 있던 조각들은 이걸로 바뀝니다.",
+  draw: "점을 찍어 새 외곽선을 그립니다. Enter/더블클릭 = 닫기, Backspace = 점 하나 취소, Esc = 취소.",
+  redraw: "고른 홀드의 외곽선을 처음부터 다시 그립니다. 점 찍고 Enter.", box: "드래그해서 네모 안의 홀드를 모두 고릅니다." };
+function setMode(m) {
+  if (m === "redraw" && S.sel.size !== 1) { say("다시 그릴 홀드를 하나 먼저 고르세요."); return; }
+  S.mode = m; S.draft = []; S.redrawId = m === "redraw" ? [...S.sel][0] : null;
+  document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  wrap.classList.toggle("cross", m !== "select"); $("modeHint").textContent = MH[m]; draw();
+}
+function say(t) { $("msg").textContent = t; if (t) setTimeout(() => { if ($("msg").textContent === t) $("msg").textContent = ""; }, 6000); }
+function busy(t) { $("busy").textContent = t; $("busy").style.display = t ? "block" : "none"; }
+function selKey() { return S.selEdit >= 0 ? "e" + S.selEdit : S.sel.size === 1 ? [...S.sel][0] : null; }
+function curType() { if (S.selEdit >= 0) return EDITS[S.selEdit].hold_type; if (S.sel.size === 1) return TYPEMAP[[...S.sel][0]] || holdOf([...S.sel][0])?.hold_type; return null; }
+function showInfo() {
+  const el = $("info"); $("roleRow").style.display = S.selEdit >= 0 ? "" : "none";
+  if (S.selEdit >= 0) {
+    const e = EDITS[S.selEdit]; $("role").value = e.kind === "wall" ? "__wall" : "__new";
+    el.innerHTML = `<b>고친 외곽선 ${S.selEdit + 1}</b> · ${e.kind === "wall" ? "벽으로" : effPE(e).length ? "<b>" + pName(effPE(e)) + " 문제</b> 홀드" + (e.source_id ? " (" + e.source_id + ")" : "") : "홀드 (문제 아님)"} · 조각 ${e.parts.length} · 점 ${e.parts.reduce((a, p) => a + p.length, 0)}` + (e.from_holds?.length ? `<br>대신하는 홀드: ${e.from_holds.join(", ")}` : "");
+  } else if (S.sel.size === 1) {
+    const id = [...S.sel][0], h = holdOf(id), o = OUTL[id];
+    const ps = effP(id), role = ps.length ? `<b>${pName(ps)} 문제</b> 홀드${h.source_id ? " (" + h.source_id + ")" : ""}${PROBMAP[id] ? " · 바꿈" : ""}` : "문제 아님";
+    el.innerHTML = `<b>${id}</b> · ${role}<br>색 ${h.color} · 가로 ${h.width_cm} · 세로 ${h.height_cm} · 돌출 ${h.protrusion_cm} cm<br>삼각형 ${h.n_tris.toLocaleString()} · ${h.mesh_detail || ""} · 외곽선 조각 ${o ? o.polys_cm.length : 0}`;
+  } else if (S.sel.size > 1) el.innerHTML = `<b>${S.sel.size}개</b> 고름: ${[...S.sel].join(", ")}<br><kbd>M</kbd> 합치기 · <kbd>Del</kbd> 벽으로 · 숫자키 = 유형 한꺼번에`;
+  else el.innerHTML = '홀드를 클릭하세요. <kbd>Shift</kbd>+클릭 = 여러 개.';
+  const t = curType(), k = selKey(), sg = k && SUG[k];
+  document.querySelectorAll("#types button").forEach(b => { b.classList.toggle("on", b.dataset.v === t); b.classList.toggle("sg", !!sg && b.dataset.v === sg.suggest); });
+  renderProb();
+  $("sug").textContent = sg ? `제안: ${TC[sg.suggest]?.n || sg.suggest} (${sg.suggest_by}${sg.probs ? ", " + sg.probs.map(p => p[0] + " " + p[1]).join(" / ") : ""})` : "";
+}
+function renderList() {
+  const ul = $("list"); ul.innerHTML = "";
+  EDITS.forEach((e, i) => {
+    const li = document.createElement("li"); if (i === S.selEdit) li.className = "sel";
+    const dup = e.kind === "hold" && e.source_id && EDITS.filter(x => x.kind === "hold" && x.source_id === e.source_id).length > 1;
+    li.innerHTML = `<span class="sw" style="background:${editColor(e)}"></span><span class="t">${dup ? "⚠ 중복 " : ""}${i + 1}. ${e.kind === "wall" ? "벽으로" : effPE(e).length ? pName(effPE(e)) + " 문제" + (e.source_id ? " " + e.source_id : "") : "홀드"}${e.hold_type ? " · " + TC[e.hold_type].n : ""}${e.from_holds?.length ? " ← " + e.from_holds.join(",") : ""}</span>`;
+    const b = document.createElement("button"); b.textContent = "삭제"; b.onclick = ev => { ev.stopPropagation(); snap(); EDITS.splice(i, 1); S.selEdit = -1; changed(); };
+    li.onclick = () => { S.sel.clear(); S.selEdit = i === S.selEdit ? -1 : i; refresh(); };
+    li.appendChild(b); ul.appendChild(li);
+  });
+  const nt = Object.keys(TYPEMAP).length + EDITS.filter(e => e.hold_type).length;
+  $("cnt").textContent = `(${EDITS.length}개 · 유형 ${nt}개)`;
+}
+function refresh() { REPL = replaced(); renderList(); showInfo(); draw(); }
+function snap() { S.undo.push(JSON.stringify({ EDITS, TYPEMAP })); if (S.undo.length > 200) S.undo.shift(); }
+function undo() { const u = S.undo.pop(); if (!u) return say("되돌릴 것이 없습니다."); const o = JSON.parse(u); EDITS = o.EDITS; TYPEMAP = o.TYPEMAP; S.selEdit = -1; changed(); }
+let saveT = null, retryT = null;
+function changed() { refresh(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 700); }
+function payload() {
+  const types = Object.entries(TYPEMAP).filter(([id]) => !REPL.has(id)).map(([id, t]) => ({ hold_id: id, pt_cm: holdPt(id).map(v => +v.toFixed(2)), hold_type: t }));
+  return { wall_id: WALL, units: "cm", frame: "벽 좌표 x(오른쪽), y(위). 정면 정사영", client_saved_at: Date.now(), problems_rev: PROBREV,
+    polygons: EDITS.map(e => ({ kind: e.kind, source_id: e.source_id || null, from_holds: e.from_holds || [], hold_type: e.hold_type || null, parts: e.parts, points_cm: e.parts[0],
+      ...(e.problem_ids ? { problem_ids: e.problem_ids } : {}) })), types,
+    problems: Object.entries(PROBMAP).filter(([id]) => !REPL.has(id) && OUTL[id]).map(([id, ps]) => ({ hold_id: id, pt_cm: holdPt(id).map(v => +v.toFixed(2)), problem_ids: ps })) };
+}
+async function save() {
+  const p = payload(); try { localStorage.setItem("outlines_" + WALL, JSON.stringify(p)); } catch (e) {}
+  if (!HAS_SERVER) { $("saved").textContent = "브라우저에만 저장됨 (서버 없음)"; return; }
+  try { const r = await fetch("/api/save", { method: "POST", body: JSON.stringify(p) }); if (!r.ok) throw 0; const d = await r.json();
+    if (d.problems_rev != null) PROBREV = d.problems_rev;
+    if (d.problems_stale && d.problems) {                                   // 3D 문제 편집에서 먼저 바꾼 문제 소속을 받아옴
+      PROBMAP = {}; for (const t of d.problems) { const id = hitHold(t.pt_cm); if (id) PROBMAP[id] = t.problem_ids; }
+      refresh(); say("3D 문제 편집에서 바뀐 문제 소속을 불러왔습니다. (여기서 방금 바꾼 문제 소속이 있으면 다시 해 주세요)"); }
+    $("saved").textContent = `저장됨 ${new Date().toLocaleTimeString()} → ${d.saved} (고친 것 ${d.n})`; clearTimeout(retryT); retryT = null; }
+  catch (e) { $("saved").textContent = "서버가 꺼져 있어 브라우저에만 저장됨. 서버가 켜지면 자동으로 다시 저장합니다."; clearTimeout(retryT); retryT = setTimeout(save, 10000); }
+}
+
+// ---------- 동작
+function hitHold(p) { let best = null, ba = 1e18; for (const [id, o] of Object.entries(OUTL)) { if (REPL.has(id)) continue; for (const pl of o.polys_cm) if (inPoly(p, pl)) { const a = area(pl); if (a < ba) { ba = a; best = id; } } } return best; }
+function hitEdit(p) { for (let i = EDITS.length - 1; i >= 0; i--) if (EDITS[i].parts.some(pl => inPoly(p, pl))) return i; return -1; }
+function hitVertex(px, py) { if (S.selEdit < 0) return null; const e = EDITS[S.selEdit]; for (let a = 0; a < e.parts.length; a++) for (let k = 0; k < e.parts[a].length; k++) { const [X, Y] = toScr(...e.parts[a][k]); if (Math.hypot(X - px, Y - py) < 8) return [a, k]; } return null; }
+function hitEdge(px, py) {
+  if (S.selEdit < 0) return null; const e = EDITS[S.selEdit];
+  for (let a = 0; a < e.parts.length; a++) { const P = e.parts[a]; for (let k = 0; k < P.length; k++) {
+    const [ax, ay] = toScr(...P[k]), [bx, by] = toScr(...P[(k + 1) % P.length]), dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    if (Math.hypot(ax + t * dx - px, ay + t * dy - py) < 6) return [a, k]; } }
+  return null;
+}
+function targetOf(ids) { const t = [...new Set(ids.map(id => holdOf(id)?.source_id).filter(Boolean))]; return t; }
+function inheritFrom(inside, poly) {                            // 안에 문제 홀드가 하나뿐이고 그 홀드보다 많이 크지 않을 때만 이어받음
+  const tg = targetOf(inside); if (tg.length !== 1) return null;
+  const h = HOLDS.find(x => x.source_id === tg[0]), mp = h && mainPoly(h.hold_id);
+  if (mp && area(poly) > 2.5 * area(mp)) { say(`외곽선이 ${tg[0]} 보다 훨씬 커서 문제 소속을 이어받지 않았습니다. 필요하면 Q/W 로 정하세요.`); return null; }
+  return tg[0];
+}
+function setProb(pid) {
+  const tog = cur => pid === null ? [] : cur.includes(pid) ? cur.filter(x => x !== pid) : [...cur, pid];
+  if (S.selEdit >= 0) { const e = EDITS[S.selEdit]; if (e.kind === "wall") return say("벽으로 돌린 것에는 문제를 붙일 수 없습니다."); snap(); e.problem_ids = tog(effPE(e)); return changed(); }
+  if (!S.sel.size) return say("문제를 정할 홀드를 고르세요.");
+  snap(); const ids = [...S.sel], all = pid && ids.every(id => effP(id).includes(pid));
+  for (const id of ids) PROBMAP[id] = pid === null ? [] : all ? effP(id).filter(x => x !== pid) : [...new Set([...effP(id), pid])];
+  changed();
+}
+function renderProb() {
+  const t = S.selEdit >= 0 ? effPE(EDITS[S.selEdit]) : S.sel.size === 1 ? effP([...S.sel][0]) : [];
+  document.querySelectorAll("#pbtns button").forEach(b => b.classList.toggle("on", b.dataset.p ? t.includes(b.dataset.p) : (S.sel.size === 1 || S.selEdit >= 0) && !t.length));
+  const rows = PROBLEMS.map(p => { const hs = Object.keys(OUTL).filter(id => !REPL.has(id) && effP(id).includes(p.problem_id)), es = EDITS.filter(e => e.kind === "hold" && effPE(e).includes(p.problem_id));
+    return `<a href="#" data-sel="${p.problem_id}">${p.name}</a> ${hs.length + es.length}개`; });
+  $("psum").innerHTML = rows.join(" · ") + " (이름 클릭 = 그 문제 홀드 모두 고르기)";
+  document.querySelectorAll("#psum a").forEach(a => a.onclick = ev => { ev.preventDefault(); S.selEdit = -1; S.sel = new Set(Object.keys(OUTL).filter(id => !REPL.has(id) && effP(id).includes(a.dataset.sel))); refresh(); });
+}
+function newEdit(e) { snap(); EDITS.push(e); S.sel.clear(); S.selEdit = EDITS.length - 1; changed(); }
+function editPoints() {
+  if (S.selEdit >= 0) return say("노란 점을 끌어 고치세요.");
+  if (S.sel.size !== 1) return say("점을 고칠 홀드를 하나 고르세요.");
+  const id = [...S.sel][0], h = holdOf(id), parts = OUTL[id].polys_cm.map(p => p.map(q => q.slice()));
+  newEdit({ kind: "hold", source_id: h.source_id || null, from_holds: [id], hold_type: TYPEMAP[id] || null, parts }); setMode("select");
+}
+function merge() {
+  const ids = [...S.sel]; if (ids.length < 2) return say("합칠 홀드를 Shift+클릭이나 네모로 2개 이상 고르세요.");
+  const tg = targetOf(ids); if (tg.length > 1) return say(`문제 홀드 ${tg.join(", ")} 가 같이 있어 합칠 수 없습니다.`);
+  const parts = ids.flatMap(id => OUTL[id].polys_cm.map(p => p.map(q => q.slice())));
+  const ty = ids.map(id => TYPEMAP[id]).find(Boolean) || null;
+  newEdit({ kind: "hold", source_id: tg[0] || null, from_holds: ids, hold_type: ty, parts });
+  say(`${ids.length}개를 한 홀드로 합쳤습니다. 조각 사이가 비면 점을 끌어 이어 주세요.`);
+}
+function toWall() {
+  if (S.selEdit >= 0) { snap(); EDITS.splice(S.selEdit, 1); S.selEdit = -1; return changed(); }
+  const ids = [...S.sel]; if (!ids.length) return say("벽으로 돌릴 홀드를 고르세요.");
+  if (targetOf(ids).length && !confirm(`문제 홀드 ${targetOf(ids).join(", ")} 를 벽으로 돌릴까요?`)) return;
+  newEdit({ kind: "wall", source_id: null, from_holds: ids, hold_type: null, parts: ids.flatMap(id => OUTL[id].polys_cm.map(p => p.map(q => q.slice()))) });
+}
+function setType(v) {
+  if (S.selEdit >= 0) { snap(); EDITS[S.selEdit].hold_type = v; return changed(); }
+  if (!S.sel.size) return say("유형을 붙일 홀드를 고르세요.");
+  snap(); for (const id of S.sel) TYPEMAP[id] = v; changed();
+}
+function finishDraft() {
+  if (S.draft.length < 3) return say("점을 3개 이상 찍어야 합니다.");
+  const d = S.draft.slice(); S.draft = [];
+  if (S.mode === "redraw") { const id = S.redrawId, h = holdOf(id); newEdit({ kind: "hold", source_id: h.source_id || null, from_holds: [id], hold_type: TYPEMAP[id] || null, parts: [d] }); }
+  else { const inside = Object.keys(OUTL).filter(id => !REPL.has(id) && inPoly(holdPt(id) || [1e9, 1e9], d));
+    newEdit({ kind: "hold", source_id: inheritFrom(inside, d), from_holds: inside, hold_type: null, parts: [d] }); }
+  setMode("select");
+}
+const medPx = () => { const a = Object.values(OUTL).map(o => o.polys_cm[0] ? area(o.polys_cm[0]) * FR.ppc * FR.ppc : 0).filter(Boolean).sort((a, b) => a - b); return a[a.length >> 1] || 0; };
+async function addAt(p) {
+  if (!HAS_SERVER) return say("클릭 추가는 서버(outline_server.py)로 열어야 됩니다.");
+  busy("AI 외곽선 만드는 중…");
+  try {
+    const [u, v] = cm2px(p); const r = await (await fetch("/api/segment", { method: "POST", body: JSON.stringify({ u, v, med: medPx() }) })).json();
+    if (!r.hold) return say(r.error || "외곽선을 못 찾았습니다. 홀드 가운데를 다시 클릭해 보세요.");
+    const poly = r.hold.poly.map(([u, v]) => [+(FR.x0 + u / FR.ppc).toFixed(2), +(FR.y1 - v / FR.ppc).toFixed(2)]);
+    const inside = Object.keys(OUTL).filter(id => !REPL.has(id) && inPoly(holdPt(id) || [1e9, 1e9], poly));
+    newEdit({ kind: "hold", source_id: inheritFrom(inside, poly), from_holds: inside, hold_type: null, parts: [poly] });
+    SUG["e" + (EDITS.length - 1)] = r.hold; showInfo();
+    say(inside.length ? `조각 ${inside.length}개(${inside.join(", ")})를 이 외곽선으로 바꿉니다.` : "새 홀드를 추가했습니다.");
+  } catch (e) { say("서버 오류: " + e); } finally { busy(""); }
+}
+async function suggest() {
+  const k = selKey(); if (!k) return say("홀드를 하나 고르세요."); if (!HAS_SERVER) return say("AI 제안은 서버로 열어야 됩니다.");
+  const pl = S.selEdit >= 0 ? EDITS[S.selEdit].parts.slice().sort((a, b) => area(b) - area(a))[0] : mainPoly(k);
+  busy("유형 제안 받는 중…");
+  try { const h = holdOf(k); const r = await (await fetch("/api/classify", { method: "POST", body: JSON.stringify({ poly: pl.map(cm2px), med: medPx(), det: h?.is_volume ? "volume" : "hold" }) })).json();
+    if (r.error) say(r.error); else { SUG[k] = r; showInfo(); } } finally { busy(""); }
+}
+function acceptSug() { const k = selKey(); if (k && SUG[k]) setType(SUG[k].suggest); else suggest(); }
+
+// ---------- 마우스·키
+cv.addEventListener("mousedown", e => {
+  const px = e.offsetX, py = e.offsetY, p = scr2cm(px, py);
+  if (e.button === 2 || spaceDown) { panning = true; mouse = [px, py]; wrap.classList.add("pan"); return; }
+  if (e.button !== 0 || e.detail > 1) return;
+  const v = hitVertex(px, py);
+  if (v) { const P = EDITS[S.selEdit].parts[v[0]];
+    if (e.altKey) { if (P.length > 3) { snap(); P.splice(v[1], 1); changed(); } else say("점은 3개 아래로 못 줄입니다."); }
+    else { snap(); drag = v; } return; }
+  const ed = hitEdge(px, py);
+  if (ed) { snap(); EDITS[S.selEdit].parts[ed[0]].splice(ed[1] + 1, 0, p); drag = [ed[0], ed[1] + 1]; draw(); return; }
+  if (S.mode === "add") return addAt(p);
+  if (S.mode === "draw" || S.mode === "redraw") { S.draft.push(p); return draw(); }
+  if (S.mode === "box" || e.shiftKey) { box = [px, py, px, py]; box.shift = e.shiftKey; box.p0 = p; return; }
+  const ei = hitEdit(p); if (ei >= 0) { S.sel.clear(); S.selEdit = ei; return refresh(); }
+  const id = hitHold(p); S.selEdit = -1; S.sel.clear(); if (id) S.sel.add(id); refresh();
+});
+cv.addEventListener("dblclick", e => { e.preventDefault(); if (S.mode === "draw" || S.mode === "redraw") { if (S.draft.length > 3) S.draft.pop(); finishDraft(); } });
+cv.addEventListener("mousemove", e => {
+  const px = e.offsetX, py = e.offsetY;
+  if (panning) { ox += px - mouse[0]; oy += py - mouse[1]; mouse = [px, py]; return draw(); }
+  if (drag) { EDITS[S.selEdit].parts[drag[0]][drag[1]] = scr2cm(px, py); return draw(); }
+  if (box) { box[2] = px; box[3] = py; return draw(); }
+  mouse = [px, py]; if (S.draft.length) draw();
+  cv.style.cursor = hitVertex(px, py) ? "move" : hitEdge(px, py) ? "copy" : "";
+});
+window.addEventListener("mouseup", e => {
+  if (drag) { drag = null; changed(); }
+  if (box) {
+    const a = scr2cm(Math.min(box[0], box[2]), Math.max(box[1], box[3])), b = scr2cm(Math.max(box[0], box[2]), Math.min(box[1], box[3]));
+    if (Math.abs(box[2] - box[0]) < 4 && Math.abs(box[3] - box[1]) < 4) {           // Shift+클릭 = 하나 더 고르기/빼기
+      const id = hitHold(box.p0); if (id) { S.selEdit = -1; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); }
+    } else { if (!box.shift) S.sel.clear(); S.selEdit = -1;
+      for (const id in OUTL) { if (REPL.has(id)) continue; const q = holdPt(id); if (q && q[0] >= a[0] && q[0] <= b[0] && q[1] >= a[1] && q[1] <= b[1]) S.sel.add(id); } }
+    box = null; if (S.mode === "box") setMode("select"); refresh();
+  }
+  panning = false; wrap.classList.remove("pan");
+});
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("wheel", e => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015), mx = e.offsetX, my = e.offsetY; ox = mx - (mx - ox) * f; oy = my - (my - oy) * f; s *= f; draw(); }, { passive: false });
+window.addEventListener("keydown", e => {
+  if (["SELECT", "INPUT"].includes(e.target.tagName)) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { e.preventDefault(); return undo(); }
+  if (e.code === "Space") { spaceDown = true; wrap.classList.add("pan"); e.preventDefault(); return; }
+  if (S.mode === "draw" || S.mode === "redraw") {
+    if (k === "Enter") return finishDraft(); if (k === "Escape") { S.draft = []; return setMode("select"); }
+    if (k === "Backspace") { S.draft.pop(); e.preventDefault(); return draw(); } return;
+  }
+  if (k === "0") return setProb(null);
+  const pi = "qwe".indexOf(k.toLowerCase()); if (pi >= 0 && PROBLEMS[pi] && !e.ctrlKey) return setProb(PROBLEMS[pi].problem_id);
+  const n = parseInt(k); if (n >= 1 && n <= TYPES.length) return setType(TYPES[n - 1].v);
+  const lk = k.toLowerCase();
+  if (k === "Escape" || lk === "v") { S.sel.clear(); S.selEdit = -1; setMode("select"); return refresh(); }
+  if (lk === "a") return setMode("add"); if (lk === "d") return setMode("draw"); if (lk === "r") return setMode("redraw");
+  if (lk === "b") return setMode("box"); if (lk === "e") return editPoints(); if (lk === "m") return merge();
+  if (k === "Delete" || k === "Backspace") { e.preventDefault(); return toWall(); }
+  if (k === "Enter") return acceptSug();
+  if (lk === "h") { S.hide = !S.hide; $("bHide").classList.toggle("on", S.hide); return draw(); }
+  if (lk === "f") return fit();
+});
+window.addEventListener("keyup", e => { if (e.code === "Space") { spaceDown = false; wrap.classList.remove("pan"); } });
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setMode(b.dataset.m));
+$("bEdit").onclick = editPoints; $("bMerge").onclick = merge; $("bDel").onclick = toWall; $("bUndo").onclick = undo; $("bFit").onclick = fit;
+$("bSug").onclick = suggest;
+$("bHide").onclick = () => { S.hide = !S.hide; $("bHide").classList.toggle("on", S.hide); draw(); };
+$("bSeg").onclick = () => { S.seg = !S.seg; $("bSeg").classList.toggle("on", S.seg); draw(); };
+$("bLab").onclick = () => { S.lab = !S.lab; $("bLab").classList.toggle("on", S.lab); draw(); };
+$("role").onchange = e => { const ed = EDITS[S.selEdit]; if (!ed) return; snap(); const v = e.target.value;
+  if (v === "__wall") { ed.kind = "wall"; ed.source_id = null; ed.problem_ids = []; } else ed.kind = "hold"; changed(); };
+TYPES.forEach((t, i) => { const b = document.createElement("button"); b.dataset.v = t.v; b.innerHTML = `<i style="background:${t.c}"></i>${t.n} <kbd>${i + 1}</kbd>`; b.onclick = () => setType(t.v); $("types").appendChild(b); });
+new ResizeObserver(resize).observe(wrap);
+
+// ---------- 문제 소속만 반영 (서버, 3D 안 건드림)
+$("bApplyP").onclick = async () => {
+  if (!HAS_SERVER) return say("서버(outline_server.py)로 열어야 됩니다.");
+  await save(); busy("문제 소속 반영 중…");
+  try { const r = await (await fetch("/api/apply_problems", { method: "POST" })).json();
+    if (r.error || r.code) { $("log").style.display = "block"; $("log").textContent = r.error || r.log; say("반영 실패"); }
+    else { $("log").style.display = "block"; $("log").textContent = r.log; await loadData(true); say("문제 소속을 반영했습니다."); } }
+  finally { busy(""); }
+};
+
+// ---------- 다시 만들기 (서버)
+let pollT = null;
+$("bRebuild").onclick = async () => {
+  if (!HAS_SERVER) return say("서버(outline_server.py)로 열어야 됩니다.");
+  if (!confirm("고친 내용으로 벽·홀드를 다시 만듭니다 (약 15~20분). 진행할까요?")) return;
+  await save(); const r = await (await fetch("/api/rebuild", { method: "POST" })).json(); if (r.error) return say(r.error);
+  $("log").style.display = "block"; $("bRebuild").disabled = true; poll();
+};
+async function poll() {
+  const r = await (await fetch("/api/rebuild")).json(); $("log").textContent = r.log || "(로그 없음)"; $("log").scrollTop = 1e9;
+  if (r.running) { $("status").textContent = `다시 만드는 중 (시작 ${r.started})…`; pollT = setTimeout(poll, 4000); return; }
+  $("bRebuild").disabled = false;
+  if (r.code === 0) { say("다시 만들기 끝. 새 결과를 불러옵니다."); await fetch("/api/reload_image", { method: "POST" }).catch(() => {}); await loadData(true); }
+  else if (r.code != null) say(`다시 만들기 실패 (코드 ${r.code}). 로그를 확인하세요.`);
+}
+
+// ---------- 참고 사진
+const refv = $("refv"), rimg = $("refimg");
+let rs = 1, rx = 0, ry = 0, rdrag = null, curRef = null;
+const rApply = () => { rimg.style.transform = `translate(${rx}px,${ry}px) scale(${rs})`; };
+function rFit() { const w = refv.clientWidth, h = refv.clientHeight; rs = Math.min(w / rimg.naturalWidth, h / rimg.naturalHeight); rx = (w - rimg.naturalWidth * rs) / 2; ry = (h - rimg.naturalHeight * rs) / 2; rApply(); }
+function openRef(r, btn) {
+  document.querySelectorAll("#refbtns button").forEach(b => b.classList.remove("on"));
+  if (curRef === r.file) { curRef = null; refv.hidden = true; requestAnimationFrame(() => { resize(); fit(); }); return; }
+  curRef = r.file; btn.classList.add("on"); refv.hidden = false; $("refcap").textContent = r.name; rimg.onload = rFit; rimg.src = r.file; requestAnimationFrame(() => { resize(); fit(); });
+}
+refv.addEventListener("wheel", e => { e.preventDefault(); const b = refv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, f = Math.exp(-e.deltaY * 0.0015); rx = mx - (mx - rx) * f; ry = my - (my - ry) * f; rs *= f; rApply(); }, { passive: false });
+refv.addEventListener("mousedown", e => { rdrag = [e.clientX - rx, e.clientY - ry]; });
+window.addEventListener("mousemove", e => { if (rdrag) { rx = e.clientX - rdrag[0]; ry = e.clientY - rdrag[1]; rApply(); } });
+window.addEventListener("mouseup", () => { rdrag = null; });
+refv.addEventListener("dblclick", rFit);
+
+// ---------- 불러오기
+async function loadData(again) {
+  const nc = "?" + Date.now();
+  FR = await (await fetch("front_frame.json" + nc)).json();
+  const J = await (await fetch("sim_export/holds_wall_cm.json" + nc)).json(); HOLDS = J.holds; WALL = J.wall.wall_id;
+  OUTL = await (await fetch("front_outlines.json" + nc)).json();
+  $("ttl").textContent = `홀드 외곽선 라벨러 · ${J.wall.name}`;
+  PROBLEMS = (await (await fetch("sim_export/problems.json" + nc)).json()).problems;
+  $("pbtns").innerHTML = PROBLEMS.map((p, i) => `<button data-p="${p.problem_id}">${p.name.replace(" 홀드 문제", "")} 문제 ${"QWE"[i] ? `<kbd>${"QWE"[i]}</kbd>` : ""}</button>`).join("") + `<button data-p="">문제 아님 <kbd>0</kbd></button>`;
+  document.querySelectorAll("#pbtns button").forEach(b => b.onclick = () => setProb(b.dataset.p || null));
+  const tg = HOLDS.filter(h => h.source_id).sort((a, b) => a.source_id.localeCompare(b.source_id, "en", { numeric: true }));
+  $("role").innerHTML = `<option value="__new">홀드</option><option value="__wall">벽으로 (홀드 아님)</option>`;
+  let saved = null, local = null, pushLocal = false;
+  try { local = JSON.parse(localStorage.getItem("outlines_" + WALL) || "null"); } catch (e) {}
+  try { const r = await fetch("/api/load" + nc); if (!r.ok) throw 0; saved = await r.json(); HAS_SERVER = true; } catch (e) { HAS_SERVER = false; }
+  const nOf = d => ((d && d.polygons) || []).length + ((d && d.types) || []).length;
+  const localNewer = local && (!saved || (local.client_saved_at || 0) > (saved.client_saved_at || 0)
+    || (!saved.client_saved_at && nOf(local) > nOf(saved)));                 // 예전 버전 페이지로 저장된 것(시간 없음)은 내용 많은 쪽
+  PROBREV = (HAS_SERVER && saved && saved.problems_rev) || 0;
+  if (localNewer) { pushLocal = HAS_SERVER && !!saved; const sp = saved && saved.problems; saved = { ...local, ...(sp ? { problems: sp } : {}) }; }   // 문제 소속은 늘 서버 것 (3D 편집과 공유)   // 브라우저 것이 더 새것이면 그걸 씀
+  saved = saved || { polygons: [], types: [] };
+  EDITS = (saved.polygons || []).map(p => ({ kind: p.kind, source_id: p.source_id || null, from_holds: p.from_holds || [], hold_type: p.hold_type || null, parts: p.parts || [p.points_cm],
+    ...(p.problem_ids ? { problem_ids: p.problem_ids } : {}) }));
+  PROBMAP = {};
+  for (const t of saved.problems || []) { const id = hitHold(t.pt_cm); if (id) PROBMAP[id] = t.problem_ids; }
+  TYPEMAP = {};
+  for (const t of saved.types || []) { const id = hitHold(t.pt_cm) ; if (id) TYPEMAP[id] = t.hold_type; }
+  for (const h of HOLDS) if (h.hold_type && !TYPEMAP[h.hold_id]) TYPEMAP[h.hold_id] = h.hold_type;
+  await Promise.all([new Promise(r => { img.onload = r; img.src = "front_photo.jpg" + nc; }), new Promise(r => { seg.onload = r; seg.src = "front_seg.png" + nc; })]);
+  S.sel.clear(); S.selEdit = -1; S.undo = []; resize(); if (!again) fit(); refresh();
+  $("status").textContent = HAS_SERVER ? "서버 연결됨 · 자동 저장 → bkred_1102/outlines_1102-01.json" : "서버 없이 열림: 클릭 추가·AI 제안·다시 만들기 안 됨 (브라우저에만 저장)";
+  if (pushLocal) { save(); say("브라우저에 남아 있던 더 새로운 수정본을 서버에 저장했습니다."); }
+  if (!again) await loadRefs();
+}
+async function loadRefs(openName) {
+  const bx = $("refbtns"); bx.innerHTML = "";
+  try {
+    const refs = await (await fetch("refs.json?" + Date.now())).json();
+    for (const r of refs) { const b = document.createElement("button"); b.textContent = r.name; b.onclick = () => openRef(r, b); bx.appendChild(b); if (r.name === openName) { curRef = null; openRef(r, b); } }
+    if (!refs.length) bx.innerHTML = '<span class="hint">없음</span>';
+  } catch (e) { bx.innerHTML = '<span class="hint">없음</span>'; }
+}
+$("fRef").onchange = async e => {
+  if (!HAS_SERVER) return say("사진 추가는 서버(outline_server.py)로 열어야 됩니다.");
+  let last = null;
+  for (const f of e.target.files) {
+    busy(`${f.name} 올리는 중…`);
+    try { const r = await (await fetch("/api/ref_upload?name=" + encodeURIComponent(f.name), { method: "POST", body: f })).json();
+      if (r.error) say(`${f.name}: ${r.error}`); else last = r.name; } catch (err) { say(`${f.name}: ${err}`); }
+  }
+  busy(""); e.target.value = ""; await loadRefs(last); if (last) say(`참고 사진 추가: ${last}`);
+};
+setMode("select");
+loadData(false);
+</script>
+</body>
+</html>

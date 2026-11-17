@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LiDAR vs 사진 3D</title>
+<style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 6px 0 0}
+select,button{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hint{color:var(--muted);font-size:12px}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;min-height:0}
+@media (max-width:640px){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.pane{position:relative;background:#e9e8e3;border-radius:8px;overflow:hidden;min-height:240px}
+.pane canvas{display:block;width:100%;height:100%}
+.cap{position:absolute;left:8px;top:8px;right:8px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;pointer-events:none}
+.cap b{font-size:13px}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <h1>11/02 검정·빨강 벽: LiDAR만 vs 사진·영상 3D 최대</h1>
+  <button id="geo">형상만 보기 (색 끄기)</button>
+  <button id="wire">와이어프레임</button>
+  <select id="right">
+    <option value="wall">오른쪽: 사진+영상 벽 메쉬</option>
+    <option value="parts">오른쪽: 홀드 76개 분리본</option>
+  </select>
+  <span class="hint">각 창 드래그 회전 · 휠 줌 · 우클릭 이동</span>
+</header>
+<main>
+  <div class="pane" id="L"><div class="cap" id="Lc"></div><div class="load">불러오는 중…</div></div>
+  <div class="pane" id="R"><div class="cap" id="Rc"></div><div class="load">불러오는 중…</div></div>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
+
+const GRAY=new THREE.MeshStandardMaterial({color:'#b9b7b0',roughness:0.85,side:THREE.DoubleSide,flatShading:false});
+let geoOnly=false,wire=false;
+
+function makePane(id){
+  const el=document.getElementById(id),r=new THREE.WebGLRenderer({antialias:true});
+  r.setPixelRatio(devicePixelRatio);r.outputColorSpace=THREE.SRGBColorSpace;el.prepend(r.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e8e3');
+  scene.add(new THREE.HemisphereLight('#ffffff','#8a8a82',1.3));
+  const sun=new THREE.DirectionalLight('#ffffff',1.8);scene.add(sun);
+  const cam=new THREE.PerspectiveCamera(40,1,0.01,1000),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+  const p={el,r,scene,cam,ctl,sun,obj:null,cap:document.getElementById(id+'c'),load:el.querySelector('.load')};
+  const fit=()=>{const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  new ResizeObserver(fit).observe(el);fit();
+  (function loop(){requestAnimationFrame(loop);ctl.update();sun.position.copy(cam.position);r.render(scene,cam)})();
+  return p;
+}
+const L=makePane('L'),R=makePane('R');
+
+function meshes(o){const a=[];o.traverse(m=>{if(m.isMesh)a.push(m)});return a}
+function stats(o){let v=0,f=0;for(const m of meshes(o)){const g=m.geometry;v+=g.attributes.position.count;f+=g.index?g.index.count/3:g.attributes.position.count/3}return{v,f}}
+function applyLook(p){if(!p.obj)return;for(const m of meshes(p.obj)){
+  if(!m.userData.orig)m.userData.orig=m.material;
+  m.material=geoOnly?GRAY:m.userData.orig;[].concat(m.material).forEach(x=>{x.wireframe=wire;x.side=THREE.DoubleSide})}}
+// face the wall: look along the thinnest axis of the main surface, from the side holds stick out to
+function frame(p,viewDir){
+  const box=new THREE.Box3().setFromObject(p.obj),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
+  const r=Math.max(s.x,s.y,s.z)*1.25;
+  p.cam.position.copy(c).addScaledVector(viewDir,r);p.cam.near=r/1000;p.cam.far=r*20;p.cam.updateProjectionMatrix();
+  p.ctl.target.copy(c);p.ctl.update();return s}
+function show(p,obj){if(p.obj)p.scene.remove(p.obj);p.obj=obj;p.scene.add(obj);applyLook(p);p.load.style.display='none'}
+
+// left: LiDAR GLB (metres). Fit a plane via PCA so the camera faces the wall whatever the scan orientation.
+(async()=>{
+  const g=(await new GLTFLoader().loadAsync('lidar_1102/2026.%2011.%202.glb')).scene;
+  g.updateMatrixWorld(true);
+  // the scan is gravity-aligned (Y up): average the normals of non-floor faces, weighted by area, to find where the wall faces
+  const nv=new THREE.Vector3(),A=new THREE.Vector3(),B=new THREE.Vector3(),Cc=new THREE.Vector3(),fn=new THREE.Vector3();
+  for(const m of meshes(g)){const geo=m.geometry;if(!geo.attributes.normal)geo.computeVertexNormals();
+    const p=geo.attributes.position,idx=geo.index,nf=idx?idx.count/3:p.count/3;
+    for(let f=0;f<nf;f++){const i0=idx?idx.getX(3*f):3*f,i1=idx?idx.getX(3*f+1):3*f+1,i2=idx?idx.getX(3*f+2):3*f+2;
+      A.fromBufferAttribute(p,i0).applyMatrix4(m.matrixWorld);B.fromBufferAttribute(p,i1).applyMatrix4(m.matrixWorld);Cc.fromBufferAttribute(p,i2).applyMatrix4(m.matrixWorld);
+      fn.subVectors(B,A).cross(Cc.clone().sub(A));const area=fn.length()/2;if(!area)continue;fn.normalize();
+      if(Math.abs(fn.y)<0.8)nv.addScaledVector(fn,area)}}
+  nv.normalize();
+  show(L,g);const s=frame(L,nv);const st=stats(g);
+  L.cap.innerHTML=`<b>LiDAR 스캔만</b> (2026. 11. 2.glb, 폰 LiDAR 앱 내보내기)<br>
+    정점 ${st.v.toLocaleString()} · 삼각형 ${Math.round(st.f).toLocaleString()} · 삼각형 한 변 ≈ 3.4 cm<br>
+    전체 범위 ${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} m (바닥·주변 포함)`;
+})().catch(e=>{L.load.textContent='불러오기 실패: '+e.message;console.error(e)});
+
+// right: photo+video photogrammetry, already in wall frame (cm, x right, y up, z out of wall)
+const ply=new PLYLoader();
+function plyMesh(geo,color){geo.computeVertexNormals();
+  const mat=color?new THREE.MeshStandardMaterial({color,roughness:0.8,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,side:THREE.DoubleSide});
+  return new THREE.Mesh(geo,mat)}
+async function loadRight(kind){
+  R.load.style.display='flex';R.load.textContent='불러오는 중…';
+  let obj,desc;
+  if(kind==='wall'){
+    obj=plyMesh(await ply.loadAsync('bkred_1102/blender/wall_cm_300k.ply'));
+    desc='<b>사진 40장 + 영상 → COLMAP 메쉬 (최대한 뽑은 것)</b><br>';
+  }else{
+    const base='bkred_1102/blender/wall_cm_panels_300k_parts/';
+    const files=(await (await fetch(base+'index.json')).json()).filter(f=>/^hold_\d+\.ply$/.test(f));
+    obj=new THREE.Group();obj.add(plyMesh(await ply.loadAsync(base+'wall.ply'),'#c9c7c0'));
+    const geos=await Promise.all(files.map(f=>ply.loadAsync(base+f)));
+    geos.forEach((g,i)=>obj.add(plyMesh(g,new THREE.Color().setHSL((i*0.618)%1,0.55,0.55))));
+    desc=`<b>홀드 분리본</b>: 벽 판 정리 + 홀드 ${files.length}개 개별 메쉬<br>`;
+  }
+  show(R,obj);const s=frame(R,new THREE.Vector3(0,0.12,1).normalize());const st=stats(obj);
+  R.cap.innerHTML=desc+`정점 ${st.v.toLocaleString()} · 삼각형 ${Math.round(st.f).toLocaleString()} · 삼각형 한 변 ≈ 1.3 cm<br>
+    벽 범위 ${(s.x/100).toFixed(1)} × ${(s.y/100).toFixed(1)} m (벽 좌표, cm 단위로 정렬됨)`;
+}
+loadRight('wall').catch(e=>{R.load.textContent='불러오기 실패: '+e.message;console.error(e)});
+
+document.getElementById('right').onchange=e=>loadRight(e.target.value).catch(err=>{R.load.textContent='불러오기 실패: '+err.message});
+document.getElementById('geo').onclick=e=>{geoOnly=!geoOnly;e.target.classList.toggle('on',geoOnly);applyLook(L);applyLook(R)};
+document.getElementById('wire').onclick=e=>{wire=!wire;e.target.classList.toggle('on',wire);applyLook(L);applyLook(R)};
+</script>
+</body>
+</html>

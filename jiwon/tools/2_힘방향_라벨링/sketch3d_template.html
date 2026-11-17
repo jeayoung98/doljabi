@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 겨냥도 힘 방향</title>
+<style>
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#5f6670; --line:#e1ddd5; --pull:#e53935; --push:#1e88e5; --both:#8e24aa; --ok:#2e7d32; --chip:#f0ede6; --sel:#1f2328; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; --sel:#e8e6e3; } }
+:root[data-theme="dark"] { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; --sel:#e8e6e3; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+.top { display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
+h1 { font-size:18px; margin:0 8px 0 0; }
+input[type=number], textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+input.chg { border-color:#f9a825; background:rgba(249,168,37,.12); }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:6px; padding:3px 9px; }
+button.primary, button.on { background:var(--sel); color:var(--card); border-color:var(--sel); }
+button.s { padding:1px 7px; font-size:13px; }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+nav a { text-decoration:none; color:var(--ink); background:var(--chip); border:2px solid transparent; border-radius:14px; padding:1px 9px; font-size:13px; }
+nav a.done { border-color:var(--ok); background:rgba(46,125,50,.12); } nav a.part { border-color:#f9a825; }
+main { max-width:1260px; margin:0 auto; padding:16px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:14px; }
+.box p { margin:4px 0; color:var(--sub); } .box b { color:var(--ink); } .box h3 { margin:12px 0 4px; font-size:15px; }
+.coefs { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+table.c { border-collapse:collapse; font-size:13px; } table.c th, table.c td { padding:2px 6px; border-bottom:1px solid var(--line); text-align:center; } table.c input { width:58px; text-align:right; }
+.scroll { overflow-x:auto; max-width:100%; }
+.hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; scroll-margin-top:120px; }
+.hhead { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:8px; }
+.hhead h2 { margin:0; font-size:20px; }
+.small { font-size:12.5px; color:var(--sub); }
+.why { font-size:13px; background:var(--chip); border-radius:6px; padding:5px 10px; margin-bottom:6px; }
+.grid { display:grid; grid-template-columns:minmax(0,470px) minmax(0,1fr); gap:18px; }
+@media (max-width: 920px) { .grid { grid-template-columns:1fr; } }
+.picwrap { align-self:start; }
+.tools { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; align-items:center; }
+.pic { position:relative; width:100%; touch-action:none; }
+.pic img { width:100%; display:block; border-radius:8px; user-select:none; -webkit-user-drag:none; }
+.pic svg { position:absolute; inset:0; width:100%; height:100%; }
+.pic svg .hit { stroke:transparent; stroke-width:14; cursor:pointer; }
+.pic svg .face { cursor:pointer; }
+.pic svg .vx { cursor:grab; }
+.pic.add svg { cursor:crosshair; }
+.side { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.vis { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+.preview { text-align:center; font-size:12px; color:var(--sub); }
+.preview input[type=range] { width:150px; }
+table.v { border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+table.v td, table.v th { padding:2px 6px; text-align:right; border-bottom:1px solid var(--line); }
+table.v th:first-child, table.v td:first-child { text-align:left; white-space:nowrap; }
+table.v tr.main td { font-weight:bold; } table.v tr.cmp td { color:var(--sub); }
+.panel { border:1px solid var(--line); border-left:6px solid var(--sel); border-radius:8px; padding:8px 10px; }
+.row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin-top:5px; }
+.row > .lab { width:70px; font-size:13px; color:var(--sub); }
+.row input[type=range] { width:160px; }
+.lv button.on[data-v="1"] { background:var(--ok); border-color:var(--ok); color:#fff; }
+.lv button.on[data-v="0.5"] { background:#f9a825; border-color:#f9a825; color:#222; }
+table.els { border-collapse:collapse; font-size:12.5px; width:100%; }
+table.els td { padding:2px 5px; border-bottom:1px solid var(--line); cursor:pointer; }
+table.els tr.selrow td { background:var(--chip); font-weight:bold; }
+.tag { display:inline-block; font-size:11.5px; padding:0 6px; border-radius:8px; color:#fff; }
+textarea { width:100%; min-height:34px; resize:vertical; }
+.eds { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; margin-bottom:10px; }
+@media (max-width: 900px) { .eds { grid-template-columns:1fr; } }
+.edlab { font-size:12.5px; color:var(--sub); margin-bottom:3px; font-weight:bold; }
+.pic .ed, .pic .ed svg { position:absolute; inset:0; width:100%; height:100%; }
+.ed3 svg { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px; touch-action:none; }
+svg[data-ed] { touch-action:none; user-select:none; }
+svg[data-ed] .hit { stroke:transparent; stroke-width:14; cursor:pointer; }
+svg[data-ed] .face, svg[data-ed] .vx { cursor:pointer; }
+svg[data-ed] rect.selbox { fill:rgba(30,136,229,.12); stroke:#1e88e5; stroke-dasharray:5 3; }
+.grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns:1fr; } }
+.step { font-size:12px; color:var(--sub); margin-left:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>3D 겨냥도 힘 방향 — <span id="prob"></span></h1>
+    <span class="small">그래프:</span><button data-view="cap">홀드 능력</button><button data-view="grav">중력 반영</button>
+    <label class="small"><input type="checkbox" id="cmp"> 외곽선 결과 겹쳐 보기</label>
+    <b id="prog"></b>
+    <button class="primary" id="save">결과 저장 (JSON)</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="box">
+    <p><b>무엇을 하나요</b> — 홀드마다 <b>겨냥도(간단한 입체)</b>를 만들고, <b>면 · 모서리 · 꼭지점</b>마다 pull·push 가 <b>가능 / 약함 / 불가</b>인지 표시해요. 면의 3D 방향은 꼭지점 위치·높이에서 자동으로 계산되고, 그걸로 8방향 pull·push(0~1)가 나와요.</p>
+    <p><b>만드는 순서</b> — <b>① 틀 잡기</b>: 템플릿(반컵·피라미드·능선)으로 시작하거나 바닥 점부터. <b>② 점</b>: <b>점 추가</b> 후 사진이나 3D 겨냥도에서 — <b>모서리 위</b>를 누르면 모서리를 나누는 점, <b>면 위</b>를 누르면 그 면 위에 점(면이 그 점을 중심으로 나뉨), <b>빈 곳</b>은 벽면 위 점(높이 0). 그다음 <b>Shift+끌기</b>나 높이 버튼으로 튀어나오게.
+      <b>③ 면</b>: <b>면 만들기</b> 후 점을 <b>둘레 순서대로</b> 클릭, 첫 점을 다시 누르면 닫혀요(바로 다음 면 이어서). <b>④ 표시</b>: <b>선택</b> 모드에서 면·모서리·꼭지점을 눌러 pull·push 표시.</p>
+    <p><b>편집</b> — 점 끌기 = 옮기기(어느 도구에서든, 3D 에서는 벽과 나란히) · <b>Shift+점 끌기 = 높이만 위아래</b> · 빈 곳 드래그 = <b>네모로 여러 점 선택</b>(3D 는 Shift+드래그, 그냥 드래그는 돌리기) · Shift+클릭 = 점 여러 개 고르기 ·
+      <b>Delete</b> = 고른 점·면 지우기 · <b>높이 키: 0 바닥 · 1 낮음 · 2 중간 · 3 높음 · ↑↓ 5%씩</b> (고른 점 모두) · <b>밑면</b> 도구 = 홀드가 벽에 닿는 둘레를 직접 찍어 그리기(주황, 찍은 점이 회색 꼭지점이 됨) → 네모 끌기·선 위 추가·Delete 로 고치기 — 반컵·처음 바닥으로 가 이 밑면에 맞춰져요. 노란 점선 = 검출 외곽선(참고) · Esc = 모드 끝내기. 면이 벽 쪽을 봐야 하면(인컷 안쪽) <b>면 방향 뒤집기</b>.</p>
+    <p><b>계산</b> — 손이 거는 힘에 pull 은 벽에서 떼어 내는 쪽, push 는 벽 쪽으로 누르는 쪽 성분이 몸 각도 α 만큼 붙어요(범위 중 최대). 접촉 법선이 −F 와 마찰각 안이면 1, 밖이면 0.
+      <b>면</b> = 그 면의 법선, <b>모서리</b> = 양쪽 면 법선 사이, <b>꼭지점</b> = 주변 면 법선들 사이 × 꼭지점 계수. 값 = 맞음 정도 × 표시(가능 1 · 약함 · 불가 0), 홀드 값 = 요소 중 최대.</p>
+    <div class="coefs">
+      <div><h3>물리 계수</h3><table class="c" id="cp"></table></div>
+      <div><h3>높이 단계 (홀드 긴 변 대비)</h3><table class="c" id="ch"></table></div>
+      <div><h3>⑤ 중력 (외곽선과 같음)</h3><div class="scroll"><table class="c" id="cg"></table></div></div>
+    </div>
+    <p style="margin-top:8px"><button id="coefReset">계수 기본값으로</button> <span class="small">노란 칸 = 기본값에서 바꾼 계수</span></p>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const D2R = Math.PI / 180, DIR = ["D","DL","L","UL","U","UR","R","DR"], MODES = ["pull", "push"];
+const COEF0 = {mu:0.9, amin:0, amax:40, weak:0.5, vfac:0.5, lv:{lo:0.15, mid:0.3, hi:0.5}, gravity:structuredClone(DATA.gravity)};
+const KEY = "sketch3d_" + DATA.problem + "_v1", V3 = 380;
+const $ = s => document.querySelector(s);
+let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+for (const id in S.holds || {}) S.holds[id].verts = S.holds[id].verts.filter(v => [v.x, v.y, v.z].every(Number.isFinite));
+S.coef ??= structuredClone(COEF0); S.view ??= "cap"; S.cmp ??= true; S.holds ??= {};
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const HD = id => DATA.holds.find(h => h.id === id);
+const baseVerts = pts => pts.map((p, i) => ({id: i, x: p[0], y: p[1], z: 0, base: true}));
+const footPts = st => { if (!st.footIds) return null; const by = Object.fromEntries(st.verts.map(v => [v.id, v])); return st.footIds.map(i => by[i]).filter(Boolean).map(v => [v.x, v.y]); };
+const foot = h => footPts(H(h.id)) || h.outline;                          // 밑면 = 사람이 그린 벽에 닿는 둘레 (st.footIds = 그 꼭지점들 순서), 없으면 검출 외곽선
+function H(id) {
+  if (!S.holds[id]) { const h = HD(id); S.holds[id] = {verts: baseVerts(h.base), next: h.base.length, mfaces: [], nf: 0, labels: {}, done: false, memo: "", cam: {yaw: 35, pitch: -35}}; }
+  const st = S.holds[id]; st.nf ??= 0; delete st.foot;                    // st.foot = 이전 판(좌표만 있던 밑면), 안 씀
+  st.mfaces.forEach((m, i) => { if (m.fid === undefined) { if (st.labels["m:" + i]) { st.labels["m:x" + st.nf] = st.labels["m:" + i]; delete st.labels["m:" + i]; } m.fid = "x" + st.nf++; } });
+  return st;
+}
+const mode = {}, sel = {}, msel = {}, fsel = {}; let ptr = null, lastHold = null;
+const tool = id => mode[id]?.kind || "select";
+
+// ---------- 벡터 ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const u2 = th => [-Math.sin(th), Math.cos(th), 0];                       // 화면: x 오른쪽, y 아래, z 벽 밖(카메라 쪽). 0=D 90=L 180=U 270=R
+const angOf = (x, y) => ((Math.atan2(-x, y) / D2R) % 360 + 360) % 360;
+const dirName = a => DIR[Math.round(a / 45) % 8];
+const P3 = v => [v.x, v.y, v.z];
+
+// ---------- 기하 ----------
+function hull2d(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), q) <= 1e-9) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), q) <= 1e-9) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function autoFaces(h) {                                                // 도움 버튼용: 지금 점들을 볼록하게 감싼 면 (벽에 붙은 바닥면 제외)
+  const V = H(h.id).verts, byId = Object.fromEntries(V.map(v => [v.id, v])), groups = new Map(), tol = Math.max(0.5, h.size * 0.004);
+  for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) for (let k = j + 1; k < V.length; k++) {
+    const a = P3(V[i]), nn = cross(sub(P3(V[j]), a), sub(P3(V[k]), a)); if (len(nn) < 1e-6) continue;
+    let n = unit(nn), d = dot(n, a), pos = 0, neg = 0;
+    for (const q of V) { const s = dot(n, P3(q)) - d; if (s > tol) pos++; else if (s < -tol) neg++; }
+    if (pos && neg) continue;
+    const o = pos === 0 && neg === 0 ? (n[2] >= 0 ? n : mul(n, -1)) : (pos ? mul(n, -1) : n); if (o[2] < -0.98) continue;
+    const dd = dot(o, a), key = o.map(x => Math.round(x * 50)).join(",") + "|" + Math.round(dd / tol);
+    if (!groups.has(key)) groups.set(key, {n: o, ids: new Set()}); const g = groups.get(key);
+    for (const q of V) if (Math.abs(dot(o, P3(q)) - dd) <= tol) g.ids.add(q.id);
+  }
+  const out = [];
+  for (const g of groups.values()) { const ids = [...g.ids]; if (ids.length < 3) continue;
+    const c = ids.reduce((s, i) => add(s, P3(byId[i])), [0, 0, 0]).map(x => x / ids.length);
+    const e1 = unit(Math.abs(g.n[2]) < 0.9 ? cross(g.n, [0, 0, 1]) : cross(g.n, [1, 0, 0])), e2 = cross(g.n, e1);
+    const poly = hull2d(ids.map(i => { const r = sub(P3(byId[i]), c); return [dot(r, e1), dot(r, e2), i]; })).map(q => q[2]); if (poly.length >= 3) out.push({vs: poly, hint: g.n}); }
+  return out;
+}
+function addFaces(st, list) {
+  const have = new Set(st.mfaces.map(m => [...m.vs].sort((a, b) => a - b).join(",")));
+  for (const f of list) { const k = [...f.vs].sort((a, b) => a - b).join(","); if (!have.has(k)) { st.mfaces.push({fid: st.nf++, vs: f.vs, flip: false, hint: f.hint, name: f.name}); have.add(k); } }
+}
+function geom(h) {                                                      // 면 = 사람이 만든 면만
+  const st = H(h.id), V = st.verts, byId = Object.fromEntries(V.map(v => [v.id, v]));
+  const faces = [], allC = V.reduce((s, v) => add(s, P3(v)), [0, 0, 0]).map(x => x / (V.length || 1));
+  st.mfaces.forEach(m => {                                              // 뉴웰 법선. 방향: 템플릿 힌트 > 홀드 중심 바깥쪽, 그 뒤 뒤집기
+    const vs = m.vs.filter(i => byId[i]); if (vs.length < 3) return;
+    let n = [0, 0, 0]; vs.forEach((i, k) => { const a = P3(byId[i]), b = P3(byId[vs[(k + 1) % vs.length]]); n = add(n, [(a[1] - b[1]) * (a[2] + b[2]), (a[2] - b[2]) * (a[0] + b[0]), (a[0] - b[0]) * (a[1] + b[1])]); });
+    if (len(n) < 1e-9) return; n = unit(n); const c = vs.reduce((s, i) => add(s, P3(byId[i])), [0, 0, 0]).map(x => x / vs.length);
+    const ref = m.hint ? dot(n, m.hint) : dot(n, sub(c, allC)); if (ref < -1e-6 || (Math.abs(ref) <= 1e-6 && n[2] < 0)) n = mul(n, -1); if (m.flip) n = mul(n, -1);
+    faces.push({key: "m:" + m.fid, vs, n, fid: m.fid, name: m.name || ""});
+  });
+  const emap = new Map();
+  faces.forEach((f, fi) => f.vs.forEach((a, k) => { const b = f.vs[(k + 1) % f.vs.length], key = "e:" + Math.min(a, b) + "-" + Math.max(a, b);
+    if (!emap.has(key)) emap.set(key, {key, a: Math.min(a, b), b: Math.max(a, b), faces: []}); emap.get(key).faces.push(fi); }));
+  const flat = v => Math.abs(v.z) < 1e-6;
+  const edges = [...emap.values()].filter(e => !(flat(byId[e.a]) && flat(byId[e.b])));
+  const verts = V.filter(v => !flat(v)).map(v => ({key: "v:" + v.id, id: v.id, faces: faces.map((f, fi) => f.vs.includes(v.id) ? fi : -1).filter(x => x >= 0)}));
+  return {faces, edges, verts, byId};
+}
+// ---------- 물리 ----------
+function align(theta, n, kind) {
+  const C = S.coef, CF = Math.cos(Math.atan(C.mu)), v = u2(theta * D2R); let best = 0;
+  for (let al = C.amin; al <= C.amax + 1e-9; al += 5) { const A = al * D2R, z = kind === "pull" ? Math.sin(A) : -Math.sin(A);
+    const R = [-Math.cos(A) * v[0], -Math.cos(A) * v[1], -z]; best = Math.max(best, (dot(R, n) - CF) / (1 - CF)); }
+  return Math.max(0, best);
+}
+function between(ns) { if (ns.length < 2) return ns; const out = [...ns];
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) for (let t = 1; t < 6; t++) out.push(unit(add(mul(ns[i], 1 - t / 6), mul(ns[j], t / 6))));
+  return out; }
+function elements(h, G) {
+  const out = [];
+  G.faces.forEach((f, fi) => out.push({key: f.key, kind: "face", ns: [f.n], fi}));
+  G.edges.forEach(e => out.push({key: e.key, kind: "edge", ns: between(e.faces.map(fi => G.faces[fi].n)), e}));
+  G.verts.forEach(v => { const ns = v.faces.map(fi => G.faces[fi].n); if (ns.length) out.push({key: v.key, kind: "vert", ns: between(ns), v}); });
+  return out;
+}
+const lab = (st, key) => st.labels[key] || {pull: 0, push: 0};
+const lvVal = x => x === 1 ? 1 : x === 0.5 ? S.coef.weak : 0;
+function elProfile(el, lv) {
+  const out = {};
+  for (const m of MODES) { const w = lv[m] * (el.kind === "vert" ? S.coef.vfac : 1);
+    out[m] = DIR.map((d, i) => { if (!w) return 0; let s = 0, c = 0; for (let o = -20; o <= 20; o += 5) { let b = 0; for (const n of el.ns) b = Math.max(b, align(i * 45 + o, n, m)); s += b; c++; } return s / c * w; }); }
+  return out;
+}
+function profile(h, G) {
+  const st = H(h.id), els = elements(h, G), out = {pull: DIR.map(() => 0), push: DIR.map(() => 0), per: {}};
+  for (const el of els) { const L = lab(st, el.key); if (!L.pull && !L.push) continue;
+    const p = elProfile(el, {pull: lvVal(L.pull), push: lvVal(L.push)}); out.per[el.key] = p;
+    for (const m of MODES) p[m].forEach((v, i) => out[m][i] = Math.max(out[m][i], v)); }
+  for (const m of MODES) out[m + "G"] = out[m].map((v, i) => v * S.coef.gravity[m][i]);
+  return {...out, els};
+}
+const faceInfo = n => ({psi: Math.round(angOf(n[0], n[1])), tau: Math.round(Math.acos(Math.max(-1, Math.min(1, n[2]))) / D2R)});
+const tauName = t => t < 37 ? "정면" : t < 72 ? "슬로피" : t <= 100 ? "수직" : "인컷";
+
+// ---------- 3D 보기 변환 ----------
+function view3(h) {                                                    // 화면 = M·(p − c) × sc + 가운데
+  const cam = H(h.id).cam, ya = cam.yaw * D2R, pi = cam.pitch * D2R, sy = Math.sin(ya), cy = Math.cos(ya), sp = Math.sin(pi), cp = Math.cos(pi);
+  const M = [[cy, 0, sy], [sy * sp, cp, -cy * sp], [-sy * cp, sp, cy * cp]];
+  const bx = h.base.reduce((s, p) => s + p[0], 0) / h.base.length, by = h.base.reduce((s, p) => s + p[1], 0) / h.base.length;
+  const c = [bx, by, h.size * 0.15], sc = (V3 - 60) / (h.size * 1.45);
+  const fwd = p => { const r = sub(p, c); return [dot(M[0], r), dot(M[1], r), dot(M[2], r)]; };
+  const scr = p => { const v = fwd(p); return [V3 / 2 + v[0] * sc, V3 / 2 + v[1] * sc, v[2]]; };
+  const unproj = (sx, sy2, n, d) => { const v0 = (sx - V3 / 2) / sc, v1 = (sy2 - V3 / 2) / sc, base = add(c, add(mul(M[0], v0), mul(M[1], v1))), den = dot(n, M[2]);
+    if (Math.abs(den) < 0.05) return null; return add(base, mul(M[2], (d - dot(n, base)) / den)); };
+  return {M, sc, fwd, scr, unproj, nview: n => [dot(M[0], n), dot(M[1], n), dot(M[2], n)]};
+}
+// ---------- 그림 ----------
+const colOf = L => L.pull && L.push ? "var(--both)" : L.pull ? "var(--pull)" : L.push ? "var(--push)" : null;
+const opOf = L => Math.max(L.pull, L.push) === 1 ? 0.42 : 0.22;
+const isSel = (id, k) => sel[id] === k, inM = (id, vid) => msel[id]?.has(vid);
+function drawEditor(h, G, which) {                                      // which = "photo" | "3d"
+  const st = H(h.id), id = h.id, md = mode[id], by = G.byId, T = which === "3d" ? view3(h) : null;
+  const pos = v => T ? T.scr(P3(v)) : [v.x, v.y, v.z];
+  const W = T ? V3 : h.W, Hh = T ? V3 : h.H;
+  let o = `<svg viewBox="0 0 ${W} ${Hh}" ${T ? 'class="v3"' : 'preserveAspectRatio="none"'} data-ed="${which}" data-h="${id}">`;
+  const ftl = md?.kind === "foot" && !md.draw, FP = footPts(st), pts = a => a.map(p => (T ? T.scr([p[0], p[1], 0]) : p).slice(0, 2).join(",")).join(" ");
+  if (T) o += `<rect width="${W}" height="${Hh}" fill="var(--bg)"/>`;
+  o += `<polygon points="${pts(h.outline)}" fill="none" stroke="${T ? "var(--sub)" : "#ffeb3b"}" stroke-width="1" stroke-dasharray="4 3" opacity="${T ? .45 : .6}"/>`;   // 검출 외곽선 = 참고용
+  if (FP) o += `<polygon points="${pts(FP)}" fill="#ff9800" fill-opacity="${T ? .18 : .1}" stroke="#ff9800" stroke-width="${ftl ? 3 : 2}"/>`;   // 사람이 그린 밑면
+  if (md?.draw?.length) o += `<polyline points="${pts(md.draw.map(i => by[i]).filter(Boolean).map(v => [v.x, v.y]))}" fill="none" stroke="#ff9800" stroke-width="3" stroke-dasharray="7 4"/>`;
+  const vis = G.faces.map(f => !T || T.nview(f.n)[2] > 0.02);
+  const order = G.faces.map((f, fi) => ({f, fi, d: f.vs.reduce((s, i) => s + pos(by[i])[2], 0) / f.vs.length})).sort((a, b) => a.d - b.d);
+  order.forEach(({f, fi}) => { if (!vis[fi]) return; const L = lab(st, f.key), c = colOf(L);
+    o += `<polygon class="face" data-el="${f.key}" points="${f.vs.map(i => pos(by[i]).slice(0, 2).join(",")).join(" ")}" fill="${c || "#fff59d"}" fill-opacity="${c ? opOf(L) + (T ? 0.1 : 0) : (T ? 0.55 : 0.22)}" stroke="${isSel(id, f.key) ? "#000" : (T ? "none" : "#fff")}" stroke-width="${isSel(id, f.key) ? 3 : 1.2}"/>`; });
+  G.edges.forEach(e => { const [a, b] = [pos(by[e.a]), pos(by[e.b])], L = lab(st, e.key), c = colOf(L), shown = e.faces.some(fi => vis[fi]), ln = `x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`;
+    if (isSel(id, e.key)) o += `<line ${ln} stroke="#000" stroke-width="9" stroke-linecap="round"/>`;
+    o += `<line ${ln} stroke="${c || (T ? "var(--ink)" : "#fff")}" stroke-width="${c ? 5 : T ? 1.4 : 1.6}" stroke-linecap="round" ${shown ? "" : 'stroke-dasharray="5 4" opacity=".55"'}/>`;
+    if (!md) o += `<line class="hit" data-el="${e.key}" ${ln}/>`; });
+  if (md?.kind === "mface" && md.vs.length) o += `<polyline points="${md.vs.map(i => by[i]).filter(Boolean).map(v => pos(v).slice(0, 2).join(",")).join(" ")}" fill="none" stroke="#00b8d4" stroke-width="4" stroke-dasharray="8 4"/>`;
+  st.verts.forEach(v => { const [x, y] = pos(v), k = "v:" + v.id, L = lab(st, k), c = colOf(L), seq = md?.draw || md?.vs, inSeq = seq?.includes(v.id), hot = isSel(id, k) || inM(id, v.id), r = v.z > 0 ? 7 : 5;
+    o += `<circle class="vx" data-vid="${v.id}" cx="${x}" cy="${y}" r="${r}" fill="${inSeq ? (md.draw ? "#ff9800" : "#00b8d4") : v.z > 0 ? (c || "#ffca28") : "#9e9e9e"}" stroke="${hot ? "#e53935" : "#fff"}" stroke-width="${hot ? 3.5 : 2}" opacity="${ftl ? .3 : 1}"/>`;
+    if (v.z > 0 && !T && !ftl) o += `<text x="${x + 10}" y="${y - 8}" font-size="12" font-weight="bold" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" pointer-events="none">${Math.round(v.z / h.size * 100)}%</text>`;
+    if (inSeq) o += `<text x="${x}" y="${y + 4}" font-size="11" font-weight="bold" fill="#000" text-anchor="middle" pointer-events="none">${seq.indexOf(v.id) + 1}</text>`; });
+  if (ftl && FP) st.footIds.forEach(i => { const v = by[i]; if (!v) return; const [x, y] = pos(v), hot = fsel[id] === i;   // 밑면 점 = 주황 네모
+    o += `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="#ff9800" stroke="${hot ? "#e53935" : "#fff"}" stroke-width="${hot ? 3 : 1.5}"/>`; });
+  return o + `</svg>`;
+}
+function polar(a, b, ca, cb) {
+  const R = 74, c = 88, mx = Math.max(1, ...a, ...b);
+  let s = `<svg viewBox="0 0 176 176" width="176" height="176">`;
+  [0.5, 1].forEach(f => s += `<circle cx="${c}" cy="${c}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += `<line x1="${c}" y1="${c}" x2="${c - Math.sin(t) * R}" y2="${c + Math.cos(t) * R}" stroke="var(--line)"/><text x="${c - Math.sin(t) * (R + 9)}" y="${c + Math.cos(t) * (R + 9) + 4}" font-size="10" text-anchor="middle" fill="var(--sub)">${d}</text>`; });
+  const bar = (v, t, col) => { if (!(v > 0.005)) return ""; const r = 4 + (R - 4) * v / mx, w = 0.15, p = (aa, rr) => `${c - Math.sin(aa) * rr},${c + Math.cos(aa) * rr}`;
+    return `<polygon points="${p(t - w, 4)} ${p(t - w, r)} ${p(t + w, r)} ${p(t + w, 4)}" fill="${col}" opacity=".85"/>`; };
+  DIR.forEach((d, i) => { const t = i * Math.PI / 4; s += bar(a[i], t - 0.17, "var(--pull)") + bar(b[i], t + 0.17, "var(--push)"); });
+  if (ca) for (const [arr, col] of [[ca, "var(--pull)"], [cb, "var(--push)"]]) { const pts = arr.map((v, i) => { const t = i * Math.PI / 4, r = 4 + (R - 4) * v / mx; return `${c - Math.sin(t) * r},${c + Math.cos(t) * r}`; }).join(" ");
+    s += `<polygon points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
+  return s + `</svg>`;
+}
+const LV = [[0, "불가"], [0.5, "약함"], [1, "가능"]];
+const lvBtns = (key, m, cur) => `<span class="lv">${LV.map(([v, t]) => `<button class="s ${cur === v ? "on" : ""}" data-lv="${m}" data-v="${v}" data-key="${key}">${t}</button>`).join("")}</span>`;
+function elName(G, key) {
+  if (key.startsWith("v:")) return "꼭지점 " + key.slice(2);
+  if (key.startsWith("e:")) return "모서리 " + key.slice(2).replace("-", "–");
+  const f = G.faces.find(x => x.key === key); if (!f) return key; const fi = faceInfo(f.n);
+  return `${f.name ? f.name + " " : "면 "}${f.vs.join("-")} (${dirName(fi.psi)}·${tauName(fi.tau)})`;
+}
+function heightRow(pc) { const C = S.coef.lv;
+  return `<div class="row"><span class="lab">높이</span>${[["바닥 0", 0], ["낮음", C.lo], ["중간", C.mid], ["높음", C.hi]].map(([t, f]) => `<button class="s ${pc !== null && Math.abs(pc - f * 100) < 1 ? "on" : ""}" data-z="${f}">${t}</button>`).join("")}
+    ${pc === null ? "" : `<input type="range" data-zr min="0" max="80" step="1" value="${pc}"><input type="number" data-zn min="0" max="80" step="1" value="${pc}" style="width:56px"> %`}</div>`; }
+function panel(h, G, pr) {
+  const st = H(h.id), id = h.id, key = sel[id], ms = msel[id];
+  if (ms && ms.size > 1) return `<div class="panel"><b>꼭지점 ${ms.size}개 선택</b> <span class="small">(${[...ms].join(", ")})</span>${heightRow(null)}
+    <div class="row"><button class="s" data-delsel>고른 점 모두 지우기</button><span class="small">(Delete 키) · Esc = 선택 풀기</span></div></div>`;
+  if (!key) return `<div class="small">선택 모드에서 면·모서리·꼭지점을 누르면 여기서 고치고 pull·push 를 표시할 수 있어요.</div>`;
+  const L = lab(st, key), el = pr.els.find(e => e.key === key); let info = "", extra = "";
+  if (key.startsWith("v:")) { const v = st.verts.find(x => x.id === +key.slice(2)); if (!v) return "";
+    const pc = Math.round(v.z / h.size * 100), nf = G.faces.filter(f => f.vs.includes(v.id)).length;
+    info = `높이 ${pc}% · 이 점을 쓰는 면 ${nf}개`;
+    extra = heightRow(pc) + `<div class="row"><span class="small">위치는 사진이나 3D 에서 점을 끌어서 옮겨요</span><span style="flex:1"></span><button class="s" data-delsel>꼭지점 지우기</button><span class="small">(Delete)</span></div>`; }
+  else if (key.startsWith("e:")) { const fs = el ? el.e.faces.map(fi => G.faces[fi].n) : [];
+    info = fs.length === 2 ? `두 면 사이 각 ${Math.round(180 - Math.acos(Math.max(-1, Math.min(1, dot(fs[0], fs[1])))) / D2R)}° (작을수록 날카로운 엣지)` : `한 면에만 붙은 모서리`; }
+  else { const f = G.faces.find(x => x.key === key); if (!f) return ""; const fi = faceInfo(f.n);
+    info = `면이 ${dirName(fi.psi)} 쪽(${fi.psi}°)을 보고, 벽 기준 기울기 τ ${fi.tau}° (${tauName(fi.tau)})`;
+    extra = `<div class="row"><button class="s" data-flip="${f.fid}">면 방향 뒤집기</button><button class="s" data-delsel>이 면 지우기</button><span class="small">(Delete)</span></div>`; }
+  let one = ""; if (el && (L.pull || L.push)) { const p = pr.per[key], bi = a => a.indexOf(Math.max(...a));
+    one = `<div class="small">이 요소만: <b style="color:var(--pull)">pull 최대 ${DIR[bi(p.pull)]} ${Math.max(...p.pull).toFixed(2)}</b> · <b style="color:var(--push)">push 최대 ${DIR[bi(p.push)]} ${Math.max(...p.push).toFixed(2)}</b></div>`; }
+  return `<div class="panel"><b>${elName(G, key)}</b> <span class="small">${info}</span>${extra}
+    ${el ? `<div class="row"><span class="lab">pull</span>${lvBtns(key, "pull", L.pull)}</div><div class="row"><span class="lab">push</span>${lvBtns(key, "push", L.push)}</div>${one}` : (key.startsWith("v:") ? `<div class="small">면에 속한, 높이가 있는 점만 힘을 표시할 수 있어요.</div>` : "")}</div>`;
+}
+function elTable(h, G, pr) {
+  const st = H(h.id), rows = pr.els.filter(e => e.kind === "face" || lab(st, e.key).pull || lab(st, e.key).push || sel[h.id] === e.key);
+  const t = v => v === 1 ? `<span class="tag" style="background:var(--ok)">가능</span>` : v === 0.5 ? `<span class="tag" style="background:#f9a825;color:#222">약함</span>` : `<span class="small">불가</span>`;
+  return `<div class="small">면 ${pr.els.filter(e => e.kind === "face").length} · 모서리 ${pr.els.filter(e => e.kind === "edge").length} · 꼭지점 ${pr.els.filter(e => e.kind === "vert").length} — 목록 = 모든 면 + 표시한 모서리·꼭지점</div>
+    ${rows.length ? `<table class="els"><tr><td class="small">요소</td><td class="small">pull</td><td class="small">push</td><td></td></tr>${rows.map(e => { const L = lab(st, e.key); return `<tr data-pick="${e.key}" class="${sel[h.id] === e.key ? "selrow" : ""}"><td>${elName(G, e.key)}</td><td>${t(L.pull)}</td><td>${t(L.push)}</td><td>${e.kind === "face" ? `<button class="s" data-delrow="${e.key}" title="이 면 지우기">✕</button>` : ""}</td></tr>`; }).join("")}</table>` : `<div class="small">아직 면이 없어요. 템플릿을 넣거나 "면 만들기"로 만드세요.</div>`}`;
+}
+function holdHTML(h) {
+  const st = H(h.id), G = geom(h), pr = profile(h, G), md = mode[h.id], grav = S.view === "grav", tl = tool(h.id);
+  const oP = DIR.map(d => h.outline_pull[d]), oS = DIR.map(d => h.outline_push[d]), g = S.coef.gravity;
+  const oPG = oP.map((v, i) => v * g.pull[i]), oSG = oS.map((v, i) => v * g.push[i]);
+  const f = v => v.toFixed(2), row = (lb, arr, cls, col) => `<tr class="${cls}"><td style="${col}">${lb}</td>${arr.map(v => `<td>${f(v)}</td>`).join("")}</tr>`;
+  const hint = tl === "select" ? "누르기 = 선택 · 점 끌기 = 옮기기(Shift = 높이) · 높이 키 0·1·2·3·↑↓ · 빈 곳 드래그 = 네모 선택(3D 는 Shift) · 3D 빈 곳 드래그 = 돌리기 · Delete = 지우기"
+    : tl === "addv" ? "모서리 위 = 모서리를 나누는 점 · 면 위 = 그 면 위에 점(면이 그 점 중심으로 나뉨) · 빈 곳 = 벽면 위 점(높이 0) → Shift+끌기로 높이 · Esc = 끝"
+    : tl === "foot" && md.draw ? `밑면 그리는 중 (${md.draw.length}개): 홀드가 벽에 닿는 둘레를 순서대로 누르기 (사진 = 벽 위, 회색 점을 누르면 그 점 사용) → 1번 점 다시 누르기 또는 "밑면 닫기" · Backspace = 마지막 점 취소 · Esc = 그만`
+    : tl === "foot" ? "밑면(주황): 네모 끌기 = 옮기기 · 주황 선 위 누르기 = 점 추가 · 네모 누르고 Delete = 지우기 · 다시 그리려면 \"밑면 새로 그리기\" · Esc = 끝"
+    : `점을 둘레 순서대로 누르기 (${md.vs.length}개) → 첫 점 다시 누르기 또는 "면 닫기" · Backspace = 마지막 점 취소 · Esc = 끝`;
+  return `<div class="hhead"><h2>${h.id}번 · ${h.type}</h2>${h.note ? `<span class="small">노트 "${h.note}"</span>` : ""}<span style="flex:1"></span>
+      <label><input type="checkbox" data-done ${st.done ? "checked" : ""}> 이 홀드 끝</label></div>
+    ${h.why ? `<div class="why"><b>외곽선 단계 판단</b> ${h.why}</div>` : ""}
+    <div class="tools"><span class="step">도구</span><button class="s ${tl === "select" ? "on" : ""}" data-mode="select">선택</button><button class="s ${tl === "addv" ? "on" : ""}" data-mode="addv">점 추가</button><button class="s ${tl === "mface" ? "on" : ""}" data-mode="mface">면 만들기</button><button class="s ${tl === "foot" ? "on" : ""}" data-mode="foot" title="벽에 닿는 바닥 둘레 고치기">밑면</button>
+      ${tl === "mface" ? `<button class="s primary" data-mdone>면 닫기</button><button class="s" data-mundo>마지막 점 취소</button>` : ""}
+      ${tl === "foot" && md.draw ? `<button class="s primary" data-footclose>밑면 닫기</button><button class="s" data-footundo>마지막 점 취소</button>`
+        : tl === "foot" ? `<button class="s" data-footnew>밑면 새로 그리기</button><button class="s" data-footdel ${fsel[h.id] == null ? "disabled" : ""}>고른 밑면 점 지우기</button><span class="small">밑면 점 ${st.footIds?.length || 0}개 · 노란 점선 = 검출 외곽선(참고)</span>` : ""}
+      <span class="step">틀</span><button class="s" data-tpl="cup" title="외곽선(바닥면)에 맞춘, 입구가 위인 반쪽 컵 (저그용)">반컵(저그)</button><button class="s" data-tpl="pyr">피라미드</button><button class="s" data-tpl="ridge">능선</button><button class="s" data-auto title="지금 점들을 볼록하게 감싼 면 추가">볼록 면 추가</button><button class="s" data-tpl="reset" title="점·면을 지우고 밑면 둘레의 회색 점으로 다시 시작">처음 바닥으로</button></div>
+    <div class="small" style="margin-bottom:6px">${hint}</div>
+    <div class="eds"><div><div class="edlab">사진 위 (위에서 본 모습)</div><div class="pic" style="aspect-ratio:${h.W} / ${h.H}"><img src="${h.img}" alt="${h.id}번 홀드" draggable="false"><div class="ed" data-ed="photo">${drawEditor(h, G, "photo")}</div></div></div>
+      <div><div class="edlab">3D 겨냥도 (돌리기 = 빈 곳 드래그, 점선 = 안 보이는 선)</div><div class="ed ed3" data-ed="3d">${drawEditor(h, G, "3d")}</div>
+        <div class="small">좌우 <input type="range" data-cam="yaw" min="-90" max="90" value="${st.cam.yaw}"> 위아래 <input type="range" data-cam="pitch" min="-90" max="90" value="${st.cam.pitch}"> <button class="s" data-camreset>정면</button><button class="s" data-camside>옆</button><button class="s" data-camdef>위에서 비스듬히</button><button class="s" data-camlow>아래에서</button></div></div></div>
+    <div class="grid2"><div>
+        <div class="vis">${polar(grav ? pr.pullG : pr.pull, grav ? pr.pushG : pr.push, S.cmp ? (grav ? oPG : oP) : null, S.cmp ? (grav ? oSG : oS) : null)}
+        <div class="scroll"><table class="v"><tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>
+          ${row("겨냥도 pull", grav ? pr.pullG : pr.pull, "main", "color:var(--pull)")}${row("겨냥도 push", grav ? pr.pushG : pr.push, "main", "color:var(--push)")}
+          ${row("외곽선 pull", grav ? oPG : oP, "cmp", "")}${row("외곽선 push", grav ? oSG : oS, "cmp", "")}</table>
+          <div class="small">${grav ? "중력 반영" : "홀드 능력"} · 외곽선 = 단계 계수 결과(그래프 점선)</div></div></div>
+        <label class="small">메모<textarea data-memo placeholder="겨냥도를 이렇게 그린 이유, 암장에서 확인한 것">${st.memo || ""}</textarea></label></div>
+      <div>${panel(h, G, pr)}${elTable(h, G, pr)}</div></div>`;
+}
+function renderHold(id) { document.getElementById("h" + id).innerHTML = holdHTML(HD(id)); progress(); }
+function redrawEditors(id) { const h = HD(id), G = geom(h), sec = document.getElementById("h" + id);
+  sec.querySelector('.ed[data-ed="photo"]').innerHTML = drawEditor(h, G, "photo"); sec.querySelector('.ed[data-ed="3d"]').innerHTML = drawEditor(h, G, "3d"); }
+const inp = (path, v, def, step, min, max) => `<input type="number" data-p="${path}" value="${v}" step="${step}" min="${min}" max="${max}" class="${v !== def ? "chg" : ""}">`;
+function renderCoef() {
+  const C = S.coef, D0 = COEF0;
+  $("#cp").innerHTML = `<tr><td>마찰계수 μ</td><td>${inp("mu", C.mu, D0.mu, 0.05, 0.1, 3)}</td><td class="small">마찰각 ${Math.round(Math.atan(C.mu) / D2R)}°</td></tr>
+    <tr><td>몸 각도 α 최소</td><td>${inp("amin", C.amin, D0.amin, 5, 0, 80)}</td><td class="small">°</td></tr><tr><td>몸 각도 α 최대</td><td>${inp("amax", C.amax, D0.amax, 5, 0, 80)}</td><td class="small">°</td></tr>
+    <tr><td>"약함" 값</td><td>${inp("weak", C.weak, D0.weak, 0.05, 0, 1)}</td><td></td></tr><tr><td>꼭지점 계수</td><td>${inp("vfac", C.vfac, D0.vfac, 0.05, 0, 1)}</td><td class="small">작은 접점</td></tr>`;
+  $("#ch").innerHTML = [["lo", "낮음"], ["mid", "중간"], ["hi", "높음"]].map(([k, t]) => `<tr><td>${t}</td><td>${inp(`lv.${k}`, C.lv[k], D0.lv[k], 0.05, 0, 1)}</td></tr>`).join("");
+  $("#cg").innerHTML = `<tr><th></th>${DIR.map(d => `<th>${d}</th>`).join("")}</tr>` + MODES.map(m => `<tr><td>${m}</td>${DIR.map((d, i) => `<td>${inp(`gravity.${m}.${i}`, C.gravity[m][i], D0.gravity[m][i], 0.05, 0, 1)}</td>`).join("")}</tr>`).join("");
+}
+function render() {
+  $("#prob").textContent = `${DATA.problem} (${DATA.image}, 홀드 ${DATA.holds.length}개)`;
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view)); $("#cmp").checked = S.cmp;
+  $("#list").innerHTML = DATA.holds.map(h => `<section class="hold" id="h${h.id}" data-h="${h.id}"></section>`).join("");
+  DATA.holds.forEach(h => renderHold(h.id));
+}
+function progress() {
+  let done = 0;
+  $("#nav").innerHTML = DATA.holds.map(h => { const st = S.holds[h.id], ok = st?.done, part = !ok && st && st.mfaces.length; done += !!ok;
+    return `<a href="#h${h.id}" class="${ok ? "done" : part ? "part" : ""}">${h.id} ${h.type}</a>`; }).join("");
+  $("#prog").textContent = `완료 ${done} / ${DATA.holds.length} 홀드`;
+}
+// ---------- 편집 동작 ----------
+function delVertex(st, vid) {
+  st.verts = st.verts.filter(v => v.id !== vid); st.mfaces.forEach(m => m.vs = m.vs.filter(i => i !== vid));
+  if (st.footIds) { st.footIds = st.footIds.filter(i => i !== vid); if (st.footIds.length < 3) delete st.footIds; }
+  for (const m of st.mfaces.filter(m => m.vs.length < 3)) delete st.labels["m:" + m.fid];
+  st.mfaces = st.mfaces.filter(m => m.vs.length >= 3); delete st.labels["v:" + vid];
+  for (const k of Object.keys(st.labels)) if (k.startsWith("e:") && k.slice(2).split("-").map(Number).includes(vid)) delete st.labels[k];
+}
+function delFace(st, fid) { st.mfaces = st.mfaces.filter(m => String(m.fid) !== String(fid)); delete st.labels["m:" + fid]; }
+function deleteSelection(id) {
+  const st = H(id), ms = msel[id], k = sel[id];
+  if (ms && ms.size) { for (const vid of ms) delVertex(st, vid); msel[id] = new Set(); sel[id] = null; return true; }
+  if (!k) return false;
+  if (k.startsWith("v:")) delVertex(st, +k.slice(2)); else if (k.startsWith("m:")) delFace(st, k.slice(2)); else return false;
+  sel[id] = null; return true;
+}
+function closeFace(id) {
+  const st = H(id), md = mode[id]; if (!md || md.vs.length < 3) return false;
+  const fid = st.nf++; st.mfaces.push({fid, vs: md.vs, flip: false}); md.vs = []; sel[id] = "m:" + fid; return true;
+}
+function setTool(id, t) { fsel[id] = null;
+  if (t === "select") delete mode[id]; else mode[id] = {kind: t, vs: []};
+  if (t === "foot" && !H(id).footIds) footStart(id); }                   // 밑면이 아직 없으면 바로 그리기 시작
+function footStart(id) {                                                 // 새로 그리기: 면에 안 쓰인 자동 회색 점(검출 외곽선에서 만든 것)은 치움
+  const st = H(id), used = new Set(st.mfaces.flatMap(m => m.vs));
+  for (const v of st.verts.filter(v => v.base && v.z === 0 && !used.has(v.id))) delVertex(st, v.id);
+  delete st.footIds; mode[id] = {kind: "foot", vs: [], draw: []}; fsel[id] = null; }
+function footUndo(id) { const st = H(id), d = mode[id]?.draw, vid = d?.pop(); if (vid == null) return;   // 이번에 새로 찍은 점이고 면에 안 쓰였으면 점도 지움
+  if (!st.mfaces.some(m => m.vs.includes(vid))) delVertex(st, vid); }
+function footClose(id) { const md = mode[id]; if (!md?.draw || md.draw.length < 3) return false;
+  H(id).footIds = md.draw; mode[id] = {kind: "foot", vs: []}; return true; }
+function footDel(id) { const st = H(id), vid = fsel[id]; if (vid == null || !st.footIds) return false;
+  if (st.footIds.length <= 3) { alert("밑면은 점이 3개 이상이어야 해요."); return false; } delVertex(st, vid); fsel[id] = null; return true; }
+function envelope(poly, x) {                                           // 외곽선을 세로선 x 로 자른 [위 y, 아래 y]
+  const ys = []; poly.forEach((a, k) => { const b = poly[(k + 1) % poly.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) ys.push(a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0])); });
+  return ys.length ? [Math.min(...ys), Math.max(...ys)] : null;
+}
+function templateCup(h) {                                               // 반컵: 입구가 위, 벽 쪽이 열린 반쪽 컵 → 입술 · 바깥면 · 바닥 · 안쪽면 · 안쪽 바닥
+  const st = H(h.id), O = foot(h), xs = O.map(p => p[0]), ys = O.map(p => p[1]);   // 밑면(벽에 닿는 바닥 둘레)에 맞춰 위·아래 높이를 정함
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, R = (x1 - x0) / 2 * 0.97;
+  const D = Math.min(R, h.size * 0.45), t = 0.18 * R, A = [-90, -45, 0, 45, 90].map(a => a * D2R);
+  const env = x => envelope(O, Math.min(x1 - 0.5, Math.max(x0 + 0.5, x))) || [y0, y1];
+  st.verts = st.verts.filter(v => st.footIds?.includes(v.id)); st.mfaces = []; st.labels = {}; st.next = Math.max(0, ...st.verts.map(v => v.id + 1));   // 그린 밑면 점은 남김
+  const ring = (r, d, yOf) => A.map(a => { const x = cx + r * Math.sin(a), [top, bot] = env(x);
+    const v = {id: st.next++, x, y: yOf(top, bot), z: Math.max(0, d * Math.cos(a)), base: false}; if (v.z < 1e-6) v.z = 0; st.verts.push(v); return v.id; });
+  const outer = ring(R, D, (top, bot) => top + 0.06 * (bot - top)), inner = ring(R - t, D - t, (top, bot) => top + 0.12 * (bot - top));
+  const bottom = ring(R * 0.55, D * 0.45, (top, bot) => bot - 0.02 * (bot - top)), floor = ring((R - t) * 0.5, (D - t) * 0.4, (top, bot) => top + 0.5 * (bot - top));
+  const rad = k => [Math.sin((A[k] + A[k + 1]) / 2), 0, Math.cos((A[k] + A[k + 1]) / 2)], faces = [];
+  for (let k = 0; k < 4; k++) {
+    faces.push({vs: [outer[k], outer[k + 1], inner[k + 1], inner[k]], hint: [0, -1, 0.2], name: "입술"});
+    faces.push({vs: [outer[k], outer[k + 1], bottom[k + 1], bottom[k]], hint: add(rad(k), [0, 0.3, 0]), name: "바깥면"});
+    faces.push({vs: [inner[k], inner[k + 1], floor[k + 1], floor[k]], hint: add(mul(rad(k), -1), [0, -0.6, 0]), name: "안쪽면"});
+  }
+  faces.push({vs: [...bottom], hint: [0, 1, 0], name: "바닥"}, {vs: [...floor].reverse(), hint: [0, -1, 0], name: "안쪽 바닥"});
+  addFaces(st, faces);
+}
+function template(h, kind) {
+  const st = H(h.id);
+  if (kind === "cup") return templateCup(h);
+  if (kind === "reset") { st.mfaces = []; st.labels = {};                // 그린 밑면이 있으면 그 점만, 없으면 검출 외곽선 점
+    if (st.footIds) { st.verts = st.verts.filter(v => st.footIds.includes(v.id)); st.verts.forEach(v => v.z = 0); } else { st.verts = baseVerts(h.base); st.next = h.base.length; } return; }
+  st.verts = st.verts.filter(v => [v.x, v.y, v.z].every(Number.isFinite));   // 예전에 깨져 생긴 점 정리
+  let B = st.footIds ? st.verts.filter(v => st.footIds.includes(v.id)) : st.verts.filter(v => v.z === 0);   // 기준 = 그린 밑면 점, 없으면 바닥(높이 0) 점
+  if (B.length < 3) { B = h.base.map(p => ({id: st.next++, x: p[0], y: p[1], z: 0, base: true})); st.verts.push(...B); }   // 바닥 점이 없으면 검출 외곽선 점을 바닥으로 넣음
+  const c = B.reduce((s, v) => [s[0] + v.x / B.length, s[1] + v.y / B.length], [0, 0]), z = S.coef.lv.mid * h.size;
+  if (kind === "pyr") st.verts.push({id: st.next++, x: c[0], y: c[1], z, base: false});
+  if (kind === "ridge") { let sxx = 0, syy = 0, sxy = 0; B.forEach(p => { const dx = p.x - c[0], dy = p.y - c[1]; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+    const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ext = Math.max(...B.map(p => Math.abs((p.x - c[0]) * Math.cos(a) + (p.y - c[1]) * Math.sin(a)))) * 0.45;
+    for (const s of [-1, 1]) st.verts.push({id: st.next++, x: c[0] + s * ext * Math.cos(a), y: c[1] + s * ext * Math.sin(a), z, base: false}); }
+  addFaces(st, autoFaces(h));
+}
+// ---------- 포인터 (사진·3D 공통) ----------
+function svgXY(svg, e) { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; if (!(r.width > 0 && r.height > 0)) return null;
+  return [(e.clientX - r.left) / r.width * vb.width, (e.clientY - r.top) / r.height * vb.height]; }
+function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+  return [Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy), t]; }
+document.addEventListener("pointerdown", e => {
+  const svg = e.target.closest?.("svg[data-ed]"); const sec = e.target.closest?.(".hold"); if (sec) lastHold = +sec.dataset.h; if (!svg || e.button !== 0) return;
+  const id = +svg.dataset.h, which = svg.dataset.ed, xy = svgXY(svg, e); if (!xy) return;
+  const el = e.target.closest("[data-el]"), h = HD(id), st = H(id), T = which === "3d" ? view3(h) : null, tl = tool(id);
+  const r = svg.getBoundingClientRect(), unit = svg.viewBox.baseVal.width / r.width, S2 = v => T ? T.scr(P3(v)) : [v.x, v.y];
+  if (tl === "foot") {                                                   // 밑면 도구
+    const md = mode[id], by = Object.fromEntries(st.verts.map(v => [v.id, v])), near = ids => { let best = null, bd = 13 * unit;
+      for (const i of ids) { const v = by[i]; if (!v) continue; const [x, y] = S2(v), d = Math.hypot(x - xy[0], y - xy[1]); if (d < bd) { bd = d; best = i; } } return best; };
+    ptr = {id, which, svg, x0: xy[0], y0: xy[1], moved: false, shift: false, vid: null, cam0: {...st.cam}, kind: "bg"};
+    if (md.draw) ptr.dvid = near(st.verts.filter(v => v.z === 0).map(v => v.id));   // 그리는 중: 누른 곳(떼면 점 추가)
+    else { let vid = near(st.footIds || []);                             // 고치기: 네모 잡기 → 없으면 주황 선 위에 점 끼우고 바로 잡기 → 없으면 (3D) 돌리기
+      if (vid === null && st.footIds) { let be = 10 * unit, at = null; const F = st.footIds;
+        F.forEach((a, k) => { const b = F[(k + 1) % F.length]; if (!by[a] || !by[b]) return; const [d, t] = segDist(xy, S2(by[a]), S2(by[b])); if (d < be) { be = d; at = {k, a, b, t}; } });
+        if (at) { const A = by[at.a], B = by[at.b], v = {id: st.next++, x: A.x + (B.x - A.x) * at.t, y: A.y + (B.y - A.y) * at.t, z: 0, base: true}; st.verts.push(v); F.splice(at.k + 1, 0, v.id);
+          for (const m of st.mfaces) for (let k = 0; k < m.vs.length; k++) { const a = m.vs[k], b = m.vs[(k + 1) % m.vs.length];   // 이 변을 쓰는 면도 같이 나눔
+            if ((a === at.a && b === at.b) || (a === at.b && b === at.a)) { m.vs.splice(k + 1, 0, v.id); break; } }
+          vid = v.id; } }
+      if (vid !== null) { const v = st.verts.find(x => x.id === vid); Object.assign(ptr, {kind: "vertex", vid, foot: true, v0: [v.x, v.y, 0]}); fsel[id] = vid;
+        redrawEditors(id); ptr.svg = document.querySelector(`#h${id} svg[data-ed="${which}"]`); } }
+    try { ptr.svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); return; }
+  let vid = null, bd = (tl === "addv" ? 7 : 13) * unit;                // 누른 곳에서 가장 가까운 점 (점 추가 중에는 더 가까워야 잡힘)
+  for (const v of st.verts) { const [x, y] = S2(v), d = Math.hypot(x - xy[0], y - xy[1]); if (d < bd) { bd = d; vid = v.id; } }
+  let edge = null;
+  if (vid === null && tl === "addv") { let be = 8 * unit; const by = Object.fromEntries(st.verts.map(v => [v.id, v]));   // 모서리 위 (화면 8px 안)
+    for (const m of st.mfaces) m.vs.forEach((a, k) => { const b = m.vs[(k + 1) % m.vs.length]; if (!by[a] || !by[b]) return; const [d, t] = segDist(xy, S2(by[a]), S2(by[b])); if (d < be && t > 0.05 && t < 0.95) { be = d; edge = {a, b, t}; } }); }
+  ptr = {id, which, svg, x0: xy[0], y0: xy[1], moved: false, shift: e.shiftKey, vid, edge, el: el ? el.dataset.el : null,
+         cam0: {...st.cam}, kind: vid !== null ? "vertex" : el ? "el" : "bg"};
+  if (vid !== null) { const v = st.verts.find(x => x.id === vid); ptr.v0 = [v.x, v.y, v.z]; ptr.z0 = v.z; }
+  try { svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault();
+});
+document.addEventListener("pointermove", e => {
+  if (!ptr) return; const {id, which, svg} = ptr, h = HD(id), st = H(id), xy = svgXY(svg, e); if (!xy) return;
+  const dx = xy[0] - ptr.x0, dy = xy[1] - ptr.y0; if (!ptr.moved && Math.hypot(dx, dy) < 4) return; ptr.moved = true;
+  const tl = tool(id);
+  if (ptr.foot) {                                                       // 밑면 점 옮기기 (벽면 위, 높이 0 그대로)
+    const v = st.verts.find(x => x.id === ptr.vid), v0 = ptr.v0; if (!v) return;
+    if (which === "photo") { v.x = v0[0] + dx; v.y = v0[1] + dy; }
+    else { const T = view3(h), a = T.unproj(ptr.x0, ptr.y0, [0, 0, 1], 0), b = T.unproj(xy[0], xy[1], [0, 0, 1], 0); if (a && b) { v.x = v0[0] + b[0] - a[0]; v.y = v0[1] + b[1] - a[1]; } }
+    v.z = 0; redrawEditors(id); ptr.svg = document.querySelector(`#h${id} svg[data-ed="${which}"]`); try { ptr.svg.setPointerCapture(e.pointerId); } catch (_) {} return; }
+  if (ptr.kind === "vertex") {                                          // 점 옮기기 (어느 도구에서든). Shift+끌기 = 높이만 위아래
+    const v = st.verts.find(x => x.id === ptr.vid); if (!v) return;
+    const v0 = ptr.v0;
+    if (ptr.shift) { const k = which === "photo" ? 1 : 1 / view3(h).sc; v.z = Math.max(0, Math.min(h.size * 0.8, v0[2] - dy * k)); }
+    else if (which === "photo") { v.x = v0[0] + dx; v.y = v0[1] + dy; }
+    else { const T = view3(h);                                         // 벽이 보이면 벽과 나란히(높이 그대로), 옆에서 보면 화면과 나란히
+      if (Math.abs(T.M[2][2]) > 0.45) { const a = T.unproj(ptr.x0, ptr.y0, [0, 0, 1], v0[2]), b = T.unproj(xy[0], xy[1], [0, 0, 1], v0[2]); if (a && b) { v.x = v0[0] + b[0] - a[0]; v.y = v0[1] + b[1] - a[1]; } }
+      else { const p = add(v0, add(mul(T.M[0], dx / T.sc), mul(T.M[1], dy / T.sc))); v.x = p[0]; v.y = p[1]; v.z = Math.max(0, p[2]); } }
+    redrawEditors(id); ptr.svg = document.querySelector(`#h${id} svg[data-ed="${which}"]`); try { ptr.svg.setPointerCapture(e.pointerId); } catch (_) {} return; }
+  if (ptr.kind !== "vertex" && which === "3d" && !ptr.shift) {          // 3D 돌리기 (어느 도구에서든)
+    st.cam.yaw = Math.max(-90, Math.min(90, ptr.cam0.yaw + dx * 0.5)); st.cam.pitch = Math.max(-90, Math.min(90, ptr.cam0.pitch - dy * 0.5));
+    const box = document.querySelector(`#h${id} .ed[data-ed="3d"]`); box.innerHTML = drawEditor(h, geom(h), "3d"); ptr.svg = box.querySelector("svg"); try { ptr.svg.setPointerCapture(e.pointerId); } catch (_) {} ptr.rot = true; return; }
+  if (tl === "select") {                                                 // 네모 선택
+    ptr.box = [Math.min(ptr.x0, xy[0]), Math.min(ptr.y0, xy[1]), Math.abs(dx), Math.abs(dy)];
+    let r = svg.querySelector("rect.selbox"); if (!r) { r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "selbox"); svg.appendChild(r); }
+    r.setAttribute("x", ptr.box[0]); r.setAttribute("y", ptr.box[1]); r.setAttribute("width", ptr.box[2]); r.setAttribute("height", ptr.box[3]); }
+});
+document.addEventListener("pointerup", e => {
+  if (!ptr) return; const p = ptr; ptr = null; const {id, which} = p, h = HD(id), st = H(id), tl = tool(id);
+  if (p.moved) {
+    if (p.box) { const T = which === "3d" ? view3(h) : null, [bx, by, bw, bh] = p.box;
+      const inside = st.verts.filter(v => { const [x, y] = T ? T.scr(P3(v)) : [v.x, v.y]; return x >= bx && x <= bx + bw && y >= by && y <= by + bh; }).map(v => v.id);
+      msel[id] = new Set(p.shift ? [...(msel[id] || []), ...inside] : inside); sel[id] = msel[id].size === 1 ? "v:" + [...msel[id]][0] : null; if (msel[id].size === 1) msel[id] = new Set(); }
+    persist(); renderHold(id); return; }
+  if (tl === "foot") { const md = mode[id];
+    if (md.draw) { const d = md.draw;                                     // 그리는 중: 1번 점 = 닫기, 회색 점 = 그 점 쓰기, 빈 곳 = 벽 위 새 점
+      if (p.dvid != null && p.dvid === d[0] && d.length >= 3) footClose(id);
+      else if (p.dvid != null) { if (d.at(-1) === p.dvid) d.pop(); else if (!d.includes(p.dvid)) d.push(p.dvid); }
+      else { const q = which === "3d" ? view3(h).unproj(p.x0, p.y0, [0, 0, 1], 0) : [p.x0, p.y0];
+        if (q) { const v = {id: st.next++, x: q[0], y: q[1], z: 0, base: true}; st.verts.push(v); d.push(v.id); } } }
+    else if (p.kind !== "vertex") fsel[id] = null; }
+  else if (tl === "select") {
+    if (p.kind === "vertex") { if (p.shift) { const s = msel[id] ||= new Set(); if (sel[id]?.startsWith("v:")) s.add(+sel[id].slice(2)); s.has(p.vid) ? s.delete(p.vid) : s.add(p.vid); sel[id] = null; }
+      else { msel[id] = new Set(); sel[id] = "v:" + p.vid; } }
+    else if (p.kind === "el") { msel[id] = new Set(); sel[id] = p.el; }
+    else { msel[id] = new Set(); sel[id] = null; }
+  } else if (tl === "addv") {
+    if (p.kind === "vertex") { sel[id] = "v:" + p.vid; }
+    else if (p.edge) { const by = Object.fromEntries(st.verts.map(v => [v.id, v])), A = by[p.edge.a], B = by[p.edge.b], t = p.edge.t;
+      const v = {id: st.next++, x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t, z: A.z + (B.z - A.z) * t, base: false}; st.verts.push(v);
+      for (const m of st.mfaces) for (let k = 0; k < m.vs.length; k++) { const a = m.vs[k], b = m.vs[(k + 1) % m.vs.length];
+        if ((a === p.edge.a && b === p.edge.b) || (a === p.edge.b && b === p.edge.a)) { m.vs.splice(k + 1, 0, v.id); break; } }
+      msel[id] = new Set(); sel[id] = "v:" + v.id; }
+    else { const T = which === "3d" ? view3(h) : null, G = geom(h), f = p.el?.startsWith("m:") ? G.faces.find(x => x.key === p.el) : null; let q = null;
+      if (f) { const d = dot(f.n, P3(G.byId[f.vs[0]]));
+        if (T) q = T.unproj(p.x0, p.y0, f.n, d); else q = [p.x0, p.y0, Math.abs(f.n[2]) > 0.15 ? (d - f.n[0] * p.x0 - f.n[1] * p.y0) / f.n[2] : f.vs.reduce((s, i) => s + G.byId[i].z, 0) / f.vs.length]; }
+      else q = T ? T.unproj(p.x0, p.y0, [0, 0, 1], 0) : [p.x0, p.y0, 0];
+      if (q) { const v = {id: st.next++, x: q[0], y: q[1], z: Math.max(0, q[2]), base: false}; st.verts.push(v);
+        if (f) { const m = st.mfaces.find(x => "m:" + x.fid === f.key), L = st.labels[f.key];   // 면을 새 점 중심으로 삼각형들로 나눔 (이름·표시 이어받음)
+          const tris = m.vs.map((a, k) => ({fid: st.nf++, vs: [a, m.vs[(k + 1) % m.vs.length], v.id], flip: m.flip, hint: m.hint || f.n, name: m.name}));
+          st.mfaces = st.mfaces.filter(x => x !== m).concat(tris); delete st.labels[f.key]; if (L) for (const t of tris) st.labels["m:" + t.fid] = {...L}; }
+        msel[id] = new Set(); sel[id] = "v:" + v.id; } }
+  } else if (tl === "mface" && p.kind === "vertex") {
+    const md = mode[id], vid = p.vid;
+    if (md.vs[0] === vid && md.vs.length >= 3) closeFace(id); else if (md.vs.at(-1) === vid) md.vs.pop(); else if (!md.vs.includes(vid)) md.vs.push(vid);
+  }
+  persist(); renderHold(id);
+});
+document.addEventListener("keydown", e => {
+  if (lastHold === null || e.target.matches?.("input, textarea")) return; const id = lastHold, md = mode[id];
+  if (e.key === "Escape") { if (md) delete mode[id]; else { sel[id] = null; msel[id] = new Set(); } renderHold(id); return; }
+  if (e.key === "Backspace" && md?.kind === "mface") { md.vs.pop(); renderHold(id); e.preventDefault(); return; }
+  if (e.key === "Backspace" && md?.draw) { footUndo(id); persist(); renderHold(id); e.preventDefault(); return; }
+  if ((e.key === "Delete" || e.key === "Backspace") && md?.kind === "foot") { if (footDel(id)) { persist(); renderHold(id); } e.preventDefault(); return; }
+  if ((e.key === "Delete" || e.key === "Backspace") && !md) { if (deleteSelection(id)) { persist(); renderHold(id); } e.preventDefault(); return; }
+  const ids = msel[id]?.size ? [...msel[id]] : sel[id]?.startsWith("v:") ? [+sel[id].slice(2)] : [];   // 높이 단축키: 0 바닥 · 1 낮음 · 2 중간 · 3 높음 · ↑↓ 5% 씩
+  if (!ids.length) return; const h = HD(id), C = S.coef.lv, lv = {"0": 0, "1": C.lo, "2": C.mid, "3": C.hi}[e.key];
+  if (lv === undefined && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  for (const vid of ids) { const v = H(id).verts.find(x => x.id === vid); if (!v) continue;
+    v.z = lv !== undefined ? lv * h.size : Math.max(0, Math.min(h.size * 0.8, v.z + (e.key === "ArrowUp" ? 0.05 : -0.05) * h.size)); if (v.z < 1e-6) v.z = 0; }
+  persist(); renderHold(id); e.preventDefault();
+});
+document.addEventListener("click", e => {
+  const vb = e.target.closest("[data-view]"); if (vb) { S.view = vb.dataset.view; persist(); render(); return; }
+  const sec = e.target.closest(".hold"); if (!sec) return; const id = +sec.dataset.h, h = HD(id), st = H(id), md = mode[id]; lastHold = id;
+  const row = e.target.closest("[data-pick]"), b = e.target.closest("button");
+  if (row && !b) { msel[id] = new Set(); sel[id] = row.dataset.pick; renderHold(id); return; }
+  if (!b) return;
+  if (b.dataset.mode) { setTool(id, b.dataset.mode); if (b.dataset.mode !== "select") { sel[id] = null; msel[id] = new Set(); } renderHold(id); return; }
+  if (b.dataset.mdone !== undefined) { if (!closeFace(id)) alert("면은 점이 3개 이상이어야 해요."); persist(); renderHold(id); return; }
+  if (b.dataset.mundo !== undefined) { md?.vs.pop(); renderHold(id); return; }
+  if (b.dataset.footdel !== undefined) { if (footDel(id)) persist(); renderHold(id); return; }
+  if (b.dataset.footclose !== undefined) { if (!footClose(id)) alert("밑면은 점이 3개 이상이어야 해요."); persist(); renderHold(id); return; }
+  if (b.dataset.footundo !== undefined) { footUndo(id); persist(); renderHold(id); return; }
+  if (b.dataset.footnew !== undefined) { if (!confirm("밑면을 새로 그릴까요? (지금 밑면 점 중 면에 안 쓰인 점은 지워져요)")) return; footStart(id); persist(); renderHold(id); return; }
+  if (b.dataset.auto !== undefined) { const n0 = st.mfaces.length; addFaces(st, autoFaces(h)); if (st.mfaces.length === n0) alert("새로 추가할 볼록 면이 없어요."); persist(); renderHold(id); return; }
+  if (b.dataset.tpl) { const big = b.dataset.tpl === "cup" || b.dataset.tpl === "reset";
+    if (big && st.mfaces.length && !confirm("지금 만든 점·면·표시를 지우고 바꿀까요?")) return; template(h, b.dataset.tpl); sel[id] = null; msel[id] = new Set(); persist(); renderHold(id); return; }
+  if (b.dataset.lv) { const k = b.dataset.key, L = {...lab(st, k)}; L[b.dataset.lv] = +b.dataset.v; st.labels[k] = L; persist(); renderHold(id); return; }
+  if (b.dataset.z !== undefined) { const ids = msel[id]?.size > 1 ? [...msel[id]] : sel[id]?.startsWith("v:") ? [+sel[id].slice(2)] : [];
+    for (const vid of ids) { const v = st.verts.find(x => x.id === vid); if (v) v.z = +b.dataset.z * h.size; } persist(); renderHold(id); return; }
+  if (b.dataset.delsel !== undefined) { deleteSelection(id); persist(); renderHold(id); return; }
+  if (b.dataset.delrow) { delFace(st, b.dataset.delrow.slice(2)); if (sel[id] === b.dataset.delrow) sel[id] = null; persist(); renderHold(id); return; }
+  if (b.dataset.flip !== undefined) { const m = st.mfaces.find(m => String(m.fid) === b.dataset.flip); m.flip = !m.flip; persist(); renderHold(id); return; }
+  if (b.dataset.camreset !== undefined) { st.cam = {yaw: 0, pitch: 0}; persist(); renderHold(id); return; }
+  if (b.dataset.camside !== undefined) { st.cam = {yaw: 85, pitch: 0}; persist(); renderHold(id); return; }
+  if (b.dataset.camlow !== undefined) { st.cam = {yaw: 35, pitch: 35}; persist(); renderHold(id); return; }
+  if (b.dataset.camdef !== undefined) { st.cam = {yaw: 35, pitch: -35}; persist(); renderHold(id); return; }
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (t.id === "cmp") { S.cmp = t.checked; persist(); render(); return; }
+  const sec = t.closest(".hold"); if (!sec) return; const id = +sec.dataset.h, h = HD(id), st = H(id);
+  if (t.matches("[data-done]")) st.done = t.checked;
+  else if (t.matches("[data-zr], [data-zn]")) { const v = st.verts.find(x => "v:" + x.id === sel[id]); if (v) v.z = Math.min(80, Math.max(0, +t.value)) / 100 * h.size; }
+  else if (t.matches("[data-cam]")) st.cam[t.dataset.cam] = +t.value;
+  else return;
+  persist(); renderHold(id);
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.p) { const v = parseFloat(t.value); if (isNaN(v)) return; const p = t.dataset.p.split("."); let o = S.coef, d = COEF0;
+    for (let i = 0; i < p.length - 1; i++) { o = o[p[i]]; d = d[p[i]]; } o[p.at(-1)] = Math.min(+t.max, Math.max(+t.min, v)); t.classList.toggle("chg", o[p.at(-1)] !== d[p.at(-1)]);
+    if (S.coef.amin > S.coef.amax) S.coef.amax = S.coef.amin; persist(); DATA.holds.forEach(h => renderHold(h.id)); return; }
+  if (t.matches("[data-cam]")) { const sec = t.closest(".hold"), id = +sec.dataset.h; H(id).cam[t.dataset.cam] = +t.value; redrawEditors(id); return; }
+  if (t.matches("[data-zr]")) { t.nextElementSibling.value = t.value; return; }
+  if (t.matches("[data-memo]")) { H(+t.closest(".hold").dataset.h).memo = t.value; persist(); }
+});
+$("#coefReset").onclick = () => { if (confirm("계수를 기본값으로 되돌릴까요? (겨냥도·표시는 그대로)")) { S.coef = structuredClone(COEF0); persist(); renderCoef(); render(); } };
+$("#save").onclick = () => {
+  const r3 = v => Math.round(v * 1000) / 1000, o = a => Object.fromEntries(DIR.map((d, i) => [d, r3(a[i])]));
+  const out = {problem: DATA.problem, image: DATA.image, source: DATA.source, outline_result: DATA.outline_result, excluded: DATA.excluded, saved_at: new Date().toISOString(), method: "sketch3d_v2",
+    angle: "화면 기준 0=D 90=L 180=U 270=R, 좌표 x 오른쪽 y 아래 z 벽 밖. psi = 면이 바라보는 쪽, tau = 벽 기준 기울기(0 정면, 90 옆면, >90 인컷)",
+    formula: "요소 값 = 맞음 정도(접촉 법선이 −F 의 마찰각 안, 몸 각도 α 중 최대) × 표시(가능 1·약함 weak·불가 0) × (꼭지점이면 vfac). 면=면 법선, 모서리=양쪽 면 법선 사이, 꼭지점=주변 면 법선 사이. 홀드 값 = 요소 중 최대",
+    coef: S.coef, coef_default: COEF0,
+    holds: DATA.holds.map(h => { const st = H(h.id), G = geom(h), pr = profile(h, G), img = (x, y) => [r3(x / h.scale + h.crop[0]), r3(y / h.scale + h.crop[1])];
+      return {id: h.id, hold_type: h.type, done: st.done, memo: st.memo || "", hold_size_px_image: r3(h.size / h.scale),
+        foot_drawn: !!st.footIds, foot_vertex_ids: st.footIds || null, foot_image: foot(h).map(p => img(p[0], p[1])),
+        vertices: st.verts.map(v => ({id: v.id, image: img(v.x, v.y), z_rel: r3(v.z / h.size)})),
+        faces: G.faces.map(f => ({key: f.key, name: f.name, vertex_ids: f.vs, normal: f.n.map(r3), ...faceInfo(f.n), label: lab(st, f.key)})),
+        edges: G.edges.map(e => ({key: e.key, a: e.a, b: e.b, label: lab(st, e.key)})),
+        vertex_labels: G.verts.map(v => ({key: v.key, label: lab(st, v.key)})),
+        pull8: o(pr.pull), push8: o(pr.push), pull8_gravity: o(pr.pullG), push8_gravity: o(pr.pushG), outline_pull8: h.outline_pull, outline_push8: h.outline_push}; })};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type: "application/json"}));
+  a.download = `3D겨냥도_${DATA.problem}_${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+renderCoef(); render();
+</script>
+</body>
+</html>
