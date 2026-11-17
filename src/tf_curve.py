@@ -25,7 +25,8 @@ import torch, torch.nn as nn, torch.nn.functional as F
 import knn
 
 QUICK = "quick" in sys.argv
-K, DIM, LAYERS, HMAX = 20, 64, 3, 48
+K, DIM, LAYERS, HMAX = int(os.environ.get("K", 40)), 64, 3, 48   # 11/13 (470): 40 hypotheses, chosen on the validation folds (461: the
+                                                                  # list fills up, recall@10 +0.06, @1 and @3 the same); K=20 = up to 11/13
 STEPS, BATCH = int(os.environ.get("STEPS", 600 if QUICK else 4000)), 64
 FRACS = (1.0,) if QUICK else tuple(float(x) for x in os.environ.get("FRACS", "0.25,0.5,0.75,1.0").split(","))
 FOLDS = 5
