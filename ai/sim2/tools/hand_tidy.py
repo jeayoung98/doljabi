@@ -29,6 +29,7 @@ MAX_MOVE = 0.08                         # m: the hand is not carried further tha
 SNAP_FAR, SNAP_NEAR = 0.25, 0.10        # m: further than SNAP_FAR from the jaw the frame is left alone, nearer than SNAP_NEAR fully snapped
 TWIST_MAX, FLEX_MAX, LAT_MAX = np.radians(90), np.radians(30), np.radians(5)   # wrist limits relative to the forearm
 PALM_BACK = 0.30                        # palm centre this far (x hand length) from the lip toward the wrist; 0 = exactly on the jaw line
+MAX_WRIST = 0.03            # m: how far the tidy may move the wrist (the arm is the judge's pose; the hand only settles a little)
 SEG = (0.034, 0.024, 0.020)             # finger segment lengths, m
 CURL = (np.radians(28), np.radians(50), np.radians(55))
 FINGER_Y = (-0.033, -0.011, 0.011, 0.033)
@@ -232,12 +233,9 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
         for limb, (gp, pos) in goal.items():
             hold, R0, p0, site0 = info[limb]
             dist = np.linalg.norm(site0 - pos)
-            if f.get("phase") == "settle":              # holding at the end: always on the jaw (the judge puts the hand at the hold's middle, up to ~30 cm off)
-                w = 1.0
-            elif dist > SNAP_FAR:
+            if dist > SNAP_FAR:
                 continue
-            else:
-                w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
+            w = float(np.clip((SNAP_FAR - dist) / (SNAP_FAR - SNAP_NEAR), 0, 1))
             nrm = gp["nrm"]
             R1, _ = hand_frame(nrm, gp["back"], gp["line"], SIDE[limb])           # palm flat on the face, fingers over the lip
             R = Rot.from_matrix(R1)
@@ -260,8 +258,8 @@ def tidy_file(path, sims, stones, parts, hand_len, fingers, out):
             lift = stone.lift(lambda t: site + t * nrm - Rm @ np.array([0, 0, -0.5 * hand_len]), mitt, Rm, nrm)
             site = site + (lift or 0.0) * nrm
             p_new = site - Rm @ np.array([0, 0, -0.5 * hand_len])
-            if np.linalg.norm(p_new - p0) > 0.01:          # the hand left the wrist: a forearm piece joins the old wrist point to the hand
-                wr.append([round(float(v), 4) for v in (*p0, *p_new)] + [0 if SIDE[limb] < 0 else 1])
+            if np.linalg.norm(p_new - p0) > MAX_WRIST:     # the arm does not stretch: the wrist stays within MAX_WRIST of where the arm ends
+                p_new = p0 + (p_new - p0) / np.linalg.norm(p_new - p0) * MAX_WRIST
             for i, lpos, lrot, _ in parts[limb]:
                 q = Rot.from_matrix(Rm @ lrot).as_quat()
                 g[i, :3], g[i, 3:7] = p_new + Rm @ lpos, [q[3], q[0], q[1], q[2]]
