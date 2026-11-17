@@ -149,7 +149,8 @@ JAW_RULE = bool(os.environ.get("SIM2_JAW_RULE"))
 PF_TOE_DEG = 60.0      # 까치발 ankle plantarflexion (body.ROM has 45; active 40-50 deg in tables, a toe stand also bends the toes)
 TOE_TIP = 0.95         # 까치발: the foot touches with the end of the toes: the foot site goes from 0.70 to this x the foot length
 STAGES = ["기본", "까치발", "홀드 윗면"]
-GRIP_ONLY = bool(os.environ.get("SIM2_GRIP_ONLY")) or JAW_RULE   # see opts(): hands only on jaws
+GRIP_ONLY = bool(os.environ.get("SIM2_GRIP_ONLY"))   # see opts(): hands only on jaws (a face gives no force). JAW_RULE does not use it: faces add force, never a place
+# for the hand (JAW_RULE: the other spots move() / choose_spots try for a hand are jaws only, never a face)
 # SIM2_HANDFIT=1 (real wall, option): a hand takes a grip by its jaw: the fingertips sit on the jaw line (a_m - b_m) and the
 # palm centre is HAND_BACK x the hand length back from it, on the side the hand pulls from (+dir, below a jug's lip); the
 # fingers point from there to the jaw (the hand's long axis is pulled toward that direction, weight W_ALIGN). A hand on a
@@ -1338,7 +1339,8 @@ def move_at(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     sim.set_x(x)
     shoulder = sim.d.xpos[sim.bid[limb[0] + "_uarm"]].copy()
     orig, best = list(o), (frames, info)
-    for alt in sorted(orig[1:], key=lambda c: np.linalg.norm(c["pos"] - shoulder))[:TRY_SPOTS]:
+    for alt in sorted([c for c in orig[1:] if c["kind"] == "grip" or not (JAW_RULE and limb[1] == "H")],
+                      key=lambda c: np.linalg.norm(c["pos"] - shoulder))[:TRY_SPOTS]:
         o[:] = [alt] + [c for c in orig if c is not alt]   # target() reads o[0]
         r = move_one(sim, x, stance, limb, hold, hint)
         r[1]["spot"] = alt["label"]

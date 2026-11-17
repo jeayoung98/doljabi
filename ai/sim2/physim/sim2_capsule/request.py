@@ -142,6 +142,8 @@ def choose_spots(sim, stance0, best):
             continue
         orig = list(o)
         for c in orig[1:]:
+            if score.JAW_RULE and limb[1] == "H" and c["kind"] != "grip":
+                continue                              # a hand is placed on a jaw, never a face (faces only add force)
             o[:] = [c] + [k for k in orig if k is not c]
             r = solve_start(sim, stance0)
             if key(r) < key(best):
