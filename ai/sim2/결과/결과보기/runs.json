@@ -337,21 +337,21 @@
  {
   "dir": "15_손은턱만_볼륨전면",
   "title": "14번 + 볼륨 모든 면 밟기 + 손은 턱만",
-  "date": "",
+  "date": "11/17",
   "settings": "SIM2_HAND_FLAT=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1 · SIM2_VOLUME_ALL=1 · SIM2_GRIP_ONLY=1",
-  "note": "실제 12: 통과 6, 가능 11, 채점 안 함 1 (14번과 같음). 볼륨은 모든 바깥면을 밟을 수 있고, 손은 턱이 있는 홀드에서 면을 누르지 못함. 6번은 윗턱을 잡고 통과(확인 중).",
+  "note": "새 코드 결과(out_grip2).",
   "stats": {
    "real": {
     "n": 12,
-    "pass": 6,
-    "feas": 11,
-    "none": 1
+    "pass": 3,
+    "feas": 9,
+    "none": 2
    },
    "hand": {
     "n": 34,
-    "in1": 10,
+    "in1": 14,
     "max": 5.0,
-    "mean": 1.0
+    "mean": 1.4
    }
   }
  }
