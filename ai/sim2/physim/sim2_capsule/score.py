@@ -43,7 +43,7 @@ HUMAN = {"height": 1.70, "ape": 1.0, "mass": 65.0, "flex": 1.0, "strength": 1.0,
          "hand_w": 0.09, "foot_w": 0.10, "move_s": 4.0,
          # strength of the upper body (shoulder, elbow, wrist, grip) and the lower body (hip, knee, ankle) as
          # multipliers; None = the single `strength`. hip_d: where the pelvis sits off the wall at rest, m.
-         "strength_upper": None, "strength_lower": None, "hip_d": 0.25}
+         "strength_upper": None, "strength_lower": None, "hip_d": 0.25, "foot_m": None}   # foot_m: foot length, m (None = 0.152 x height)
 GRIP_TURN = {"H": np.radians(20), "F": np.radians(45)}  # free turn of a held hand / foot on its hold
 W_PRIOR = 1.0       # weight of the real-pose prior in the IK (sqrt of -log density)
 # A pose scoring above this on the prior (-log density) is rarer than 99% of real climbing poses: the move fails.
@@ -146,7 +146,8 @@ SEAT = float(os.environ.get("SIM2_SEAT", "0"))
 #   level 2 홀드 윗면 (every foot stands on the top face of its hold). All three fail -> fail "턱에 손 안 닿음(까치발·홀드 윗면까지 시도)".
 # The start pose uses the same steps (request.py). SIM2_TOP_FACE is switched on with it: wall_real adds each hold's top facet.
 JAW_RULE = bool(os.environ.get("SIM2_JAW_RULE"))
-PF_TOE_DEG = 50.0      # active ankle plantarflexion, AAOS / Norkin & White: 50 deg (body.ROM has 45)
+PF_TOE_DEG = 60.0      # 까치발 ankle plantarflexion (body.ROM has 45; active 40-50 deg in tables, a toe stand also bends the toes)
+TOE_TIP = 0.95         # 까치발: the foot touches with the end of the toes: the foot site goes from 0.70 to this x the foot length
 STAGES = ["기본", "까치발", "홀드 윗면"]
 GRIP_ONLY = bool(os.environ.get("SIM2_GRIP_ONLY")) or JAW_RULE   # see opts(): hands only on jaws
 # SIM2_HANDFIT=1 (real wall, option): a hand takes a grip by its jaw: the fingertips sit on the jaw line (a_m - b_m) and the
@@ -333,6 +334,7 @@ class Sim:
         mujoco.mj_forward(m, self.d)
         self.mass = mass
         self.level = 0                                # JAW_RULE step the sim is in (STAGES): see set_level
+        self.jaw_free = set()                         # JAW_RULE: holds whose hand may also press the face (request.py: a start pose that jaws alone cannot hold)
         self.hip_min = hip_wall                       # closest the pelvis centre gets to the wall, m
         self.hold_info = {}                           # hold -> {mu, mu_is_pair, load_dir, problems, noise}
         self.smears = {}                              # virtual holds: a spot on the bare wall a foot smears on
@@ -614,11 +616,16 @@ class Sim:
         """JAW_RULE step (STAGES). 1 = 까치발: ankle plantarflexion up to PF_TOE_DEG (scaled by the climber's flex) and the foot may
         turn that far on its toe; 2 = also 홀드 윗면: every foot goes to the top face of its hold (opts). 0 = back to the table."""
         if not hasattr(self, "_pf"):
+            self._turn0 = float(GRIP_TURN["F"])
+            self._toe = [(self.sid[l], float(self.m.site_pos[self.sid[l]][1])) for l in ("LF", "RF")]
             hinge = [j for j in range(self.m.njnt) if self.m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE and self.m.joint(j).name.startswith(P)]
             self._pf = [(6 + i, j, float(self.m.jnt_range[j, 0])) for i, j in enumerate(hinge) if self.m.joint(j).name.endswith("_ankle")]
         for i, j, lo0 in self._pf:
             self.m.jnt_range[j, 0] = self.lo[i] = lo0 * (PF_TOE_DEG / -ROM["ankle"][0] if k >= 1 else 1.0)
-        GRIP_TURN["F"] = np.radians(PF_TOE_DEG if k >= 1 else 45)
+        GRIP_TURN["F"] = max(self._turn0, np.radians(PF_TOE_DEG)) if k >= 1 else self._turn0
+        for sid, y0 in self._toe:                     # level 1: the contact point is the toe tip (y0 is 0.70 x foot)
+            self.m.site_pos[sid][1] = y0 * (TOE_TIP / 0.70 if k >= 1 else 1.0)
+        mujoco.mj_forward(self.m, self.d)
         if (self.level >= 2) != (k >= 2):
             self._opts.clear()
         self.level = k
@@ -679,7 +686,7 @@ class Sim:
                 faces.append(dict(kind="face", pos=np.asarray(f["center_m"], float), axis=np.asarray(f["normal"], float),
                                   mu=float(self.wall_mu[limb[1]]), cap=self.mass * G * af, rings=None,
                                   label=f"면 {f.get('index', i)} (넓이 {1e4 * f['area_m2']:.0f} cm²)", af=af, facing=f.get("facing")))
-            if GRIP_ONLY and limb[1] == "H" and out:     # 11/17 (주하님): a hand on a hold that has a jaw takes a jaw, never a face
+            if GRIP_ONLY and limb[1] == "H" and out and self.base(hold) not in self.jaw_free:     # 11/17 (주하님): a hand on a hold that has a jaw takes a jaw, never a face
                 faces = []
             if limb[1] == "F" and self.level >= 2:        # 홀드 윗면: the highest upward-facing face first
                 up = [o for o in faces if o["axis"][2] > 0.3]
@@ -2031,7 +2038,7 @@ def make_sim(wall: Path, overhang: float, floor_y=None, holds: Path | None = Non
     h = HUMAN
     if any(isinstance(v, list) for v in h.values()):
         raise SystemExit("human.json has [lo, hi] ranges: run sweep.py for those")
-    climber = dict(height=h["height"], ape=h["ape"], mass=h["mass"], flex=h["flex"], strength=h["strength"])
+    climber = dict(height=h["height"], ape=h["ape"], mass=h["mass"], flex=h["flex"], strength=h["strength"], foot_m=h.get("foot_m"))
     sim = Sim(build(real[0] if real else wall.resolve(), climber, overhang, floor_y), h["mass"], h["strength"],
               h["hip_wall"], h["grip_bw"])
     if real:

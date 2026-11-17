@@ -302,6 +302,8 @@ def work(job):
     sim.smears = {k: np.array(v) for k, v in state["smears"].items()}
     sim.spots = {k: (h, np.array(off)) for k, (h, off) in state["spots"].items()}
     sim.level0 = state.get("level", 0)
+    sim.jaw_free = set(state.get("jaw_free", ()))
+    sim._opts.clear()
     t = time.time()
     row, _ = grade_candidate(sim, np.array(state["x0"]), state["stance0"], target)
     return {"id": cid, **row, "seconds": round(time.time() - t, 1)}
@@ -393,16 +395,28 @@ def main():
                     break
             if not solved:
                 sim.set_level(0)
+                # the hand stays on the jaw, but a start hand may also press its hold's face: the real climber did (the jaws alone
+                # carried 1.2x the limit in real move 08). Only the holds the start hands are on; the moving hand is jaw-only.
+                sim.jaw_free = {sim.base(h) for l, h in stance0.items() if l[1] == "H"}
+                sim._opts.clear()
+                r = solve_start(sim, stance0)
+                if not start_ok(*r[1:]) and getattr(sim, "lookup", None):
+                    r = choose_spots(sim, stance0, r)
+                if start_ok(*r[1:]):
+                    (x, drift, pen, f0), solved, stage0 = r, True, "시작 자세: 손이 면도 누름"
+                else:
+                    sim.jaw_free = set()
+                    sim._opts.clear()
         why0 = "" if solved else f"손발 이탈 {100 * drift:.1f} cm, 관통 {100 * pen:.1f} cm, 부하 {f0['t']}"
         if not solved and miss0:
             short = ", ".join(f"{l} {v} cm" for l, v in miss0.items() if v >= 1)
             why0 += (f" · 모자람: {short}" if short else " · 손발은 닿지만 몸이 못 버팀") + " (까치발·홀드 윗면까지 시도)"
         elif solved and stage0 != score.STAGES[0]:
-            why0 = f"{stage0}로 풀림"
+            why0 = f"{stage0}로 풀림" if stage0 in score.STAGES else f"{stage0} (턱만으로는 몸이 못 버팀)"
     else:
         solved, f0 = False, None
     current = {"solved": bool(solved), "effort": f0["t"] if f0 and np.isfinite(f0["t"]) else None, "why": why0,
-               "stage": score.STAGES[getattr(sim, "level0", 0)] if solved else "실패(윗면까지)" if score.JAW_RULE else None,
+               "stage": ("시작 자세: 손이 면도 누름" if sim.jaw_free else score.STAGES[getattr(sim, "level0", 0)]) if solved else "실패(윗면까지)" if score.JAW_RULE else None,
                "joints3d": None, "seconds": round(time.time() - t0, 1)}
     print(f"현재 자세: {'풀림' if solved else '못 풂'} (부하 {current['effort']}) {why0}")
 
@@ -452,7 +466,7 @@ def main():
         state = {"extra": {k: v.tolist() for k, v in sim.extra.items()},
                  "smears": {k: v.tolist() for k, v in sim.smears.items()},
                  "spots": {k: (h, off.tolist()) for k, (h, off) in sim.spots.items()},
-                 "x0": x.tolist(), "stance0": stance0, "level": getattr(sim, "level0", 0)}
+                 "x0": x.tolist(), "stance0": stance0, "level": getattr(sim, "level0", 0), "jaw_free": sorted(sim.jaw_free)}
         jobs = [(str(a.wall.resolve()), a.overhang, a.floor_y, a.holds and str(a.holds.resolve()), dict(score.HUMAN),
                  state, cid, tgt) for cid, tgt in targets]
         with ProcessPoolExecutor(min(a.jobs, len(jobs))) as pool:

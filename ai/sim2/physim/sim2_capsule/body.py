@@ -95,7 +95,7 @@ LOAD_BAND = 1.15
 DYN_MAX = 3.0
 
 
-def build_xml(height=1.70, ape=1.0, mass=65.0, flex=1.0, strength=1.0) -> str:
+def build_xml(height=1.70, ape=1.0, mass=65.0, flex=1.0, strength=1.0, foot_m=None) -> str:
     """Every hinge gets a torque motor capped at its TORQUE limit x strength (dynamics.py decides the torques).
     The capsules carry mass and collisions and are hidden (geom group 3); what is drawn is skin.py's mannequin."""
     H = height
@@ -103,7 +103,7 @@ def build_xml(height=1.70, ape=1.0, mass=65.0, flex=1.0, strength=1.0) -> str:
     sw, hw = 0.245 * H, 0.191 * H                      # shoulder / hip width
     arm = (ape * H - sw) / 2                          # shoulder to fingertip
     ua, fa, hand = (arm * f / 0.44 for f in (0.186, 0.146, 0.108))
-    th, sh, ankle_h, foot = 0.245 * H, 0.246 * H, 0.039 * H, 0.152 * H
+    th, sh, ankle_h, foot = 0.245 * H, 0.246 * H, 0.039 * H, foot_m or 0.152 * H   # foot_m: the measured foot length (shoe size 240 = 0.24)
     torso = 0.29 * H
     sk, sk_assets = skin.build(H, sw, hw, torso, ua, fa, hand, th, sh, ankle_h, foot)
 
