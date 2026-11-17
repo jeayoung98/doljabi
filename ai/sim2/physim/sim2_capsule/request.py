@@ -168,7 +168,9 @@ def missing_holds(req: dict, known) -> list:
 def unusable(sim, st: dict, missing) -> list:
     """Hold ids of a stance that cannot be graded: not in the map, or in the map only as an obstacle."""
     ids = {str(c["id"]) for c in st.values() if c["type"] == "hold"}
-    return sorted(k for k in ids if k in missing or sim.hold_info.get(k, {}).get("no_contact")) + [
+    ids_hand_on_foot_only = {str(c["id"]) for l, c in st.items() if c["type"] == "hold" and l[1].lower() == "h"
+                             and sim.hold_info.get(str(c["id"]), {}).get("foot_only")}      # SIM2_VOLUME_FOOT: not for a hand
+    return sorted(k for k in ids if k in missing or sim.hold_info.get(k, {}).get("no_contact") or k in ids_hand_on_foot_only) + [
         f"{l} 벽 위치 없음" for l, c in st.items() if c["type"] == "wall" and c.get("point") is None
         and not (c.get("near") and str(c["near"]["hold"]) in sim.holds)]
 
@@ -207,7 +209,7 @@ def contact(sim, limb: str, c: dict, missing, policy: str, walls: dict):
     name = str(c["id"])
     if name in missing:
         return None if policy == "air" else SKIP
-    if sim.hold_info.get(name, {}).get("no_contact"):
+    if sim.hold_info.get(name, {}).get("no_contact") or (limb[1].upper() == "H" and sim.hold_info.get(name, {}).get("foot_only")):
         return SKIP                                   # an obstacle, not a hold of this problem: nothing to grab is known
     return name
 
@@ -248,6 +250,8 @@ def run_order(sim, x0, stance0: dict, target: dict, order):
                 frames, info = [], {"verdict": "fail", "code": "no_room", "why": why}
             else:
                 frames, info = score.move(sim, x, stance, limb, name)
+                if limb[1] == "F" and sim.hold_info.get(sim.base(name), {}).get("foot_only"):
+                    info["why"] = ("문제 밖 볼륨 딛기 · " + (info.get("why") or "")).rstrip(" ·")    # SIM2_VOLUME_FOOT
         steps.append({"limb": limb, "to": to or "air", "verdict": info["verdict"], "code": info["code"],
                       "why": info["why"], "t_reach": info.get("t_reach"), "t_settle": info.get("t_settle"), "stage": info.get("stage")})
         frames_all += frames
@@ -424,6 +428,8 @@ def main():
             why0 = f"시작 자세 부하 {f0['t']} (한계 {score.LOAD_BAND} 초과): 버티고 있던 자세로 보고 그대로 출발 (SIM2_START_TRUST)"
     else:
         solved, f0 = False, None
+    if f0 and any(sim.hold_info.get(sim.base(h), {}).get("foot_only") for l, h in stance0.items() if l[1] == "F"):
+        why0 = ("문제 밖 볼륨 딛기 · " + (why0 or "")).rstrip(" ·")               # SIM2_VOLUME_FOOT: a foot of the start pose stands on one
     current = {"solved": bool(solved), "effort": f0["t"] if f0 and np.isfinite(f0["t"]) else None, "why": why0,
                "stage": ("시작 자세: 손이 면도 누름" if sim.jaw_free else score.STAGES[getattr(sim, "level0", 0)]) if solved else "실패(윗면까지)" if score.JAW_RULE else None,
                "joints3d": None, "seconds": round(time.time() - t0, 1)}

@@ -22,6 +22,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+# SIM2_VOLUME_FOOT=1 (11/17, 주하님): a hold outside the problem (notTarget) that is a volume (surface "volume" or is_volume_auto: R21,
+# H1002, ...) may be stood on like the wall: a foot may use it (pressing faces, its top), a hand never ("foot_only"); other notTarget holds stay obstacles.
+VOLUME_FOOT = bool(__import__("os").environ.get("SIM2_VOLUME_FOOT"))
 YELLOW_OK = bool(__import__("os").environ.get("SIM2_YELLOW_OK"))   # see "no_contact" below
 TOP_FACE = bool(__import__("os").environ.get("SIM2_JAW_RULE"))   # 11/17: every other hold gets its top facet too (score.set_level 2: 홀드 윗면)
 VOLUME_ALL = bool(__import__("os").environ.get("SIM2_VOLUME_ALL"))   # 11/17 (주하님): a volume may be stepped on from every side
@@ -125,6 +128,12 @@ def volume_faces(h, merge_deg=15.0, min_area=0.01):
 MESH_FACES = 1500    # a problem hold drawn from its original mesh: triangles kept (the page stays light)
 
 
+def foot_only_of(h):
+    """SIM2_VOLUME_FOOT: a volume outside the problem that only a foot may use."""
+    return bool(VOLUME_FOOT and h["role"] != "target" and h["has_contact_info"]
+                and (h.get("surface") == "volume" or h.get("is_volume_auto")))
+
+
 def pushes(h):
     """The faces a limb may press: the file's, a volume's other sides (SIM2_VOLUME_ALL), and for every other hold with a shape its top (SIM2_JAW_RULE)."""
     if VOLUME_ALL and h["surface"] == "volume" and h.get("hulls"):
@@ -188,7 +197,8 @@ def load(path: Path, hulls=False, shape="hulls"):
             "face_m": float(b["half_m"][2]),          # the outer face is this far out of the box centre
             # not a hold of this problem (v3: every hold has data): obstacle only. SIM2_YELLOW_OK=1 (11/16, 주하님): a yellow volume
             # (color "yellow", e.g. R21 5121 in the blue problem) may be stepped on in every problem, like a hold of the problem.
-            "no_contact": (h["role"] != "target" and not (YELLOW_OK and h.get("color") == "yellow")) or not h["has_contact_info"],
+            "no_contact": (h["role"] != "target" and not (YELLOW_OK and h.get("color") == "yellow") and not foot_only_of(h)) or not h["has_contact_info"],
+            "foot_only": foot_only_of(h),
             "hold_id": h["hold_id"], "role": h["role"], "surface": h["surface"], "no_grip": h["no_grip"],
             "wall_normal": h["wall_normal"], "grips": h["grips"], "push_faces": pushes(h),
         }
