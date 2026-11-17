@@ -183,7 +183,7 @@ GRIPFIX = os.environ.get("SIM2_GRIPFIX")
 # (a_m -> b_m; the target is the line's middle mid_m, no palm offset) and the hand's width axis (its local y, the way the fingers
 # line up) is parallel to that line. The jaw line of 지원님's grips is right (it is the jaw: a pillar-shaped hold has it a little below
 # the top), so the judgement may use it as it is. W_LAT weights the parallel pull (zero when parallel or anti-parallel).
-PALM_LINE = bool(os.environ.get("SIM2_PALM_LINE")) or JAW_RULE
+PALM_LINE = bool(os.environ.get("SIM2_PALM_LINE"))   # (not part of JAW_RULE: the palm centre on the jaw makes real moves 03, 04 too heavy; HANDFIT puts the fingertips on it)
 W_LAT = 15.0     # fingertips go this far past the lip, along the pull (m)
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
