@@ -176,7 +176,7 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
   const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const dir = out.clone().multiplyScalar(.97).addScaledVector(side, .25).normalize();
-  let camT = null, total = 0, pal = null;
+  let camT = null, total = 0, pal = null, lastG = null;
   const peeks = [];
   function pose(ga, gb, a) {
     skinMeshes.forEach(({ mesh }, n) => {
@@ -211,9 +211,16 @@ export async function makeFlow(group, name, { size = 440, per = 1.5, ms = 90, di
     const v = VERDICT[data.verdict], badge = v ? v[0] + (data.effort != null ? " " + data.effort : "") : "채점 안 함";
     const text = (s === 0 ? data.label : data.label.replace(/ \(실패 → 이어 붙임\)/, "")) + "  ·  " + badge + (/이어 붙임/.test(data.label) ? " (이어 붙임)" : "");
     const G = frames.map(f => f.g), seg = G.length - 1;
-    if (seg <= 0) { for (let j = 0; j < 8; j++) shot(pose(G[0], G[0], 0), text); continue; }
+    if (seg <= 0) { if (lastG) for (let j = 1; j <= 8; j++) shot(pose(lastG, G[0], ease(j / 8)), text); else for (let j = 0; j < 8; j++) shot(pose(G[0], G[0], 0), text); lastG = G[0]; continue; }
+    if (lastG) {                                     // the step before ended elsewhere (moves judged one by one): glide over
+      let gap = 0;
+      skinMeshes.forEach((_, n) => { gap = Math.max(gap, Math.hypot(lastG[7 * n] - G[0][7 * n], lastG[7 * n + 1] - G[0][7 * n + 1], lastG[7 * n + 2] - G[0][7 * n + 2])); });
+      const T = gap > .01 ? Math.min(12, 4 + Math.round(gap / .05)) : 0;
+      for (let j = 1; j <= T; j++) shot(pose(lastG, G[0], ease(j / T)), text);
+    }
+    lastG = G[seg];
     const M = Math.max(8, Math.round(per * seg));
-    for (let j = s === 0 ? 0 : 1; j <= M; j++) {    // j = 0 of a later step = the last frame of the step before
+    for (let j = s === 0 ? 0 : 1; j <= M; j++) {    // j = 0 of a later step = where the step before ended
       const u = ease(j / M) * seg, k = Math.min(Math.floor(u), seg - 1);
       shot(pose(G[k], G[k + 1], u - k), text);
     }
