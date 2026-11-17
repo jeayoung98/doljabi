@@ -1331,6 +1331,10 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
             sim.set_level(lvl)
             r2 = move_at(sim, x, stance, limb, hold, hint)
             r2[1]["stage"] = STAGES[lvl]
+            if r2[1]["verdict"] == "dynamic":         # reaches only at the body's limit AND only as a dyno: not credited (11/17 주하님; sure_1)
+                r2[1].update(verdict="fail", code="reach", stage="실패(윗면까지)",
+                             why=f"턱에 손 안 닿음: {STAGES[lvl]}로 닿지만 동적 동작이 필요한 한계 자세 (기본은 {miss0} cm 모자람) · " + r2[1]["why"])
+                return r2
             if r2[1]["verdict"] != "fail" or r2[1].get("code") != "reach":
                 r2[1]["why"] = f"{STAGES[lvl]}로 닿음 (기본은 {miss0} cm 모자람)" + (" · " + r2[1]["why"] if r2[1]["why"] else "")
                 return r2
