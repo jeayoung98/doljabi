@@ -1,0 +1,163 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H064"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H064"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H124"
+   },
+   "rf": {
+    "type": "wall",
+    "near": "H1002",
+    "dx_cm": -18,
+    "dy_cm": -16
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H124"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -18,
+     "dy_cm": -16
+    }
+   }
+  },
+  {
+   "id": 1,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H098"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -18,
+     "dy_cm": -16
+    }
+   }
+  },
+  {
+   "id": 2,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H124"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -18,
+     "dy_cm": -16
+    }
+   }
+  },
+  {
+   "id": 3,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H124"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c35b9e66a",
+  "file_name": "1031_파랑_DfLgdpZGasG_8.mp4",
+  "step": 6,
+  "chosen_id": 3,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "rh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.12)"
+   },
+   {
+    "id": 1,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.04)"
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "이미 지난 자세"
+   },
+   {
+    "id": 3,
+    "moved": [
+     "rf"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}

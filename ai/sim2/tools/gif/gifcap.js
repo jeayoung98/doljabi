@@ -2,6 +2,7 @@
 import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm";
 
 export const ITEMS = [];
+export const OPT = { footer: "2번 캡슐 시뮬 · 벽 1102-01 · 재영 체형 · 성인 기준+cos (서버 11/15) · 파랑=잡은 홀드 · 도착 홀드=판정 색 · 부하 1=사람 한도" };
 
 const W = 960, HEAD = 128, PW = 480, PH = 520, FOOT = 30, H = HEAD + PH + FOOT;
 const FONT = '"Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
@@ -79,7 +80,7 @@ function drawFrame(ctx, k, note) {
   // footer
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, HEAD + PH, W, FOOT);
   ctx.fillStyle = "#5b6577"; ctx.font = `12px ${FONT}`;
-  ctx.fillText("2번 캡슐 시뮬 · 벽 1102-01 · 재영 체형 · 성인 기준+cos (서버 11/15) · 파랑=잡은 홀드 · 도착 홀드=판정 색 · 부하 1=사람 한도", 16, HEAD + PH + 20);
+  ctx.fillText(OPT.footer, 16, HEAD + PH + 20);
 }
 
 export async function makeOne(id, name, note) {
@@ -125,4 +126,36 @@ export async function still(id, k, name) {      // one composed frame as PNG, fo
   const r = await fetch("/save?name=" + encodeURIComponent(name), { method: "POST", body: blob });
   fit();
   return r.text();
+}
+
+// One GIF for a whole route (run_route.py): every item of the group in order, each with its own title and verdict badge.
+// every: keep one frame in `every` inside a step (the first and last frame of a step are always kept).
+export async function makeRoute(group, name, every = 3) {
+  setPlay(false);
+  const ids = manifest.items.filter(x => x.group === group).map(x => x.id);
+  renderer.setPixelRatio(1); renderer.setSize(PW, PH, false);
+  camera.aspect = PW / PH; camera.updateProjectionMatrix();
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  const gif = GIFEncoder();
+  let total = 0;
+  await loadItem(ids[0]); const a = FIT;                  // one camera for the whole route: first and last pose in view
+  await loadItem(ids[ids.length - 1]); const b = FIT;
+  const ROUTE_FIT = { c: a.c.clone().add(b.c).multiplyScalar(.5), d: Math.max(a.d, b.d, a.c.distanceTo(b.c) / (2 * Math.tan(19 * Math.PI / 180)) + 1) };
+  for (const [s, id] of ids.entries()) {
+    await loadItem(id); FIT = ROUTE_FIT;
+    const n = frames.length;
+    for (let k = 0; k < n; k++) {
+      if (k && k < n - 1 && k % every) continue;
+      drawFrame(ctx, k, `${s === 0 ? "시작" : "단계 " + s}/${ids.length - 1}`);
+      const rgba = ctx.getImageData(0, 0, W, H).data;
+      const pal = quantize(rgba, 256);
+      gif.writeFrame(applyPalette(rgba, pal), W, H, { palette: pal, delay: k === n - 1 ? 1100 : k === 0 ? 500 : 220 });
+      total++;
+    }
+  }
+  gif.finish();
+  const r = await fetch("/save?name=" + encodeURIComponent(name), { method: "POST", body: gif.bytes() });
+  fit();
+  return `${await r.text()} (${ids.length} items, ${total} frames)`;
 }

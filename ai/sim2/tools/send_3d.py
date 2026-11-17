@@ -1,6 +1,8 @@
 """정재영님 새 영상(sim_send_<묶음>) 결과 → 문제별 3D 보기 + 요약 페이지. 순수 파이썬.
 
-  python3 send_3d.py <묶음 1116|1117> <풀어 둔 서버 결과 폴더> <만들 폴더> [요약 md]
+  python3 send_3d.py <묶음 1116|1117|1117b> <풀어 둔 서버 결과 폴더> <만들 폴더> [요약 md]
+
+묶음 이름 뒤 글자(1117b)는 같은 입력(sim_send_1117)을 다른 규칙으로 다시 돌린 결과(out_1117b_*). 후보에 stage(턱 규칙)가 있으면 칩 설명에 붙인다.
 
 묶음 1117(11/17 수정본)은 out_1117_all / out_1117_last / out_1117_cut (전부 run_send.py, 3D 있음).
 묶음 1116 결과 폴더 안: out_send_all/ (all_real 87개, physim/sim2_capsule/run_send.py 결과: <파일>/response.json, <파일>/data/<후보>.js,
@@ -12,6 +14,7 @@ all/ 에 없는 영상(v689c5fe030d, vbbcad00e64c)은 out_send_last 결과를 3D
 import collections
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -21,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 SIM = HERE.parent / "physim" / "sim2_capsule"
 INPUTS = HERE.parent / "physim" / "shared" / "inputs"
 SET, REQ, OUTP = "1116", INPUTS / "sim_send_1116", "out_send"     # main() 이 묶음에 맞게 바꿈
+SETTINGS = os.environ.get("SEND_SETTINGS", "3번 방식 (SIM2_HANDFIT=1 SIM2_WRISTFIX=1, 화면 손 보정 SIM2_VIEW_HOOK=1)")   # 다른 규칙으로 돌린 묶음은 이 변수로
 KO = {"pass": "통과", "borderline": "경계", "dynamic": "동적", "fail": "실패"}
 FEAS = ("pass", "borderline", "dynamic")
 PROB = {"1102-01-P2": ("P2", "빨강 (P2)"), "1102-01-P4": ("P4", "파랑 (P4)")}
@@ -52,7 +56,7 @@ def rows_of(raw):
                 r = by.get(str(c["id"]), {})
                 mv = next((x["moved"] for x in m["candidates"] if x["id"] == c["id"]), None) if c["id"] != "real" else (m.get("real") or {}).get("moved")
                 cands.append({"id": str(c["id"]), "verdict": r.get("verdict"), "effort": r.get("effort"), "why": r.get("why", ""),
-                              "rule": is_rule(c), "moved": mv or [], "has3d": has3d and (raw / od / f.stem / "data" / f"{c['id']}.js").exists()})
+                              "rule": is_rule(c), "moved": mv or [], "stage": r.get("stage"), "has3d": has3d and (raw / od / f.stem / "data" / f"{c['id']}.js").exists()})
             start_why = (resp or {}).get("current", {}).get("why") if resp else ("현재 자세의 홀드를 쓸 수 없어 멈춤 (이 문제의 홀드가 아닌 곳을 디딤)" if done else "")
             out.append({"key": f.stem, "src": src, "wall": d["wall"], "meta": m, "done": done, "resp": resp, "start_why": start_why or "",
                         "rank": (m.get("real") or {}).get("rank_in_candidates"), "has_real": bool(m.get("real")), "cands": cands, "dir": raw / od / f.stem})
@@ -125,7 +129,7 @@ def chip(c, link):
     lab = KO.get(v, "채점 안 함") if v or c.get("_done") else "대기 중"
     e = f" {c['effort']}" if c["effort"] is not None and v in FEAS else ""
     cls = v or ("none" if c.get("_done") else "wait")
-    tip = html.escape(f"{c['id']}: {'+'.join(c['moved'])} {c['why']}")
+    tip = html.escape(f"{c['id']}: {'+'.join(c['moved'])} {'[' + c['stage'] + '] ' if c.get('stage') else ''}{c['why']}")
     s = f"<span class='chip {cls}' title='{tip}'>{lab}{e}</span>"
     return f"<a href='{link}'>{s}</a>" if link else s
 
@@ -218,7 +222,7 @@ small {{ color:var(--mute); margin-right:5px; font-size:10px; }} .w {{ color:var
 .chip.wait {{ background:transparent; color:var(--mute); border:1px dashed var(--mute); }} .chip.bad {{ background:#b42222; }} sup {{ color:var(--mute); font-size:10px; }}
 </style></head><body><main>
 <h1>새 영상 요청 (sim_send_{SET}) 시뮬 결과</h1>
-<p class="sub">2번 캡슐 시뮬, 3번 방식 (SIM2_HANDFIT=1 SIM2_WRISTFIX=1), --person jaeyoung --missing-hold skip, 화면 손 보정 SIM2_VIEW_HOOK=1 · {html.escape(date)}</p>
+<p class="sub">2번 캡슐 시뮬, {html.escape(SETTINGS)}, --person jaeyoung --missing-hold skip · {html.escape(date)}</p>
 {''.join(secs)}
 <p class="sub">판정: 통과 ≤ 1.0, 경계 ≤ 1.15, 동적 ≤ 3.0, 그 위나 안 닿으면 실패. 가능 = 통과·경계·동적. 순위는 재영님 모델의 확신도 순서(1위 = id 0, 힘 순서 아님).
 '시작 자세 못 풂' = 현재 자세를 풀지 못해 후보를 채점하지 않음(R21 처럼 이 문제의 홀드가 아닌 곳을 디딘 경우 포함). 점선 칩 = 아직 계산 중(대기 중).
@@ -229,7 +233,7 @@ all 에 없는 영상(v689c5fe030d, vbbcad00e64c)은 시도 마지막 동작(las
 
 def md(S, date):
     L = [f"# 새 영상 요청 (sim_send_{SET}) 시뮬 결과 — {date}", "",
-         "2번 캡슐 시뮬 3번 방식(`SIM2_HANDFIT=1 SIM2_WRISTFIX=1`, `--person jaeyoung --missing-hold skip`). 요청: `shared/inputs/sim_send_" + SET + "/all_real`"
+         "2번 캡슐 시뮬 " + SETTINGS + ", `--person jaeyoung --missing-hold skip`. 요청: `shared/inputs/" + REQ.name + "/all_real`"
          "(all 87개 + 실제 다음 동작을 후보 `real`로) + all 에 없는 영상의 `last_real`. 정합 실패(meta.unreliable)·cut 제외. 서버 `~/capsule/" + OUTP + "_all`, `" + OUTP + "_last`.", "",
          "| 문제 | 요청 | 실제 다음 동작 가능 / 불가 / 채점 안 함 (통과·경계·동적) | 실제 동작의 후보 순위 | 모델 후보 판정 | 규칙 후보(발 air·wall) 판정 |",
          "|---|---|---|---|---|---|"]
@@ -247,7 +251,7 @@ def md(S, date):
 def main():
     global SET, REQ, OUTP
     SET, raw, dst = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
-    REQ, OUTP = INPUTS / f"sim_send_{SET}", ("out_send" if SET == "1116" else f"out_{SET}")
+    REQ, OUTP = INPUTS / f"sim_send_{SET.rstrip('abcdefghijklmnopqrstuvwxyz')}", ("out_send" if SET == "1116" else f"out_{SET}")   # 1117b: 입력 1117, 결과 out_1117b_*
     date = __import__("datetime").date.today().isoformat()
     rows = rows_of(raw)
     dst.mkdir(parents=True, exist_ok=True)

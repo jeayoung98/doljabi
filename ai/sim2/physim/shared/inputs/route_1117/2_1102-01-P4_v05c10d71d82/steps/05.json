@@ -1,0 +1,251 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H073"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H073"
+   },
+   "lf": {
+    "type": "air"
+   },
+   "rf": {
+    "type": "wall",
+    "near": "H1002",
+    "dx_cm": -35,
+    "dy_cm": -24
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "lf": {
+     "type": "air"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 1,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "air"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 2,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H098"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 3,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "R21-5"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 4,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "lf": {
+     "type": "air"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 5,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -35,
+     "dy_cm": -24
+    }
+   }
+  },
+  {
+   "id": 6,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "air"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c10d71d82",
+  "file_name": "1102_파랑_DfQqoyCkz2d_5.mp4",
+  "step": 5,
+  "chosen_id": 6,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "rh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.16)"
+   },
+   {
+    "id": 1,
+    "moved": [
+     "lh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.13)"
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.05)"
+   },
+   {
+    "id": 3,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.10)"
+   },
+   {
+    "id": 4,
+    "moved": [
+     "rh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "B: unreachable"
+   },
+   {
+    "id": 5,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.25)"
+   },
+   {
+    "id": 6,
+    "moved": [
+     "rf"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}
