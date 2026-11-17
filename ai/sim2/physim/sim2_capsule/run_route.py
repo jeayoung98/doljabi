@@ -23,6 +23,12 @@ INPUTS = HERE.parent / "shared" / "inputs"
 LIMB = {"LH": "왼손", "RH": "오른손", "LF": "왼발", "RF": "오른발"}
 
 
+def where(raw, name):
+    """Label of a contact: the hold as route.json names it (H133, R21-5, N02; the sim's own number otherwise), or 벽(H132 옆) for a point on the bare wall (route.json type wall, near), or 허공."""
+    kind = (raw or {}).get("type")
+    return f"벽({raw.get('near')} 옆)" if kind == "wall" else "허공" if kind == "air" else raw.get("id", name) if kind == "hold" else name
+
+
 def one(route_dir: Path, d: Path):
     import numpy as np
     import request
@@ -92,7 +98,7 @@ def one(route_dir: Path, d: Path):
         else:
             stance = dict(tgt)
         moved = "+".join(LIMB.get(l, l) for l in row["changed"]) or "그대로"
-        hold = [("벽" if tgt[l] in sim.smears else tgt[l]) for l in row["changed"] if tgt.get(l)]
+        hold = [where(st[t]["stance"].get(l.lower()), tgt[l]) for l in row["changed"] if tgt.get(l)]
         label = f"단계 {t}/{N} · {moved} → {hold[-1] if hold else '허공'}" + (" (실패 → 이어 붙임)" if bridged else "")
         shown = {"move": t, "limb": moved, "hold": hold[-1] if hold else "", "verdict": row["verdict"], "why": row["why"]}
         summary.append({"step": t, "moved": row["changed"], "verdict": row["verdict"], "effort": row["effort"], "why": row["why"],
