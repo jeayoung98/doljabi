@@ -1290,7 +1290,21 @@ def pose_check(sim: Sim, x, contacts: dict, hint: dict) -> dict:
 
 
 TRY_SPOTS = 3      # a move that does not reach is tried on this many other grips / faces of the hold (nearest first)
+TOE_GAIN_CM = 7.0   # JAW_RULE: height a 까치발 adds over the table pose (ankle 60 deg + toe tip at 95% vs 45 deg at 70%, foot 24 cm: 6.5 cm)
 LADDER_MAX_CM = 35  # JAW_RULE: a hand further than this from its jaw is a fail without the 까치발 / 윗면 steps (a hold is not higher than that)
+
+
+def ladder_reach_cm(sim: Sim, stance: dict):
+    """The most the 까치발 / 홀드 윗면 steps can add to a hand's reach, cm: the toe gain plus how much higher the top of a hold a foot
+    stands on is than where the foot stands now. A move that falls short by more than this (+3 cm slack) is a fail without them."""
+    gain = 0.0
+    for l, h in stance.items():
+        o = sim.opts(l, h) if l[1] == "F" else None
+        info = sim.hold_info.get(sim.base(h)) if o else None
+        up = [f for f in (info or {}).get("push_faces") or [] if f["normal"][2] > 0.3]
+        if up:
+            gain = max(gain, 100 * (max(f["center_m"][2] for f in up) - float(o[0]["pos"][2])))
+    return TOE_GAIN_CM + gain
 
 
 def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
@@ -1305,9 +1319,10 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     if r[1]["verdict"] != "fail" or r[1].get("code") != "reach":
         return r
     lvl0, miss0 = sim.level, r[1]["reach_miss_cm"]
-    if miss0 > LADDER_MAX_CM:                         # no toe or hold top makes up for this much (a failing move costs 3x the time)
+    cap = min(LADDER_MAX_CM, ladder_reach_cm(sim, stance) + 3)
+    if miss0 > cap:                                   # no toe or hold top makes up for this much (a failing move costs 3x the time)
         r[1]["stage"] = "실패(윗면까지)"
-        r[1]["why"] = f"턱에 손 안 닿음: {miss0} cm 모자람 (까치발·홀드 윗면은 최대 약 {LADDER_MAX_CM} cm라 시도 안 함)"
+        r[1]["why"] = f"턱에 손 안 닿음: {miss0} cm 모자람 (까치발·홀드 윗면으로 얻는 높이는 최대 약 {cap:.0f} cm라 시도 안 함)"
         return r
     global TRY_SPOTS
     spots, TRY_SPOTS = TRY_SPOTS, 1                   # the steps look at the nearest other grip only (time)
