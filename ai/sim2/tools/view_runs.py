@@ -162,7 +162,7 @@ def stats(d, wall):
     return s
 
 
-EXTRA_LINKS = [("C:/Users/SSAFY/Downloads/돌잡이/04_시뮬2_결과/sim_send/1117/index.html",   # 이 폴더 밖의 보기
+EXTRA_LINKS = [("새영상/1117/index.html",   # 결과보기 폴더 기준 경로
                 "새 영상 요청 1117 (재영님 수정본) — 빨강 P2·파랑 P4, 판정 누르면 3D",
                 "SIM2_HANDFIT=1 SIM2_WRISTFIX=1 SIM2_VIEW_HOOK=1 · --person jaeyoung --missing-hold skip (3번 방식) · 172 cm만",
                 "실제 다음 동작 가능/불가/시작 자세 못 풂 — 빨강 18/3/4, 파랑 19/10/20. 요약 physim/sim2_capsule/results/sim_send_1117.md. "
@@ -181,7 +181,7 @@ def page(runs):
             f"<div class='d'>파일 {i.get('n', 0)}개 · 문제별(빨강·파랑) · 실제 다음 동작과 후보 10개 판정</div></a>" for i in items)
     for path, title, sett, note in EXTRA_LINKS:
         send_cards = send_cards or "<h2>새 영상 결과 (정재영님 sim_send)</h2>"
-        href = os.path.relpath(path, VIEW).replace(os.sep, "/")        # 시작.html 기준 상대 경로
+        href = path
         send_cards += (f"<a class='card' href='{html.escape(href)}'><div class='t'>{html.escape(title)}</div>"
                        f"<div class='s'>{html.escape(sett)}</div><div class='d'>{html.escape(note)}</div></a>")
     for r in runs:
