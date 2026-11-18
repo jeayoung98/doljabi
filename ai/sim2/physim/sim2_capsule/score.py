@@ -43,7 +43,7 @@ HUMAN = {"height": 1.70, "ape": 1.0, "mass": 65.0, "flex": 1.0, "strength": 1.0,
          "hand_w": 0.09, "foot_w": 0.10, "move_s": 4.0,
          # strength of the upper body (shoulder, elbow, wrist, grip) and the lower body (hip, knee, ankle) as
          # multipliers; None = the single `strength`. hip_d: where the pelvis sits off the wall at rest, m.
-         "strength_upper": None, "strength_lower": None, "hip_d": 0.25}
+         "strength_upper": None, "strength_lower": None, "hip_d": 0.25, "foot_m": None}   # foot_m: foot length, m (None = 0.152 x height)
 GRIP_TURN = {"H": np.radians(20), "F": np.radians(45)}  # free turn of a held hand / foot on its hold
 W_PRIOR = 1.0       # weight of the real-pose prior in the IK (sqrt of -log density)
 # A pose scoring above this on the prior (-log density) is rarer than 99% of real climbing poses: the move fails.
@@ -140,6 +140,17 @@ def grip_mode(g):
 #             hold (the data's point is on the surface; the limb body would be half inside).
 # SIM2_OWN_DEPTH  metres a hand / foot may sink into the hold it is on (default: any depth, the old rule).
 SEAT = float(os.environ.get("SIM2_SEAT", "0"))
+# SIM2_JAW_RULE=1 (11/17, 주하님): a hand always goes to the jaw (= GRIP_ONLY + PALM_LINE: palm centre on the jaw line, width parallel).
+# When it does not reach, move() widens the climber in steps and reports which step solved it (info["stage"]):
+#   level 0 기본, level 1 까치발 (ankle plantarflexion PF_TOE_DEG, source in physim/shared/09_턱_규칙.md),
+#   level 2 홀드 윗면 (every foot stands on the top face of its hold). All three fail -> fail "턱에 손 안 닿음(까치발·홀드 윗면까지 시도)".
+# The start pose uses the same steps (request.py). SIM2_TOP_FACE is switched on with it: wall_real adds each hold's top facet.
+JAW_RULE = bool(os.environ.get("SIM2_JAW_RULE"))
+PF_TOE_DEG = 60.0      # 까치발 ankle plantarflexion (body.ROM has 45; active 40-50 deg in tables, a toe stand also bends the toes)
+TOE_TIP = 0.95         # 까치발: the foot touches with the end of the toes: the foot site goes from 0.70 to this x the foot length
+STAGES = ["기본", "까치발", "홀드 윗면"]
+GRIP_ONLY = bool(os.environ.get("SIM2_GRIP_ONLY"))   # see opts(): hands only on jaws (a face gives no force). JAW_RULE does not use it: faces add force, never a place
+# for the hand (JAW_RULE: the other spots move() / choose_spots try for a hand are jaws only, never a face)
 # SIM2_HANDFIT=1 (real wall, option): a hand takes a grip by its jaw: the fingertips sit on the jaw line (a_m - b_m) and the
 # palm centre is HAND_BACK x the hand length back from it, on the side the hand pulls from (+dir, below a jug's lip); the
 # fingers point from there to the jaw (the hand's long axis is pulled toward that direction, weight W_ALIGN). A hand on a
@@ -173,7 +184,7 @@ GRIPFIX = os.environ.get("SIM2_GRIPFIX")
 # (a_m -> b_m; the target is the line's middle mid_m, no palm offset) and the hand's width axis (its local y, the way the fingers
 # line up) is parallel to that line. The jaw line of 지원님's grips is right (it is the jaw: a pillar-shaped hold has it a little below
 # the top), so the judgement may use it as it is. W_LAT weights the parallel pull (zero when parallel or anti-parallel).
-PALM_LINE = bool(os.environ.get("SIM2_PALM_LINE"))
+PALM_LINE = bool(os.environ.get("SIM2_PALM_LINE"))   # (not part of JAW_RULE: the palm centre on the jaw makes real moves 03, 04 too heavy; HANDFIT puts the fingertips on it)
 W_LAT = 15.0     # fingertips go this far past the lip, along the pull (m)
 HOOK_IN = {"hand": 0.02, "finger": 0.015, "two": 0.01, "one": 0.006, "half": 0.003}
 # SIM2_HOOK_TILT (deg, default 60) and SIM2_HOOK_PALM (palm centre from the fingertips, x hand length, default 0.5).
@@ -323,6 +334,8 @@ class Sim:
         self.m, self.d = m, mujoco.MjData(m)
         mujoco.mj_forward(m, self.d)
         self.mass = mass
+        self.level = 0                                # JAW_RULE step the sim is in (STAGES): see set_level
+        self.jaw_free = set()                         # JAW_RULE: holds whose hand may also press the face (request.py: a start pose that jaws alone cannot hold)
         self.hip_min = hip_wall                       # closest the pelvis centre gets to the wall, m
         self.hold_info = {}                           # hold -> {mu, mu_is_pair, load_dir, problems, noise}
         self.smears = {}                              # virtual holds: a spot on the bare wall a foot smears on
@@ -600,6 +613,24 @@ class Sim:
             return k, dist[k], False
         return (k, dist[k], True) if dist[k] <= HUMAN["snap_max_cm"] / 100 else (None, dist[k], False)
 
+    def set_level(self, k):
+        """JAW_RULE step (STAGES). 1 = 까치발: ankle plantarflexion up to PF_TOE_DEG (scaled by the climber's flex) and the foot may
+        turn that far on its toe; 2 = also 홀드 윗면: every foot goes to the top face of its hold (opts). 0 = back to the table."""
+        if not hasattr(self, "_pf"):
+            self._turn0 = float(GRIP_TURN["F"])
+            self._toe = [(self.sid[l], float(self.m.site_pos[self.sid[l]][1])) for l in ("LF", "RF")]
+            hinge = [j for j in range(self.m.njnt) if self.m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE and self.m.joint(j).name.startswith(P)]
+            self._pf = [(6 + i, j, float(self.m.jnt_range[j, 0])) for i, j in enumerate(hinge) if self.m.joint(j).name.endswith("_ankle")]
+        for i, j, lo0 in self._pf:
+            self.m.jnt_range[j, 0] = self.lo[i] = lo0 * (PF_TOE_DEG / -ROM["ankle"][0] if k >= 1 else 1.0)
+        GRIP_TURN["F"] = max(self._turn0, np.radians(PF_TOE_DEG)) if k >= 1 else self._turn0
+        for sid, y0 in self._toe:                     # level 1: the contact point is the toe tip (y0 is 0.70 x foot)
+            self.m.site_pos[sid][1] = y0 * (TOE_TIP / 0.70 if k >= 1 else 1.0)
+        mujoco.mj_forward(self.m, self.d)
+        if (self.level >= 2) != (k >= 2):
+            self._opts.clear()
+        self.level = k
+
     def opts(self, limb, hold):
         """Contact options of this limb on a hold with grip / push-face data (real wall), best guess first (the
         target spot and the starting choice); None for any other hold. shared/03: a hand may take a grip (pull
@@ -608,7 +639,7 @@ class Sim:
         info = self.hold_info.get(self.base(hold))
         if not info or info.get("grips") is None and info.get("push_faces") is None or hold in self.smears:
             return None
-        key = (limb[1], self.base(hold))
+        key = (limb[1], self.base(hold))                  # (level >= 2 changes the feet: set_level clears this cache)
         if key not in self._opts:
             out = []
             if limb[1] == "H":
@@ -655,8 +686,14 @@ class Sim:
                 af = min(1.0, f["area_m2"] / AREA_REF[limb[1]])
                 faces.append(dict(kind="face", pos=np.asarray(f["center_m"], float), axis=np.asarray(f["normal"], float),
                                   mu=float(self.wall_mu[limb[1]]), cap=self.mass * G * af, rings=None,
-                                  label=f"면 {f.get('index', i)} (넓이 {1e4 * f['area_m2']:.0f} cm²)", af=af))
-            out += sorted(faces, key=lambda o: (-o["af"], -o["axis"][2]))
+                                  label=f"면 {f.get('index', i)} (넓이 {1e4 * f['area_m2']:.0f} cm²)", af=af, facing=f.get("facing")))
+            if GRIP_ONLY and limb[1] == "H" and out and self.base(hold) not in self.jaw_free:     # 11/17 (주하님): a hand on a hold that has a jaw takes a jaw, never a face
+                faces = []
+            if limb[1] == "F" and self.level >= 2:        # 홀드 윗면: the highest upward-facing face first
+                up = [o for o in faces if o["axis"][2] > 0.3]
+                out += sorted(up, key=lambda o: -o["pos"][2]) + [o for o in faces if o["axis"][2] <= 0.3]
+            else:
+                out += sorted([o for o in faces if o["facing"] != "top"], key=lambda o: (-o["af"], -o["axis"][2]))
             for o in out:
                 o["axis"] = o["axis"] / np.linalg.norm(o["axis"])
             self._opts[key] = out
@@ -1169,6 +1206,10 @@ W_COM = 30.0       # IK weight of a chosen centre-of-mass position (the default 
 # the body stop short of placements it could reach - sample move 5 went borderline -> dynamic - so it is linear.)
 LIFT = 0.12        # the moving limb arcs this far off the wall mid-path, m
 DRIFT_MAX = 0.015  # a held contact may slide this much before the path counts as impossible, m
+PEN_MAX = 0.01      # a hand / foot or the body may overlap a solid this much, m
+# SIM2_TOL_CM=2.5 (11/17, option): the slide of a held limb (DRIFT_MAX) and the overlap (PEN_MAX) may be this many cm instead of 1.5 / 1 (hold mesh error ~ +-1 cm)
+if os.environ.get("SIM2_TOL_CM"):
+    DRIFT_MAX = PEN_MAX = float(os.environ["SIM2_TOL_CM"]) / 100
 MISS_MAX = 0.03    # the moving limb must end this close to its hold, m
 
 
@@ -1253,9 +1294,65 @@ def pose_check(sim: Sim, x, contacts: dict, hint: dict) -> dict:
 
 
 TRY_SPOTS = 3      # a move that does not reach is tried on this many other grips / faces of the hold (nearest first)
+TOE_GAIN_CM = 7.0   # JAW_RULE: height a 까치발 adds over the table pose (ankle 60 deg + toe tip at 95% vs 45 deg at 70%, foot 24 cm: 6.5 cm)
+LADDER_MAX_CM = 35  # JAW_RULE: a hand further than this from its jaw is a fail without the 까치발 / 윗면 steps (a hold is not higher than that)
+
+
+def ladder_reach_cm(sim: Sim, stance: dict):
+    """The most the 까치발 / 홀드 윗면 steps can add to a hand's reach, cm: the toe gain plus how much higher the top of a hold a foot
+    stands on is than where the foot stands now. A move that falls short by more than this (+3 cm slack) is a fail without them."""
+    gain = 0.0
+    for l, h in stance.items():
+        o = sim.opts(l, h) if l[1] == "F" else None
+        info = sim.hold_info.get(sim.base(h)) if o else None
+        up = [f for f in (info or {}).get("push_faces") or [] if f["normal"][2] > 0.3]
+        if up:
+            gain = max(gain, 100 * (max(f["center_m"][2] for f in up) - float(o[0]["pos"][2])))
+    return TOE_GAIN_CM + gain
 
 
 def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
+    """JAW_RULE (11/17): a hand move that does not reach is tried again at the next step (STAGES: 까치발, then 홀드 윗면); the
+    first step that does not fail with `reach` is the result (info["stage"]). All steps fail: fail, why "턱에 손 안 닿음(...)".
+    The sim stays in the step that worked (the next move of this candidate starts from that pose); grade_candidate resets it."""
+    r = move_at(sim, x, stance, limb, hold, hint)
+    if not JAW_RULE or limb[1] != "H":
+        return r
+    o = sim.opts(limb, hold)
+    r[1]["stage"] = STAGES[sim.level] if not o or o[0]["kind"] == "grip" else "턱 없는 홀드(면)"
+    if r[1]["verdict"] != "fail" or r[1].get("code") != "reach":
+        return r
+    lvl0, miss0 = sim.level, r[1]["reach_miss_cm"]
+    cap = min(LADDER_MAX_CM, ladder_reach_cm(sim, stance) + 3)
+    if miss0 > cap:                                   # no toe or hold top makes up for this much (a failing move costs 3x the time)
+        r[1]["stage"] = "실패(윗면까지)"
+        r[1]["why"] = f"턱에 손 안 닿음: {miss0} cm 모자람 (까치발·홀드 윗면으로 얻는 높이는 최대 약 {cap:.0f} cm라 시도 안 함)"
+        return r
+    global TRY_SPOTS
+    spots, TRY_SPOTS = TRY_SPOTS, 1                   # the steps look at the nearest other grip only (time)
+    try:
+        for lvl in range(lvl0 + 1, 3):
+            sim.set_level(lvl)
+            r2 = move_at(sim, x, stance, limb, hold, hint)
+            r2[1]["stage"] = STAGES[lvl]
+            if r2[1]["verdict"] == "dynamic":         # reaches only at the body's limit AND only as a dyno: not credited (11/17 주하님; sure_1)
+                r2[1].update(verdict="fail", code="reach", stage="실패(윗면까지)",
+                             why=f"턱에 손 안 닿음: {STAGES[lvl]}로 닿지만 동적 동작이 필요한 한계 자세 (기본은 {miss0} cm 모자람) · " + r2[1]["why"])
+                return r2
+            if r2[1]["verdict"] != "fail" or r2[1].get("code") != "reach":
+                r2[1]["why"] = f"{STAGES[lvl]}로 닿음 (기본은 {miss0} cm 모자람)" + (" · " + r2[1]["why"] if r2[1]["why"] else "")
+                return r2
+            if r2[1]["reach_miss_cm"] < r[1]["reach_miss_cm"]:
+                r = r2
+    finally:
+        TRY_SPOTS = spots
+    sim.set_level(lvl0)
+    r[1]["stage"] = "실패(윗면까지)"
+    r[1]["why"] = f"턱에 손 안 닿음(까치발·홀드 윗면까지 시도): {r[1]['reach_miss_cm']} cm 모자람"
+    return r
+
+
+def move_at(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     """move_one on the hold's best-guess spot; when that does not reach and the hold has other grips / faces
     (real wall, shared/03: the sim uses the one that works), the nearest others are tried and the best result kept."""
     frames, info = move_one(sim, x, stance, limb, hold, hint)
@@ -1265,7 +1362,8 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     sim.set_x(x)
     shoulder = sim.d.xpos[sim.bid[limb[0] + "_uarm"]].copy()
     orig, best = list(o), (frames, info)
-    for alt in sorted(orig[1:], key=lambda c: np.linalg.norm(c["pos"] - shoulder))[:TRY_SPOTS]:
+    for alt in sorted([c for c in orig[1:] if c["kind"] == "grip" or not (JAW_RULE and limb[1] == "H")],
+                      key=lambda c: np.linalg.norm(c["pos"] - shoulder))[:TRY_SPOTS]:
         o[:] = [alt] + [c for c in orig if c is not alt]   # target() reads o[0]
         r = move_one(sim, x, stance, limb, hold, hint)
         r[1]["spot"] = alt["label"]
@@ -1403,11 +1501,11 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
         notes += [f"{'·'.join('홀드 ' + k for k in sorted(sim.detour))}을 "
                   + ("넘는 경로·옆으로 도는 경로 모두 안 닿음" if went_round else "넘어가는 경로")] if sim.detour else []
         verdict, why = "fail", f"닿지 않음 ({', '.join([f'{100 * miss:.0f} cm 모자람', '나머지 세 점 고정'] + notes)})"
-    elif drift > DRIFT_MAX or pen > 0.01:
+    elif drift > DRIFT_MAX or pen > PEN_MAX:
         hit = max(frames, key=lambda f: f["pen"])["hit"]
         # held limbs sliding = the body can't span these contacts at once (the IK gives a little everywhere)
         verdict, why = "fail", " / ".join(([f"몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 {100 * drift:.1f} cm 밀림)"]
-                                           if drift > DRIFT_MAX else []) + ([f"관통: {hit}"] if pen > 0.01 else []))
+                                           if drift > DRIFT_MAX else []) + ([f"관통: {hit}"] if pen > PEN_MAX else []))
     elif ws["t"] > LOAD_BAND:
         verdict, why = "fail", f"잡은 뒤 못 버팀 ({ws['worst']}, t={ws['t']})"
     elif np.isfinite(wr["t"]) and wr["t"] > DYN_MAX:
@@ -1428,7 +1526,7 @@ def move_one(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
             t_worst = max(a_wr["t"], a_ws["t"], t_back)
             a_drift, a_pen = max(fr["drift"] for fr in a_frames), max(fr["pen"] for fr in a_frames)
             tech = f"{FOOT_KO[f]} {TECH_KO[mode]}"
-            if t_worst > LOAD_BAND or a_drift > DRIFT_MAX or a_pen > 0.01:
+            if t_worst > LOAD_BAND or a_drift > DRIFT_MAX or a_pen > PEN_MAX:
                 why += f" · {tech}로도 정적 불가 (t={t_worst})"
             else:                                     # the technique makes it static: that path is the move now
                 verdict, why = ("pass", f"{tech}로 정적 가능") if t_worst <= 1 else \
@@ -1464,9 +1562,9 @@ def verdict_code(verdict, before_body_check, miss, drift, pen, t):
         return None
     if verdict == "fail" and before_body_check != "fail":
         return "joint_range"                          # hamstrings / pose nobody takes
-    if miss >= MISS_MAX or (verdict == "fail" and pen <= 0.01 and drift > DRIFT_MAX):
+    if miss >= MISS_MAX or (verdict == "fail" and pen <= PEN_MAX and drift > DRIFT_MAX):
         return "reach"
-    if verdict == "fail" and pen > 0.01:
+    if verdict == "fail" and pen > PEN_MAX:
         return "penetration"
     return "strength" if np.isfinite(t) else "balance"
 
@@ -1502,10 +1600,10 @@ def release(sim: Sim, x, stance: dict, limb: str):
         off.append(sim.frame(xs, keep, "reach", drift, pen))
     frames = prep + off
     drift, pen, w = max(f["drift"] for f in frames), max(f["pen"] for f in frames), worst(off)
-    if drift > DRIFT_MAX or pen > 0.01:
+    if drift > DRIFT_MAX or pen > PEN_MAX:
         hit = max(frames, key=lambda f: f["pen"])["hit"]
         verdict, why = "fail", " / ".join(([f"손발 이탈 {100 * drift:.0f} cm"] if drift > DRIFT_MAX else [])
-                                          + ([f"관통: {hit}"] if pen > 0.01 else []))
+                                          + ([f"관통: {hit}"] if pen > PEN_MAX else []))
     elif w["t"] > LOAD_BAND:
         verdict, why = "fail", f"{limb}을 떼면 나머지로 못 버팀 ({w['worst']}, t={w['t']})"
         # Letting go can't be held from where the body is, but the hang it swings into may be: the limb free,
@@ -1515,7 +1613,7 @@ def release(sim: Sim, x, stance: dict, limb: str):
             xh, dh, _, ph = sim.ik(xs, keep, orient=ori, prior=False, w_com=W_COM, **com)
             hang.append((sim.statics(xh, keep)["t"], xh, dh, ph))
         th, xh, dh, ph = min(hang, key=lambda h: h[0])
-        if th <= LOAD_BAND and dh <= DRIFT_MAX and ph <= 0.01:
+        if th <= LOAD_BAND and dh <= DRIFT_MAX and ph <= PEN_MAX:
             frames.append(sim.frame(xh, keep, "reach", dh, ph))
             verdict, why = "dynamic", f"{limb}을 떼는 순간은 못 버티고 몸이 흔들려 나감 · 매달린 자세는 버팀 (t={round(th, 2)})"
     elif w["t"] > 1:
@@ -1722,7 +1820,7 @@ def grade(sim: Sim, pred: dict, dyn: bool = False):
     rows = [{"move": 0, "limb": "-", "hold": "start", "max_drift_cm": round(100 * drift, 1),
              "penetration_cm": round(100 * pen, 1), "t_settle": f0["t"], "worst": f0["worst"],
              "start_corrected": fixes,
-             "verdict": "fail" if drift >= DRIFT_MAX or pen >= 0.01 or f0["t"] > LOAD_BAND
+             "verdict": "fail" if drift >= DRIFT_MAX or pen >= PEN_MAX or f0["t"] > LOAD_BAND
                         else "borderline" if f0["t"] > 1 else "pass"}]
     film = [(f0, None)]
     # Fatigue: each checked frame of a move is held for move_s / frames seconds at its load t (the worst muscle's
@@ -1965,7 +2063,7 @@ def make_sim(wall: Path, overhang: float, floor_y=None, holds: Path | None = Non
     h = HUMAN
     if any(isinstance(v, list) for v in h.values()):
         raise SystemExit("human.json has [lo, hi] ranges: run sweep.py for those")
-    climber = dict(height=h["height"], ape=h["ape"], mass=h["mass"], flex=h["flex"], strength=h["strength"])
+    climber = dict(height=h["height"], ape=h["ape"], mass=h["mass"], flex=h["flex"], strength=h["strength"], foot_m=h.get("foot_m"))
     sim = Sim(build(real[0] if real else wall.resolve(), climber, overhang, floor_y), h["mass"], h["strength"],
               h["hip_wall"], h["grip_bw"])
     if real:

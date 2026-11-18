@@ -25,8 +25,13 @@ OUT, VID = pathlib.Path("out"), pathlib.Path("videos")
 
 
 def sheet_rows():
-    t = urllib.request.urlopen(SHEET).read().decode("utf-8")
-    return [r for r in csv.DictReader(io.StringIO(t)) if r["status"] == "done"]
+    """Done rows of SHEET, then of each sheet in the environment's SHEET_EXTRA (space-separated csv export addresses;
+    11/13: the 18 new test v3 videos are labeled in a sheet of their own). A row_id seen twice is an error."""
+    import os
+    rows = [r for u in [SHEET] + os.environ.get("SHEET_EXTRA", "").split()
+            for r in csv.DictReader(io.StringIO(urllib.request.urlopen(u).read().decode("utf-8"))) if r["status"] == "done"]
+    assert len({r["row_id"] for r in rows}) == len(rows), "the sheets share a row_id"
+    return rows
 
 
 def parse_pts(s):

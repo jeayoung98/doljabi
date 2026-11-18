@@ -1,0 +1,28 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>새 규칙(sim2_rule3, b152f1f) 1117 검증 요약 — 전체 vs 깨끗한 것 (11/17)</title><style>
+body{font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;margin:0;background:#faf9f5;color:#1f1e1c}main{max-width:1040px;margin:0 auto;padding:24px 16px 48px}
+@media(prefers-color-scheme:dark){body{background:#1c1b19;color:#ecebe6}td,th{border-color:#3a3833!important}a{color:#e07a5f}}
+h1{font-size:21px}h2{font-size:17px;margin-top:26px}.wrap{overflow-x:auto}table{border-collapse:collapse;font-size:13.5px}
+td,th{padding:5px 9px;border-bottom:1px solid #e3e0d8;text-align:left;vertical-align:top}th{color:#888}code{background:rgba(128,128,128,.15);padding:0 4px;border-radius:3px}
+</style><main><p><a href="../시작.html">← 결과 모아보기</a></p><h1>새 규칙(sim2_rule3, b152f1f) 1117 검증 요약 — 전체 vs 깨끗한 것 (11/17)</h1>
+<p>근거 자료: Downloads\out_rule3_s3.zip · s4 · s5 · s6 (response.json), 요청 = 저장소 ai/sim2/physim/shared/inputs/sim_send_1117/검증_3단계~6단계.</p>
+<p>&#x27;가능&#x27; = 통과·경계·동적. &#x27;채점 안 됨&#x27; = 시작 자세를 못 풀어 판정 없음.</p>
+<h2>깨끗한 것의 기준 (요청 데이터 문제를 뺌)</h2>
+<p>요청(시작 자세 또는 그 후보)에 아래 중 하나라도 있으면 뺀다. 판정은 자동(코드)이고, H032·R21 은 영상 프레임으로 확인, 나머지는 같은 위치라 추정.</p>
+<ol><li>손이 잡을 곳 0 인 문제 홀드에 붙음: H032(검정 삼각 볼륨) — 영상은 그 위 H1003(파랑)/H041(빨강, 추정). R21-5 1건(ve28c18a4315_m003 후보 0)도 같은 기준에 걸림(벽 파일에 잡을 곳 없음).</li><li>볼륨 위를 딛는 발을 wall(near) 로 적음: 시뮬이 놓는 발끝 목표가 그 볼륨 겉면 4 cm 안 (R21, H1002, H133, H099).</li><li>정합 실패 영상: v1bca68c2be5 전체, vbbcad00e64c_m009.</li></ol>
+<h2>요약표</h2>
+<div class=wrap><table><tr><th>지표</th><th>전체</th><th>깨끗한 것</th><th>비고</th></tr><tr><td>실제 동작 가능 (3·4단계 30)</td><td>17/22 = 77% (30 기준 57%, 채점 안 됨 8)</td><td><b>14/17 = 82%</b> (채점 안 됨 0)</td><td>통과 5 → 깨끗한 것 4. 깨끗한 실패 3: v05c10d71d82_m007(L_shoulder_abd), v05c10d71d82_m010(손 39.6 cm), ve28c18a4315_m005(R_ankle_inv)</td></tr><tr><td>추천 후보 가능 (6단계 상위 3, 66 채점)</td><td>45/66 = 68% (90 기준 50%)</td><td><b>37/49 = 76%</b></td><td>&#x27;현재 자세와 같음&#x27; 후보 3개까지 빼면 34/46 = 74%</td></tr><tr><td>└ 1위</td><td>12/22 = 55%</td><td>9/14 = 64%</td><td></td></tr><tr><td>└ 2위</td><td>18/22 = 82%</td><td>16/17 = 94%</td><td>제자리 빼면 15/16</td></tr><tr><td>└ 3위</td><td>15/22 = 68%</td><td>12/18 = 67%</td><td>제자리 빼면 10/16</td></tr><tr><td>후보 실패 &#x27;턱에 손 안 닿음&#x27;</td><td>13/21</td><td>7/12</td><td>빠진 6개는 H032 손(30~53 cm 모자람) 또는 H1002 발 후보</td></tr><tr><td>마지막 동작 가능 (5단계 last 10)</td><td>5/6 (채점 안 됨 4)</td><td><b>깨끗한 것 0개</b></td><td>10개 모두 H032 손·R21/H099 발·정합 실패 중 하나에 걸림 → 근거용 숫자 없음</td></tr><tr><td>불가능 걸러냄</td><td>1117 에는 &#x27;확실히 불가능&#x27; 정답이 없음</td><td>—</td><td>cut 2: v05c10d71d82_m013_cut 시작 못 풂(R21 발), v1bca68c2be5_m015_cut 후보 실패 7/10(정합 실패 영상) → 둘 다 깨끗하지 않음. 참고: 2단계 sure_fail 10/10 실패(1터미널 노트, 코드 ac35334 기준이라 rule3 숫자는 아님)</td></tr></table></div>
+<h2>제외한 파일 (계산 근거)</h2>
+<p>3·4단계 실제 30 중 13개 제외 (깨끗한 17 = 나머지):</p>
+<p>v86430576624_m002·m003·m004·m005, ve28c18a4315_m012·m014 (H032 손, R21 발) · v5652c811049_m007·m008, v2a274d7f3eb_m015 (빨강 H032 손) · v05c35b9e66a_m011 (H032 손) · v05c35b9e66a_m001·m002 (H1002 발) · v2a274d7f3eb_m001 (H133 발).</p>
+<ul><li>이 13개 판정: 채점 안 됨 8, 실패 2(v05c35b9e66a_m011, v5652c811049_m007), 동적 2, 통과 1.</li></ul>
+<p>6단계 후보 90 중 41개 제외 (채점된 66 중 17개 + 채점 안 된 24개 전부):</p>
+<ul><li>시작 자세가 깨끗하지 않은 요청 13개의 후보 전부(위 목록과 같음).</li><li>시작 자세는 깨끗하지만 후보에 문제: v05c10d71d82_m008#1, m009#0, m010#0 (H032 손) · v05c35b9e66a_m009#0 (H032 손) · ve28c18a4315_m003#0 (R21-5 손).</li><li>채점된 제외 17개 판정: 실패 9, 동적 4, 통과 4.</li><li>제자리 후보(&#x27;현재 자세와 같음&#x27;, 따로 표시): v05c10d71d82_m004#2, v05c35b9e66a_m009#2, v2a274d7f3eb_m008#1 (깨끗한 것 안), v2a274d7f3eb_m001#2 (제외됨).</li></ul>
+<p>5단계: last 10 전부 제외 — v05c10d71d82_m013(R21 발), v05c35b9e66a_m016·v86430576624_m005·vbbcad00e64c_m012·ve28c18a4315_m014(H032 손+R21 발), v2a274d7f3eb_m015·v5652c811049_m009·v689c5fe030d_m020(빨강 H032 손), v1bca68c2be5_m015·vbbcad00e64c_m009(정합 실패). cut 2 도 제외.</p>
+<h2>주의</h2>
+<ul><li>깨끗한 것은 표본이 작다(실제 17, 후보 49). 발표에는 &#x27;데이터 문제를 뺀 값&#x27;과 &#x27;전체 값&#x27;을 같이 쓰는 걸 권함.</li><li>빨강 H032→H041 은 프레임 한 장으로 본 추정. H133·H099 발은 자동 기준만으로 뺐고 영상 확인은 안 함.</li><li>고친 요청(손만, 9개)은 1터미널이 out_rule3_fix34h 로 돌릴 예정 — 그 결과가 오면 &#x27;고친 뒤&#x27; 숫자를 더할 수 있음.</li><li>6단계의 실제 동작 판정은 3·4단계와 같은 결과(17/22, 깨끗한 14/17)로 서로 맞음.</li></ul>
+<h2>추가: 손만 고친 뒤 (fix34h, 1터미널, 같은 env) — 3·4단계 실제 동작</h2>
+<p>고친 9개(H032 손 → H1003 / 빨강 H041 추정, 발은 원래 wall 그대로): 고치기 전 실패 2·채점 안 됨 7 → 고친 뒤 통과 2·동적 4·실패 2·채점 안 됨 1.</p>
+<ul><li>가능으로: v05c35b9e66a_m011(실패→통과), v86430576624_m002(→통과), v5652c811049_m007_est(관통 실패→동적), v5652c811049_m008_est(→동적), v86430576624_m004(→동적, 까치발), ve28c18a4315_m012(→동적)</li><li>실패: v86430576624_m003(손발 동시 못 잡음 1.7cm, 왼발-벽 관통 2cm — R21 발 문제 남음), ve28c18a4315_m014(R_hip_flex 근력)</li><li>채점 안 됨: v86430576624_m005(왼발 R21 근처 wall 1.7cm 모자람 — 발 좌표 문제 남음)</li></ul>
+<div class=wrap><table><tr><th>지표</th><th>전체(고친 9개 반영)</th><th>깨끗한 17 + 손만 문제였던 4개(m011, v86430576624_m002, v5652c811049_m007_est·m008_est)</th></tr><tr><td>실제 동작 가능</td><td><b>23/28 = 82%</b> (30 기준 77%, 채점 안 됨 1, 통과 7)</td><td><b>18/21 = 86%</b> (통과 6)</td></tr></table></div>
+<ul><li>오른쪽 열에 R21 발이 남은 5개(v86430576624_m003·m004·m005, ve28c18a4315_m012·m014)와 H1002/H133 발 3개(v05c35b9e66a_m001·m002, v2a274d7f3eb_m001), 빨강 H032 손 v2a274d7f3eb_m015(안 고침)는 넣지 않음.</li><li>결과: 서버 ~/capsule/out_rule3_fix34h, PC Downloads\out_rule3_fix34h.zip, 표 파일은 없음(원본은 zip, 판정은 1번이 zip 에서 다시 확인).</li></ul></main></html>

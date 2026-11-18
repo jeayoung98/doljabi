@@ -120,21 +120,35 @@ def solve_start(sim, stance0):
     return x, drift, pen, sim.frame(x, stance0, "start", drift, pen)
 
 
+START_TRUST = bool(os.environ.get("SIM2_START_TRUST"))
+
+
+def start_misses(sim, stance0, x):
+    """How far each limb end is off its contact in a start pose that did not come out, cm: tells a start pose that cannot be
+    (a limb many cm short) from one that is just heavy."""
+    sim.set_x(x)
+    return {l: round(100 * float(np.linalg.norm(sim.site(l) - sim.target(h, l))), 1) for l, h in stance0.items()}
+
+
 def start_ok(drift, pen, f):
-    return drift < score.DRIFT_MAX and pen < 0.01 and f["t"] <= score.LOAD_BAND
+    # SIM2_START_TRUST=1 (option): the start pose is one the climber really held, so a load over the limit does not make it unsolved
+    # (the limbs must still reach their holds); request.py then says so in current.why
+    return drift < score.DRIFT_MAX and pen < score.PEN_MAX and (START_TRUST or f["t"] <= score.LOAD_BAND)
 
 
 def choose_spots(sim, stance0, best):
     """A start pose that does not come out (hands / feet slide, body overlaps, too heavy) is tried again with the other
     grips / faces of the holds it stands on (shared/03: the sim uses the one that works): one limb at a time, the
     option with the smallest slide / overlap (then load) stays first. Real wall only; only for a start pose that failed."""
-    key = lambda r: (max(r[1] / score.DRIFT_MAX, r[2] / 0.01, 1.0), r[3]["t"] if np.isfinite(r[3]["t"]) else 1e9)
+    key = lambda r: (max(r[1] / score.DRIFT_MAX, r[2] / score.PEN_MAX, 1.0), r[3]["t"] if np.isfinite(r[3]["t"]) else 1e9)
     for limb in ("LF", "RF", "LH", "RH"):
         o = sim.opts(limb, stance0.get(limb, "")) if limb in stance0 else None
         if not o or len(o) < 2:
             continue
         orig = list(o)
         for c in orig[1:]:
+            if score.JAW_RULE and limb[1] == "H" and c["kind"] != "grip":
+                continue                              # a hand is placed on a jaw, never a face (faces only add force)
             o[:] = [c] + [k for k in orig if k is not c]
             r = solve_start(sim, stance0)
             if key(r) < key(best):
@@ -154,7 +168,9 @@ def missing_holds(req: dict, known) -> list:
 def unusable(sim, st: dict, missing) -> list:
     """Hold ids of a stance that cannot be graded: not in the map, or in the map only as an obstacle."""
     ids = {str(c["id"]) for c in st.values() if c["type"] == "hold"}
-    return sorted(k for k in ids if k in missing or sim.hold_info.get(k, {}).get("no_contact")) + [
+    ids_hand_on_foot_only = {str(c["id"]) for l, c in st.items() if c["type"] == "hold" and l[1].lower() == "h"
+                             and sim.hold_info.get(str(c["id"]), {}).get("foot_only")}      # SIM2_VOLUME_FOOT: not for a hand
+    return sorted(k for k in ids if k in missing or sim.hold_info.get(k, {}).get("no_contact") or k in ids_hand_on_foot_only) + [
         f"{l} 벽 위치 없음" for l, c in st.items() if c["type"] == "wall" and c.get("point") is None
         and not (c.get("near") and str(c["near"]["hold"]) in sim.holds)]
 
@@ -193,7 +209,7 @@ def contact(sim, limb: str, c: dict, missing, policy: str, walls: dict):
     name = str(c["id"])
     if name in missing:
         return None if policy == "air" else SKIP
-    if sim.hold_info.get(name, {}).get("no_contact"):
+    if sim.hold_info.get(name, {}).get("no_contact") or (limb[1].upper() == "H" and sim.hold_info.get(name, {}).get("foot_only")):
         return SKIP                                   # an obstacle, not a hold of this problem: nothing to grab is known
     return name
 
@@ -234,8 +250,10 @@ def run_order(sim, x0, stance0: dict, target: dict, order):
                 frames, info = [], {"verdict": "fail", "code": "no_room", "why": why}
             else:
                 frames, info = score.move(sim, x, stance, limb, name)
+                if limb[1] == "F" and sim.hold_info.get(sim.base(name), {}).get("foot_only"):
+                    info["why"] = ("문제 밖 볼륨 딛기 · " + (info.get("why") or "")).rstrip(" ·")    # SIM2_VOLUME_FOOT
         steps.append({"limb": limb, "to": to or "air", "verdict": info["verdict"], "code": info["code"],
-                      "why": info["why"], "t_reach": info.get("t_reach"), "t_settle": info.get("t_settle")})
+                      "why": info["why"], "t_reach": info.get("t_reach"), "t_settle": info.get("t_settle"), "stage": info.get("stage")})
         frames_all += frames
         if score.RANK[info["verdict"]] < score.RANK[worst_step["verdict"]]:
             worst_step = info
@@ -248,6 +266,9 @@ def run_order(sim, x0, stance0: dict, target: dict, order):
     row = {"feasible": FEASIBLE[v], "reason": None if FEASIBLE[v] else worst_step["code"],
            "effort": round(max(ts), 2) if ts and np.isfinite(max(ts)) and v != "fail" else None, "joints3d": None,
            "verdict": v, "code": worst_step["code"], "why": worst_step["why"], "changed": list(order), "steps": steps}
+    st = [x["stage"] for x in steps if x.get("stage")]
+    if st:                                            # JAW_RULE: the hardest step any hand move needed
+        row["stage"] = next((t for t in st if t.startswith("실패")), max(st, key=lambda t: score.STAGES.index(t) if t in score.STAGES else -1))
     return row, frames_all
 
 
@@ -263,6 +284,7 @@ def grade_candidate(sim, x0, stance0: dict, target: dict):
     run, so the easier one sets the effort; with three or more the search ends at the first plain pass.
     Returns the result row (with the order that was kept and how many were tried) and that order's frames."""
     changed = [l for l in STEP_ORDER if sim.base(stance0.get(l)) != target.get(l)]
+    sim.set_level(getattr(sim, "level0", 0))          # JAW_RULE: every candidate starts in the step the start pose was solved in
     orders = [tuple(changed)] + [o for o in permutations(changed) if o != tuple(changed)]
     best, tried = None, []
     for order in orders[:MAX_ORDERS]:
@@ -290,6 +312,9 @@ def work(job):
     sim.extra = {k: np.array(v) for k, v in state["extra"].items()}
     sim.smears = {k: np.array(v) for k, v in state["smears"].items()}
     sim.spots = {k: (h, np.array(off)) for k, (h, off) in state["spots"].items()}
+    sim.level0 = state.get("level", 0)
+    sim.jaw_free = set(state.get("jaw_free", ()))
+    sim._opts.clear()
     t = time.time()
     row, _ = grade_candidate(sim, np.array(state["x0"]), state["stance0"], target)
     return {"id": cid, **row, "seconds": round(time.time() - t, 1)}
@@ -366,10 +391,47 @@ def main():
         if not start_ok(drift, pen, f0) and getattr(sim, "lookup", None):       # real wall: try the other grips / faces
             x, drift, pen, f0 = choose_spots(sim, stance0, (x, drift, pen, f0))
         solved = start_ok(drift, pen, f0)
+        stage0, miss0 = score.STAGES[0], None
+        if not solved and score.JAW_RULE:             # the same steps as a move: 까치발, then 홀드 윗면 (sim.level0 keeps the one that worked)
+            best = (x, drift, pen, f0)
+            miss0 = start_misses(sim, stance0, x)
+            for lvl in (1, 2):
+                sim.set_level(lvl)
+                r = solve_start(sim, stance0)
+                if not start_ok(*r[1:]) and getattr(sim, "lookup", None):
+                    r = choose_spots(sim, stance0, r)
+                if start_ok(*r[1:]):
+                    (x, drift, pen, f0), solved, stage0 = r, True, score.STAGES[lvl]
+                    sim.level0 = lvl
+                    break
+            if not solved:
+                sim.set_level(0)
+                # the hand stays on the jaw, but a start hand may also press its hold's face: the real climber did (the jaws alone
+                # carried 1.2x the limit in real move 08). Only the holds the start hands are on; the moving hand is jaw-only.
+                sim.jaw_free = {sim.base(h) for l, h in stance0.items() if l[1] == "H"}
+                sim._opts.clear()
+                r = solve_start(sim, stance0)
+                if not start_ok(*r[1:]) and getattr(sim, "lookup", None):
+                    r = choose_spots(sim, stance0, r)
+                if start_ok(*r[1:]):
+                    (x, drift, pen, f0), solved, stage0 = r, True, "시작 자세: 손이 면도 누름"
+                else:
+                    sim.jaw_free = set()
+                    sim._opts.clear()
         why0 = "" if solved else f"손발 이탈 {100 * drift:.1f} cm, 관통 {100 * pen:.1f} cm, 부하 {f0['t']}"
+        if not solved and miss0:
+            short = ", ".join(f"{l} {v} cm" for l, v in miss0.items() if v >= 1)
+            why0 += (f" · 모자람: {short}" if short else " · 손발은 닿지만 몸이 못 버팀") + " (까치발·홀드 윗면까지 시도)"
+        elif solved and stage0 != score.STAGES[0]:
+            why0 = f"{stage0}로 풀림" if stage0 in score.STAGES else f"{stage0} (턱만으로는 몸이 못 버팀)"
+        if solved and START_TRUST and not f0["t"] <= score.LOAD_BAND:
+            why0 = f"시작 자세 부하 {f0['t']} (한계 {score.LOAD_BAND} 초과): 버티고 있던 자세로 보고 그대로 출발 (SIM2_START_TRUST)"
     else:
         solved, f0 = False, None
+    if f0 and any(sim.hold_info.get(sim.base(h), {}).get("foot_only") for l, h in stance0.items() if l[1] == "F"):
+        why0 = ("문제 밖 볼륨 딛기 · " + (why0 or "")).rstrip(" ·")               # SIM2_VOLUME_FOOT: a foot of the start pose stands on one
     current = {"solved": bool(solved), "effort": f0["t"] if f0 and np.isfinite(f0["t"]) else None, "why": why0,
+               "stage": ("시작 자세: 손이 면도 누름" if sim.jaw_free else score.STAGES[getattr(sim, "level0", 0)]) if solved else "실패(윗면까지)" if score.JAW_RULE else None,
                "joints3d": None, "seconds": round(time.time() - t0, 1)}
     print(f"현재 자세: {'풀림' if solved else '못 풂'} (부하 {current['effort']}) {why0}")
 
@@ -419,7 +481,7 @@ def main():
         state = {"extra": {k: v.tolist() for k, v in sim.extra.items()},
                  "smears": {k: v.tolist() for k, v in sim.smears.items()},
                  "spots": {k: (h, off.tolist()) for k, (h, off) in sim.spots.items()},
-                 "x0": x.tolist(), "stance0": stance0}
+                 "x0": x.tolist(), "stance0": stance0, "level": getattr(sim, "level0", 0), "jaw_free": sorted(sim.jaw_free)}
         jobs = [(str(a.wall.resolve()), a.overhang, a.floor_y, a.holds and str(a.holds.resolve()), dict(score.HUMAN),
                  state, cid, tgt) for cid, tgt in targets]
         with ProcessPoolExecutor(min(a.jobs, len(jobs))) as pool:

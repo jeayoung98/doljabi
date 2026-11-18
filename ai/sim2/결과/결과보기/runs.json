@@ -300,5 +300,59 @@
     "mean": 2.7
    }
   }
+ },
+ {
+  "dir": "14_납작한손_3번",
+  "title": "3번 + 납작한 손 (손 충돌 상자)",
+  "date": "",
+  "settings": "SIM2_HAND_FLAT=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1",
+  "note": "손 충돌 모양을 공(반지름 4.3 cm)에서 납작한 상자(3 cm 두께)로 바꿈. 실제 12: 통과 6, 가능 11, 채점 안 함 1. 확실한 실패 10 전부 실패, 후보 58: 통과 13·경계 10·동적 26·실패 9. 3번보다 낫거나 같음.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 6,
+    "feas": 11,
+    "none": 1
+   },
+   "hand": {
+    "n": 34,
+    "in1": 10,
+    "max": 5.0,
+    "mean": 1.0
+   },
+   "cand": {
+    "경계": 10,
+    "동적": 26,
+    "통과": 13,
+    "실패": 9
+   },
+   "sure": {
+    "실패": 10
+   },
+   "sure_ok": 10,
+   "sure_n": 10,
+   "cand_lenient": 8
+  }
+ },
+ {
+  "dir": "15_손은턱만_볼륨전면",
+  "title": "14번 + 볼륨 모든 면 밟기 + 손은 턱만",
+  "date": "11/17",
+  "settings": "SIM2_HAND_FLAT=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1 · SIM2_VOLUME_ALL=1 · SIM2_GRIP_ONLY=1",
+  "note": "새 코드 결과(out_grip2).",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 9,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 14,
+    "max": 5.0,
+    "mean": 1.4
+   }
+  }
  }
 ]

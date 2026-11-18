@@ -154,8 +154,9 @@ def run_item(it, args, man):
     meta = {k: it.get(k) for k in ("id", "group", "label", "moved", "to", "holds", "problem", "expected", "file")}
     t0 = time.time()
     cmd = [sys.executable, str(HERE / "request.py"), str(it["wall"]), str(d / "request.json"), "--person", args.person, "--jobs", "1",
-           "--missing-hold", "skip", "--holds-shape", args.shape, "--view-out", str(args.out), "--view-meta", json.dumps(meta, ensure_ascii=False),
-           "--out", str(d)]
+           "--missing-hold", "skip", "--holds-shape", args.shape, "--out", str(d)]
+    if not args.no_view:                              # 3D frames cost time: --no-view grades only (verdict, stage, why in the manifest)
+        cmd += ["--view-out", str(args.out), "--view-meta", json.dumps(meta, ensure_ascii=False)]
     log = (d / "run.log").open("w", encoding="utf-8")
     subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False, env={**__import__("os").environ, "PYTHONUTF8": "1"})
     log.close()
@@ -164,7 +165,7 @@ def run_item(it, args, man):
         row = json.loads((d / "response.json").read_text(encoding="utf-8"))["candidates"][0]
     except Exception:
         pass
-    if (args.out / "data" / f"{id_}.js").exists() and row.get("verdict"):
+    if (args.no_view or (args.out / "data" / f"{id_}.js").exists()) and row.get("verdict"):
         man.set(id_, status="done", verdict=row["verdict"], code=row.get("code"), effort=row.get("effort"), why=row.get("why"),
                 ts=int(time.time()), seconds=round(time.time() - t0))
     else:
@@ -181,14 +182,18 @@ def main():
     ap.add_argument("--person", default="jaeyoung")
     ap.add_argument("--shape", default="mesh", choices=["box", "hulls", "mesh"], help="how holds are drawn (grading is the same); hulls on the server (no meshes there)")
     ap.add_argument("--air-guess", action="store_true", help="also run each real move again with its air feet as a wall spot below the pelvis (ids realg_NN)")
+    ap.add_argument("--ids", help="only these item ids, comma separated (e.g. real_01,sure_0)")
+    ap.add_argument("--no-view", action="store_true", help="grade only: no 3D frames (data/<id>.js), much faster; the verdicts are the same")
     ap.add_argument("--no-scene", action="store_true", help="server run: only data/<id>.js and manifest.js, no index.html / wall.js / skin.js")
     ap.add_argument("--scene-only", action="store_true", help="only write index.html, wall.js, skin.js and an all-pending manifest")
     args = ap.parse_args()
     args.out = args.out.resolve()
     args.groups = args.groups.split(",")
-    args.jobs = min(args.jobs, 16)
+    args.jobs = min(args.jobs, 32)                    # server limit raised 16 -> 32 on 11/17 (주하님)
     lk, targets = lookup_of(WALL)
     items = collect(args, lk)
+    if args.ids:                                      # the manifest then lists only these (progress n/total is of them)
+        items = [it for it in items if it["id"] in args.ids.split(",")]
     args.out.mkdir(parents=True, exist_ok=True)
     if not args.no_scene:
         shutil.copy(HERE / "viewall_template.html", args.out / "index.html")
