@@ -1,0 +1,1 @@
+{"wall": "1102-01-P2", "current": {"stance": {"lh": {"type": "hold", "id": 106}, "rh": {"type": "hold", "id": 113}, "lf": {"type": "hold", "id": 99}, "rf": {"type": "hold", "id": 160}}}, "candidates": [{"id": "real_3", "stance": {"lh": {"type": "hold", "id": 106}, "rh": {"type": "hold", "id": 113}, "lf": {"type": "air"}, "rf": {"type": "hold", "id": 110}}}]}

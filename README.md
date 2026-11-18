@@ -16,6 +16,7 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 | `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
 | `tools/holdclick/` | 문제 홀드 클릭 도구 |
 | `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다. 예외: `test_v2_excluded.txt`(학습에서 빼는 영상)는 새 영상이 테스트 문제와 겹치면 `dataprep/check_leak.py --apply` 로 늘린다. 11/13 추가: `test_v3_videos.txt`(새 테스트), `train_dropped.txt`(문제를 확인하지 못해 학습에서 빼는 영상), `problems_1113.json`(고친 문제 묶음). 앞의 둘은 `run/` 에 있으면 `knn.load` 가 읽는다 |
+| `ai/sim2/` | 2번 채점 시뮬(캡슐 몸 + 정적 힘 평형). 다음 동작 후보가 3D 벽에서 물리적으로 가능한지 판정. 시작은 [ai/sim2/HANDOVER.md](ai/sim2/HANDOVER.md). 벽 데이터·재영님 입력·뷰어·서버 결과 포함 |
 | `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](jiwon/README.md) |
 | `ai/climbexp/` | 김효정 실험(홀드 검출, 손 접촉 판정, 다음 동작·루트 추천). 결과와 재현 방법은 [ai/climbexp/REPRODUCE.md](ai/climbexp/REPRODUCE.md) |
 | `docs/` | 서비스 때 문서. 갱신하지 않는다 |
@@ -113,7 +114,11 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 
 ### 다음 동작 및 자세 추천 ③ 실제 벽에서도 그 자세를 유지할 수 있는가
 
-벽 3D 복원과 근육 모델 관절 한계는 [jiwon/README.md](jiwon/README.md)(1102~1113), 캡슐 모델 물리 판정은 `ai/sim2/`(389 머지 뒤 한 줄 추가).
+벽 3D 복원과 근육 모델 관절 한계는 [jiwon/README.md](jiwon/README.md)(1102~1113). 캡슐 모델 물리 판정 자세한 내용은 [ai/sim2/HANDOVER.md](ai/sim2/HANDOVER.md).
+
+| 날짜 | 실험 | 결과 | 코드 | Jira |
+|---|---|---|---|---|
+| 11/13~11/18 | 캡슐 모델 물리 판정(역운동학 자세 + 정적 힘 평형, 판정 규칙 rule4: 손은 홀드 턱, 안 닿으면 까치발·홀드 위 딛기, 문제 밖 볼륨 발 허용) | 벽 파랑·빨강 문제. **실제로 성공한 동작 42개 중 38개(90%) 가능**(규칙 맞출 때 쓴 12개 11개, 처음 보는 30개 27개), **일부러 만든 불가능 동작 10개 모두 걸러냄**. 모델 추천 후보 상위 3개 중 물리적으로 가능 37/49(76%, 1위 64%·2위 94%·3위 67%). 처음 보는 30개 중 13개는 영상 데이터 홀드 번호 오류(볼륨을 손 홀드로, 볼륨 위 발을 벽으로 적음)를 고친 값. 남은 실패 3개는 반동 동작(정지 자세 기준의 한계). 표본이 작음(30개 기준 90%의 95% 구간 약 74~97%) | `ai/sim2/physim/sim2_capsule/score.py`, `request.py`(rule4 = `SIM2_JAW_RULE=1 SIM2_HANDFIT=1 SIM2_WRISTFIX=1 SIM2_HAND_FLAT=1 SIM2_VOLUME_ALL=1 SIM2_VOLUME_FOOT=1`, `--shape hulls`). 단계별 기록은 `ai/sim2/결과/결과보기/시작.html` 16번 | 389 |
 
 ### 새 실험을 넣을 때
 

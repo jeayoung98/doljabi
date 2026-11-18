@@ -1,0 +1,50 @@
+{
+ "wall": "1102-01-P2",
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H130"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H132"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "fail_05_다리과벌림",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "wall",
+     "point": [
+      0.9,
+      0.306081,
+      0.4
+     ]
+    }
+   }
+  }
+ ]
+}

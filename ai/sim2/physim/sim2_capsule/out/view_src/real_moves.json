@@ -1,0 +1,663 @@
+{
+ "wall": "A1102",
+ "problem": "빨강 (시트 문제 묶음 P043)",
+ "n_moves": 12,
+ "n_fall": 0,
+ "note": "영상 1개(IMG_7089.MOV, 완등). 시트 end_type=top. 떨어진 동작 없음. 홀드 번호는 정재영 번호(holds_3d).",
+ "moves": [
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m001",
+   "move_no": 1,
+   "from_frame": 268,
+   "to_frame": 310,
+   "moved": "왼손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 110
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m002",
+   "move_no": 2,
+   "from_frame": 310,
+   "to_frame": 352,
+   "moved": "오른손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 160
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m003",
+   "move_no": 3,
+   "from_frame": 352,
+   "to_frame": 418,
+   "moved": "왼발+오른발",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 106
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m004",
+   "move_no": 4,
+   "from_frame": 418,
+   "to_frame": 483,
+   "moved": "왼손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "air"
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m005",
+   "move_no": 5,
+   "from_frame": 483,
+   "to_frame": 577,
+   "moved": "왼발",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 113
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "air"
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 113
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m006",
+   "move_no": 6,
+   "from_frame": 577,
+   "to_frame": 602,
+   "moved": "오른손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 113
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 113
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "hold",
+       "id": 99
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m007",
+   "move_no": 7,
+   "from_frame": 602,
+   "to_frame": 664,
+   "moved": "왼손+왼발",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 113
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "air"
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m008",
+   "move_no": 8,
+   "from_frame": 664,
+   "to_frame": 724,
+   "moved": "왼발",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "air"
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 112
+      },
+      "lf": {
+       "type": "wall",
+       "near": 106,
+       "dx_cm": -35,
+       "dy_cm": 0,
+       "image_pt": [
+        0.3203,
+        0.5189
+       ]
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m009",
+   "move_no": 9,
+   "from_frame": 724,
+   "to_frame": 767,
+   "moved": "오른손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "wall",
+      "near": 106,
+      "dx_cm": -35,
+      "dy_cm": 0,
+      "image_pt": [
+       0.3203,
+       0.5189
+      ]
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "wall",
+       "near": 106,
+       "dx_cm": -35,
+       "dy_cm": 0,
+       "image_pt": [
+        0.3203,
+        0.5189
+       ]
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m010",
+   "move_no": 10,
+   "from_frame": 767,
+   "to_frame": 824,
+   "moved": "왼발",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 2
+     },
+     "lf": {
+      "type": "wall",
+      "near": 106,
+      "dx_cm": -35,
+      "dy_cm": 0,
+      "image_pt": [
+       0.3203,
+       0.5189
+      ]
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 109
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m011",
+   "move_no": 11,
+   "from_frame": 824,
+   "to_frame": 905,
+   "moved": "왼손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 2
+     },
+     "lf": {
+      "type": "hold",
+      "id": 106
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 2
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  },
+  {
+   "video_id": "v5ddd419cae9",
+   "file_name": "IMG_7089.MOV",
+   "row_id": "v5ddd419cae9_m012",
+   "move_no": 12,
+   "from_frame": 905,
+   "to_frame": 933,
+   "moved": "오른손",
+   "outcome": "success",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 3
+     },
+     "rh": {
+      "type": "hold",
+      "id": 2
+     },
+     "lf": {
+      "type": "hold",
+      "id": 106
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidates": [
+    {
+     "id": 0,
+     "stance": {
+      "lh": {
+       "type": "hold",
+       "id": 3
+      },
+      "rh": {
+       "type": "hold",
+       "id": 3
+      },
+      "lf": {
+       "type": "hold",
+       "id": 106
+      },
+      "rf": {
+       "type": "hold",
+       "id": 110
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "wall": "1102-01-P2",
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H130"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H132"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "fail_04_손을발홀드H130로",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  }
+ ]
+}

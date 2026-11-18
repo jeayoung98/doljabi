@@ -1,0 +1,69 @@
+{
+ "wall": "1102-01-P2",
+ "person": "jaeyoung",
+ "human": {
+  "height": 1.72,
+  "ape": 1.005813953488372,
+  "mass": 61.0,
+  "flex": 1.0,
+  "strength": 1.0,
+  "grip_bw": 0.8,
+  "skin_mu": 0.7,
+  "shoe_mu": 1.06,
+  "hip_wall": 0.18,
+  "contact_nm": {
+   "H": 15,
+   "F": 10
+  },
+  "grip_turn_deg": {
+   "H": 20,
+   "F": 45
+  },
+  "load_band": 1.15,
+  "snap_cm": 8,
+  "snap_max_cm": 30,
+  "hand_w": 0.09,
+  "foot_w": 0.1,
+  "move_s": 4.0,
+  "strength_upper": null,
+  "strength_lower": null,
+  "hip_d": 0.39
+ },
+ "current": {
+  "solved": true,
+  "effort": 0.34,
+  "why": "",
+  "joints3d": null,
+  "seconds": 119.1
+ },
+ "candidates": [
+  {
+   "id": "sure_0",
+   "feasible": false,
+   "reason": "reach",
+   "effort": null,
+   "joints3d": null,
+   "verdict": "fail",
+   "code": "reach",
+   "why": "닿지 않음 (26 cm 모자람, 나머지 세 점 고정)",
+   "changed": [
+    "RH"
+   ],
+   "steps": [
+    {
+     "limb": "RH",
+     "to": "50",
+     "verdict": "fail",
+     "code": "reach",
+     "why": "닿지 않음 (26 cm 모자람, 나머지 세 점 고정)",
+     "t_reach": Infinity,
+     "t_settle": 0.0
+    }
+   ],
+   "seconds": 367.2
+  }
+ ],
+ "wall_points_off_cm": {},
+ "notes": [],
+ "seconds": 367.2
+}
