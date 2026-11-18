@@ -1,0 +1,67 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H064"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "N02"
+   },
+   "lf": {
+    "type": "air"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H133"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H064"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H098"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c10d71d82",
+  "file_name": "1102_파랑_DfQqoyCkz2d_5.mp4",
+  "step": 8,
+  "chosen_id": 0,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}

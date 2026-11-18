@@ -1,0 +1,191 @@
+{
+ "wall": "1102-01-P2",
+ "wall_file": "shared/inputs/1102-01-P2.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H050"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H051"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H070"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H084"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "real",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v5652c811049",
+  "file_name": "1031_빨강_DfLgdpZGasG_7.mp4",
+  "row_id": "v5652c811049_m007",
+  "move_no": 7,
+  "from_frame": 335,
+  "to_frame": 378,
+  "end_type": "top",
+  "unreliable": false,
+  "off_list": {},
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 1,
+    "moved": [
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 3,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 4,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": true
+   },
+   {
+    "id": 5,
+    "moved": [
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 6,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": true
+   },
+   {
+    "id": 7,
+    "moved": [
+     "lf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 8,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 9,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   }
+  ],
+  "real": {
+   "moved": [
+    "rh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   },
+   "rank_in_candidates": 5
+  },
+  "fixed_1117": {
+   "from": "검증_4단계/v5652c811049_m007.json",
+   "estimated": true,
+   "changes": [
+    {
+     "자세": "candidate real",
+     "손발": "rh",
+     "원래": {
+      "type": "hold",
+      "id": "H032"
+     },
+     "고침": {
+      "type": "hold",
+      "id": "H041"
+     }
+    },
+    {
+     "자세": "meta.real",
+     "손발": "rh",
+     "원래": {
+      "type": "hold",
+      "id": "H032"
+     },
+     "고침": {
+      "type": "hold",
+      "id": "H041"
+     }
+    }
+   ],
+   "why": "영상 1031_빨강_DfLgdpZGasG_7.mp4 frame 335(시작) 눈으로 확인. 빨강 손: 검정 볼륨 H032 왼쪽 위 빨강 홀드를 잡고 있어 H041 로 추정(프레임 한 장 근거). 볼륨 위 발: wall(near) 이면 발끝 목표가 볼륨 겉면 안/근처에 놓여 그 볼륨 hold id 로 바꿈. 판정표: Downloads/돌잡이/04_시뮬2_결과/검증_데이터확인/판정표_3·4단계.md, 프레임 frames/v5652c811049_m007_f335.jpg",
+   "note": "손만 고침(H032→H1003/H041). 볼륨 위 발은 원래 wall(near) 그대로: R21·H1002 가 notTarget 이라 rule3 env(YELLOW_OK 없음)에서 hold 로 쓰면 SKIP 되기 때문"
+  }
+ }
+}

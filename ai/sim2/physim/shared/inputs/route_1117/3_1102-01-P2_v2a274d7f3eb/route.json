@@ -1,0 +1,369 @@
+{
+ "wall": "1102-01-P2",
+ "wall_file": "shared/inputs/1102-01-P2.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "meta": {
+  "video_id": "v2a274d7f3eb",
+  "file_name": "1013_빨강_Dea1cKqEjRk_14.mp4",
+  "start_frame": 13,
+  "n_moves": 13,
+  "real_moves_of_the_person": [
+   15
+  ],
+  "start_hold_ids": [
+   "H097"
+  ],
+  "top_hold_ids": [
+   "H018"
+  ],
+  "how": "영상의 첫 라벨 자세에서 출발. 동작마다 후보 목록(net_all_s0, contact,mass,7,g7)에서 거친 판정(닿음·균형·팔다리 길이)을 통과한 첫 후보로 옮기고 다시 뽑음. 양손이 탑 홀드면 끝."
+ },
+ "stances": [
+  {
+   "step": 0,
+   "moved": [],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H133",
+     "dx_cm": -11,
+     "dy_cm": -2
+    }
+   }
+  },
+  {
+   "step": 1,
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H133",
+     "dx_cm": -11,
+     "dy_cm": -2
+    }
+   }
+  },
+  {
+   "step": 2,
+   "moved": [
+    "rh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H133",
+     "dx_cm": -11,
+     "dy_cm": -2
+    }
+   }
+  },
+  {
+   "step": 3,
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H133",
+     "dx_cm": -11,
+     "dy_cm": -2
+    }
+   }
+  },
+  {
+   "step": 4,
+   "moved": [
+    "rf"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H097"
+    }
+   }
+  },
+  {
+   "step": 5,
+   "moved": [
+    "rf"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 6,
+   "moved": [
+    "rh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H051"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H132"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 7,
+   "moved": [
+    "lf"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H051"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 8,
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H051"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 9,
+   "moved": [
+    "rh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 10,
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 11,
+   "moved": [
+    "lf"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 12,
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H018"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "step": 13,
+   "moved": [
+    "rh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H018"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H018"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  }
+ ]
+}
