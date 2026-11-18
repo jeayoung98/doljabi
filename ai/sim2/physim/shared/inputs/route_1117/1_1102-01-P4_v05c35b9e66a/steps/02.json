@@ -1,0 +1,72 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H073"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H101"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H133"
+   },
+   "rf": {
+    "type": "wall",
+    "near": "H1002",
+    "dx_cm": -18,
+    "dy_cm": -16
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H073"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H133"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H1002",
+     "dx_cm": -18,
+     "dy_cm": -16
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c35b9e66a",
+  "file_name": "1031_파랑_DfLgdpZGasG_8.mp4",
+  "step": 2,
+  "chosen_id": 0,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "rh"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}

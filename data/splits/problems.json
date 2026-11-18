@@ -1,0 +1,3237 @@
+{
+ "videos": {
+  "v015ebfe3288": {
+   "wall": "W50",
+   "problem": "P077",
+   "colour": "빨강"
+  },
+  "v02425cf06b1": {
+   "wall": "W43",
+   "problem": "P069",
+   "colour": "노랑"
+  },
+  "v03e9d0be99c": {
+   "wall": "W03",
+   "problem": "P003",
+   "colour": "노랑"
+  },
+  "v049f1f44cc8": {
+   "wall": "W50",
+   "problem": "P047",
+   "colour": "초록"
+  },
+  "v069c9bb878f": {
+   "wall": "W01",
+   "problem": "P001",
+   "colour": "파랑"
+  },
+  "v06b9dc3f34b": {
+   "wall": "W00",
+   "problem": "P000",
+   "colour": "파랑"
+  },
+  "v07ce0cf6505": {
+   "wall": "W87",
+   "problem": "P125",
+   "colour": "보라"
+  },
+  "v0918266f06c": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "v09b60a12001": {
+   "wall": "W01",
+   "problem": "P001",
+   "colour": "파랑"
+  },
+  "v09bff3aa3ed": {
+   "wall": "W29",
+   "problem": "P051",
+   "colour": "검정"
+  },
+  "v0add7aa5a3f": {
+   "wall": "W02",
+   "problem": "P002",
+   "colour": "파랑"
+  },
+  "v0ae96999581": {
+   "wall": "W05",
+   "problem": "P007",
+   "colour": "파랑"
+  },
+  "v0b1716051e4": {
+   "wall": "W03",
+   "problem": "P003",
+   "colour": "노랑"
+  },
+  "v0cc0a233ff7": {
+   "wall": "W65",
+   "problem": "P004",
+   "colour": "검정"
+  },
+  "v0d46eccc986": {
+   "wall": "W88",
+   "problem": "P045",
+   "colour": "검정"
+  },
+  "v0e797c3456f": {
+   "wall": "W04",
+   "problem": "P005",
+   "colour": "핑크"
+  },
+  "v0e7e768080f": {
+   "wall": "W36",
+   "problem": "P006",
+   "colour": "회색"
+  },
+  "v0e91500256a": {
+   "wall": "W05",
+   "problem": "P007",
+   "colour": "파랑"
+  },
+  "v0f98e7d60ca": {
+   "wall": "W39",
+   "problem": "P008",
+   "colour": "빨강"
+  },
+  "v10db56af115": {
+   "wall": "W56",
+   "problem": "P009",
+   "colour": "핑크"
+  },
+  "v10e8f4a4e60": {
+   "wall": "W81",
+   "problem": "P119",
+   "colour": "주황"
+  },
+  "v1673ee763c8": {
+   "wall": "W31",
+   "problem": "P010",
+   "colour": "초록"
+  },
+  "v1a22af2f0a9": {
+   "wall": "W06",
+   "problem": "P011",
+   "colour": "검정"
+  },
+  "v1a7828a9033": {
+   "wall": "W86",
+   "problem": "P124",
+   "colour": "보라"
+  },
+  "v1bef282bd4b": {
+   "wall": "W52",
+   "problem": "P066",
+   "colour": "보라"
+  },
+  "v1d208df920c": {
+   "wall": "W87",
+   "problem": "P125",
+   "colour": "보라"
+  },
+  "v22f235948f1": {
+   "wall": "W07",
+   "problem": "P012",
+   "colour": "노랑"
+  },
+  "v23fcae32998": {
+   "wall": "W08",
+   "problem": "P013",
+   "colour": "주황"
+  },
+  "v24ca13b0b76": {
+   "wall": "W09",
+   "problem": "P014",
+   "colour": "빨강"
+  },
+  "v2856fed7174": {
+   "wall": "W10",
+   "problem": "P015",
+   "colour": "보라"
+  },
+  "v28cdf3a4eb7": {
+   "wall": "W23",
+   "problem": "P016",
+   "colour": "검정"
+  },
+  "v28f734a4415": {
+   "wall": "W39",
+   "problem": "P091",
+   "colour": "파랑"
+  },
+  "v2938e47cf4f": {
+   "wall": "W11",
+   "problem": "P017",
+   "colour": "빨강"
+  },
+  "v2adbec065c1": {
+   "wall": "W12",
+   "problem": "P018",
+   "colour": "파랑"
+  },
+  "v2d6fabc4a6b": {
+   "wall": "W22",
+   "problem": "P034",
+   "colour": ""
+  },
+  "v2ede2ff6fcd": {
+   "wall": "W13",
+   "problem": "P019",
+   "colour": "파랑"
+  },
+  "v305cba13c04": {
+   "wall": "W14",
+   "problem": "P020",
+   "colour": "파랑"
+  },
+  "v31d273b64dc": {
+   "wall": "W15",
+   "problem": "P021",
+   "colour": "하늘"
+  },
+  "v3332785e234": {
+   "wall": "W39",
+   "problem": "P040",
+   "colour": "보라"
+  },
+  "v358e707c019": {
+   "wall": "W82",
+   "problem": "P120",
+   "colour": "주황"
+  },
+  "v35d69ae79dd": {
+   "wall": "W16",
+   "problem": "P022",
+   "colour": "빨강"
+  },
+  "v39489979794": {
+   "wall": "W56",
+   "problem": "P083",
+   "colour": "초록"
+  },
+  "v397620a7b66": {
+   "wall": "W64",
+   "problem": "P086",
+   "colour": "흰색"
+  },
+  "v39b1bc2f602": {
+   "wall": "W57",
+   "problem": "P084",
+   "colour": "주황"
+  },
+  "v3a0fbd14868": {
+   "wall": "W17",
+   "problem": "P023",
+   "colour": "빨강"
+  },
+  "v3bcea497dcf": {
+   "wall": "W23",
+   "problem": "P024",
+   "colour": "빨강"
+  },
+  "v3c27b2cdc3d": {
+   "wall": "W81",
+   "problem": "P119",
+   "colour": "주황"
+  },
+  "v3ccb5e4a9e0": {
+   "wall": "W39",
+   "problem": "P116",
+   "colour": "핑크"
+  },
+  "v3ce8471d300": {
+   "wall": "W18",
+   "problem": "P025",
+   "colour": "빨강"
+  },
+  "v3f35a694bbc": {
+   "wall": "W31",
+   "problem": "P026",
+   "colour": "검정"
+  },
+  "v3fefb2035af": {
+   "wall": "W19",
+   "problem": "P027",
+   "colour": "빨강"
+  },
+  "v401f62c951b": {
+   "wall": "W90",
+   "problem": "P110",
+   "colour": "주황"
+  },
+  "v40941647443": {
+   "wall": "W77",
+   "problem": "P114",
+   "colour": "보라"
+  },
+  "v4095707f81d": {
+   "wall": "W55",
+   "problem": "P028",
+   "colour": "파랑"
+  },
+  "v4163cd00768": {
+   "wall": "W20",
+   "problem": "P029",
+   "colour": ""
+  },
+  "v43d7ba8dc9c": {
+   "wall": "W29",
+   "problem": "P030",
+   "colour": "노랑"
+  },
+  "v45795461541": {
+   "wall": "W39",
+   "problem": "P031",
+   "colour": "노랑"
+  },
+  "v46adfd72a04": {
+   "wall": "W21",
+   "problem": "P032",
+   "colour": "핑크"
+  },
+  "v4a77b422fb8": {
+   "wall": "W89",
+   "problem": "P127",
+   "colour": "핑크"
+  },
+  "v4b01959d84c": {
+   "wall": "W39",
+   "problem": "P033",
+   "colour": "주황"
+  },
+  "v4ca38de4426": {
+   "wall": "W22",
+   "problem": "P034",
+   "colour": "보라"
+  },
+  "v4cc07ca75b8": {
+   "wall": "W23",
+   "problem": "P035",
+   "colour": "파랑"
+  },
+  "v4d17fcab550": {
+   "wall": "W24",
+   "problem": "P036",
+   "colour": "빨강"
+  },
+  "v4e6680dc5c1": {
+   "wall": "W57",
+   "problem": "P037",
+   "colour": "보라"
+  },
+  "v4f1f03343ed": {
+   "wall": "W54",
+   "problem": "P038",
+   "colour": "초록"
+  },
+  "v51f8593a879": {
+   "wall": "W29",
+   "problem": "P039",
+   "colour": "연두"
+  },
+  "v555edece51f": {
+   "wall": "W39",
+   "problem": "P040",
+   "colour": "보라"
+  },
+  "v559a6f712d9": {
+   "wall": "W82",
+   "problem": "P099",
+   "colour": "초록"
+  },
+  "v57efba692de": {
+   "wall": "W25",
+   "problem": "P041",
+   "colour": "파랑"
+  },
+  "v58fef18d750": {
+   "wall": "W39",
+   "problem": "P064",
+   "colour": "검정"
+  },
+  "v59d7b4220a7": {
+   "wall": "W57",
+   "problem": "P084",
+   "colour": "주황"
+  },
+  "v59dda47cb63": {
+   "wall": "W34",
+   "problem": "P057",
+   "colour": "초록"
+  },
+  "v5dc7ee6a3f8": {
+   "wall": "W29",
+   "problem": "P042",
+   "colour": "파랑"
+  },
+  "v5ddd419cae9": {
+   "wall": "W37",
+   "problem": "P043",
+   "colour": ""
+  },
+  "v5e569a14836": {
+   "wall": "W25",
+   "problem": "P044",
+   "colour": "검정"
+  },
+  "v5f48a95ea17": {
+   "wall": "W88",
+   "problem": "P045",
+   "colour": "검정"
+  },
+  "v60703080926": {
+   "wall": "W26",
+   "problem": "P046",
+   "colour": "검정"
+  },
+  "v60de7cf9a6e": {
+   "wall": "W50",
+   "problem": "P047",
+   "colour": "초록"
+  },
+  "v628b13d0a72": {
+   "wall": "W27",
+   "problem": "P048",
+   "colour": "빨강"
+  },
+  "v65df015d422": {
+   "wall": "W28",
+   "problem": "P049",
+   "colour": "빨강"
+  },
+  "v664821e77b2": {
+   "wall": "W90",
+   "problem": "P110",
+   "colour": "주황"
+  },
+  "v66d7d12b289": {
+   "wall": "W34",
+   "problem": "P057",
+   "colour": "초록"
+  },
+  "v67cca521b23": {
+   "wall": "W31",
+   "problem": "P101",
+   "colour": "파랑"
+  },
+  "v68e02a3b7eb": {
+   "wall": "W31",
+   "problem": "P050",
+   "colour": ""
+  },
+  "v69ee2c04de5": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "v6efff6236ba": {
+   "wall": "W39",
+   "problem": "P095",
+   "colour": "검정"
+  },
+  "v71a7a79ad62": {
+   "wall": "W29",
+   "problem": "P051",
+   "colour": "검정"
+  },
+  "v75562589689": {
+   "wall": "W30",
+   "problem": "P052",
+   "colour": "검정"
+  },
+  "v764162eadaf": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "v76eb03c92c0": {
+   "wall": "W82",
+   "problem": "P053",
+   "colour": "빨강"
+  },
+  "v77227a3beca": {
+   "wall": "W86",
+   "problem": "P124",
+   "colour": "보라"
+  },
+  "v77df024acf1": {
+   "wall": "W39",
+   "problem": "P054",
+   "colour": "주황"
+  },
+  "v78017c5a50d": {
+   "wall": "W32",
+   "problem": "P055",
+   "colour": "빨강"
+  },
+  "v78be72a8f22": {
+   "wall": "W33",
+   "problem": "P056",
+   "colour": "파랑"
+  },
+  "v7a01423dd74": {
+   "wall": "W33",
+   "problem": "P056",
+   "colour": "파랑"
+  },
+  "v7a24ce40c75": {
+   "wall": "W34",
+   "problem": "P057",
+   "colour": ""
+  },
+  "v7c9f030ca23": {
+   "wall": "W35",
+   "problem": "P058",
+   "colour": "핑크"
+  },
+  "v7fc5f927be1": {
+   "wall": "W40",
+   "problem": "P065",
+   "colour": "초록"
+  },
+  "v829c3da6003": {
+   "wall": "W36",
+   "problem": "P059",
+   "colour": "흰색"
+  },
+  "v83f29902d4d": {
+   "wall": "W39",
+   "problem": "P060",
+   "colour": "흰색"
+  },
+  "v89e06852611": {
+   "wall": "W37",
+   "problem": "P061",
+   "colour": "보라"
+  },
+  "v8c9e9ab8c64": {
+   "wall": "W90",
+   "problem": "P128",
+   "colour": "파랑"
+  },
+  "v8d47e7925e2": {
+   "wall": "W38",
+   "problem": "P062",
+   "colour": "주황"
+  },
+  "v8f425b9c66f": {
+   "wall": "W39",
+   "problem": "P063",
+   "colour": ""
+  },
+  "v8fd41a05c00": {
+   "wall": "W39",
+   "problem": "P064",
+   "colour": "검정"
+  },
+  "v8fdcdde89f6": {
+   "wall": "W40",
+   "problem": "P065",
+   "colour": "초록"
+  },
+  "v908fe1fc906": {
+   "wall": "W52",
+   "problem": "P066",
+   "colour": "보라"
+  },
+  "v9320b4ac97d": {
+   "wall": "W86",
+   "problem": "P097",
+   "colour": "노랑"
+  },
+  "v932d134d1e0": {
+   "wall": "W41",
+   "problem": "P067",
+   "colour": "흰색"
+  },
+  "v933143f3ce4": {
+   "wall": "W42",
+   "problem": "P068",
+   "colour": "빨강"
+  },
+  "v9354c721fa7": {
+   "wall": "W86",
+   "problem": "P097",
+   "colour": "노랑"
+  },
+  "v93f18cfba7b": {
+   "wall": "W43",
+   "problem": "P069",
+   "colour": "노랑"
+  },
+  "v9ad0787ffc9": {
+   "wall": "W82",
+   "problem": "P111",
+   "colour": "파랑"
+  },
+  "v9e436682e04": {
+   "wall": "W44",
+   "problem": "P070",
+   "colour": "흰색"
+  },
+  "v9eb6ccd135e": {
+   "wall": "W45",
+   "problem": "P071",
+   "colour": "흰색"
+  },
+  "v9f50c4518cf": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "v9f7be6e4ce6": {
+   "wall": "W82",
+   "problem": "P108",
+   "colour": "보라"
+  },
+  "va099d012864": {
+   "wall": "W46",
+   "problem": "P072",
+   "colour": "초록"
+  },
+  "va27dbe961a6": {
+   "wall": "W47",
+   "problem": "P073",
+   "colour": "검정"
+  },
+  "va2b5a93e4fd": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "va37005ef37b": {
+   "wall": "W48",
+   "problem": "P074",
+   "colour": "빨강"
+  },
+  "va3d4d8164c3": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "va3d4f9faf7d": {
+   "wall": "W82",
+   "problem": "P099",
+   "colour": "초록"
+  },
+  "va6326848302": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "va6447160220": {
+   "wall": "W64",
+   "problem": "P086",
+   "colour": "흰색"
+  },
+  "va87b69b2c62": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "vac565cd43ae": {
+   "wall": "W49",
+   "problem": "P076",
+   "colour": "초록"
+  },
+  "vad57713401b": {
+   "wall": "W82",
+   "problem": "P099",
+   "colour": "초록"
+  },
+  "vad71f16a64c": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "vae982c3e1f5": {
+   "wall": "W52",
+   "problem": "P079",
+   "colour": "보라"
+  },
+  "vb26a49919ab": {
+   "wall": "W50",
+   "problem": "P077",
+   "colour": "빨강"
+  },
+  "vb362cef1f40": {
+   "wall": "W51",
+   "problem": "P078",
+   "colour": ""
+  },
+  "vb585aababa6": {
+   "wall": "W52",
+   "problem": "P079",
+   "colour": "보라"
+  },
+  "vb7a3925b416": {
+   "wall": "W53",
+   "problem": "P080",
+   "colour": ""
+  },
+  "vb8586df22f5": {
+   "wall": "W54",
+   "problem": "P081",
+   "colour": "빨강"
+  },
+  "vb8cf098ebee": {
+   "wall": "W55",
+   "problem": "P082",
+   "colour": "빨강"
+  },
+  "vb92e039fa5b": {
+   "wall": "W56",
+   "problem": "P083",
+   "colour": "초록"
+  },
+  "vba28c45f7f1": {
+   "wall": "W57",
+   "problem": "P084",
+   "colour": "주황"
+  },
+  "vba51c5061ba": {
+   "wall": "W58",
+   "problem": "P085",
+   "colour": "빨강"
+  },
+  "vbac20351241": {
+   "wall": "W91",
+   "problem": "P129",
+   "colour": "빨강"
+  },
+  "vbad2b66bb1c": {
+   "wall": "W64",
+   "problem": "P086",
+   "colour": "흰색"
+  },
+  "vbb19543f2e6": {
+   "wall": "W59",
+   "problem": "P087",
+   "colour": "노랑"
+  },
+  "vbbc7929e47e": {
+   "wall": "W60",
+   "problem": "P088",
+   "colour": "파랑"
+  },
+  "vbc4a8f58997": {
+   "wall": "W61",
+   "problem": "P089",
+   "colour": "검정"
+  },
+  "vbd4b6ee18c6": {
+   "wall": "W62",
+   "problem": "P090",
+   "colour": "빨강"
+  },
+  "vbe6b330646d": {
+   "wall": "W39",
+   "problem": "P091",
+   "colour": "파랑"
+  },
+  "vc2a7a94fd14": {
+   "wall": "W63",
+   "problem": "P092",
+   "colour": "노랑"
+  },
+  "vc5fbdc0c7f3": {
+   "wall": "W64",
+   "problem": "P093",
+   "colour": "보라"
+  },
+  "vc7637c1753b": {
+   "wall": "W65",
+   "problem": "P094",
+   "colour": "노랑"
+  },
+  "vc850100422a": {
+   "wall": "W39",
+   "problem": "P095",
+   "colour": "검정"
+  },
+  "vcab14c067f2": {
+   "wall": "W66",
+   "problem": "P096",
+   "colour": ""
+  },
+  "vcb598ca7684": {
+   "wall": "W86",
+   "problem": "P097",
+   "colour": "노랑"
+  },
+  "vd00606555a7": {
+   "wall": "W67",
+   "problem": "P098",
+   "colour": "파랑"
+  },
+  "vd4a23d2f57e": {
+   "wall": "W82",
+   "problem": "P099",
+   "colour": "초록"
+  },
+  "vd8967c028e5": {
+   "wall": "W68",
+   "problem": "P100",
+   "colour": "검정"
+  },
+  "vd8df2732667": {
+   "wall": "W31",
+   "problem": "P101",
+   "colour": "파랑"
+  },
+  "vdb8bd82a6a6": {
+   "wall": "W69",
+   "problem": "P102",
+   "colour": "빨강"
+  },
+  "vdbbb632f95a": {
+   "wall": "W72",
+   "problem": "P105",
+   "colour": ""
+  },
+  "vdc42c2e9b42": {
+   "wall": "W70",
+   "problem": "P103",
+   "colour": "빨강"
+  },
+  "vdcf93a60aa0": {
+   "wall": "W76",
+   "problem": "P113",
+   "colour": ""
+  },
+  "vdd9f123bc00": {
+   "wall": "W71",
+   "problem": "P104",
+   "colour": "빨강"
+  },
+  "vdde786a0e15": {
+   "wall": "W72",
+   "problem": "P105",
+   "colour": "보라"
+  },
+  "vdedbd84c7af": {
+   "wall": "W90",
+   "problem": "P128",
+   "colour": "파랑"
+  },
+  "ve03f48ef94a": {
+   "wall": "W72",
+   "problem": "P106",
+   "colour": "파랑"
+  },
+  "ve157b20d8aa": {
+   "wall": "W31",
+   "problem": "P075",
+   "colour": ""
+  },
+  "ve2132a737b4": {
+   "wall": "W73",
+   "problem": "P107",
+   "colour": "파랑"
+  },
+  "ve24eb6b854b": {
+   "wall": "W82",
+   "problem": "P108",
+   "colour": "보라"
+  },
+  "ve287219aa79": {
+   "wall": "W74",
+   "problem": "P109",
+   "colour": ""
+  },
+  "ve4091c8dfaf": {
+   "wall": "W90",
+   "problem": "P110",
+   "colour": "주황"
+  },
+  "ve5a4629e5fc": {
+   "wall": "W90",
+   "problem": "P110",
+   "colour": "주황"
+  },
+  "ve8368719a92": {
+   "wall": "W82",
+   "problem": "P111",
+   "colour": "파랑"
+  },
+  "ve8ecfda3647": {
+   "wall": "W75",
+   "problem": "P112",
+   "colour": "빨강"
+  },
+  "ve8ff6d60e7a": {
+   "wall": "W76",
+   "problem": "P113",
+   "colour": "파랑"
+  },
+  "vea6da928527": {
+   "wall": "W77",
+   "problem": "P114",
+   "colour": "보라"
+  },
+  "vea7bb7c393d": {
+   "wall": "W78",
+   "problem": "P115",
+   "colour": "검정"
+  },
+  "vead70a1bb05": {
+   "wall": "W39",
+   "problem": "P116",
+   "colour": "핑크"
+  },
+  "vec5e5879aa4": {
+   "wall": "W79",
+   "problem": "P117",
+   "colour": "핑크"
+  },
+  "vedd05824833": {
+   "wall": "W80",
+   "problem": "P118",
+   "colour": "흰색"
+  },
+  "vefafa35b1c9": {
+   "wall": "W81",
+   "problem": "P119",
+   "colour": "주황"
+  },
+  "vf0aa5ed69b0": {
+   "wall": "W82",
+   "problem": "P120",
+   "colour": "주황"
+  },
+  "vf26c5c41760": {
+   "wall": "W83",
+   "problem": "P121",
+   "colour": "파랑"
+  },
+  "vf45cba13037": {
+   "wall": "W84",
+   "problem": "P122",
+   "colour": "노랑"
+  },
+  "vf546cd1c060": {
+   "wall": "W85",
+   "problem": "P123",
+   "colour": "보라"
+  },
+  "vf71d215665f": {
+   "wall": "W86",
+   "problem": "P124",
+   "colour": "보라"
+  },
+  "vf788e3349de": {
+   "wall": "W87",
+   "problem": "P125",
+   "colour": ""
+  },
+  "vf7f72814d88": {
+   "wall": "W88",
+   "problem": "P126",
+   "colour": "빨강"
+  },
+  "vfadb5c913cc": {
+   "wall": "W89",
+   "problem": "P127",
+   "colour": "핑크"
+  },
+  "vfd44d89218e": {
+   "wall": "W90",
+   "problem": "P128",
+   "colour": "파랑"
+  },
+  "vfe079c09683": {
+   "wall": "W91",
+   "problem": "P129",
+   "colour": "빨강"
+  }
+ },
+ "pairs": [
+  {
+   "a": "v015ebfe3288",
+   "b": "v049f1f44cc8",
+   "inliers": 589,
+   "overlap": 0.06,
+   "colour_a": "빨강",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v015ebfe3288",
+   "b": "v60de7cf9a6e",
+   "inliers": 564,
+   "overlap": 0.07,
+   "colour_a": "빨강",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v015ebfe3288",
+   "b": "vb26a49919ab",
+   "inliers": 1724,
+   "overlap": 1.0,
+   "colour_a": "빨강",
+   "colour_b": "빨강",
+   "same": true
+  },
+  {
+   "a": "v02425cf06b1",
+   "b": "v93f18cfba7b",
+   "inliers": 827,
+   "overlap": 0.88,
+   "colour_a": "노랑",
+   "colour_b": "노랑",
+   "same": true
+  },
+  {
+   "a": "v03e9d0be99c",
+   "b": "v0b1716051e4",
+   "inliers": 1959,
+   "overlap": 0.91,
+   "colour_a": "노랑",
+   "colour_b": "노랑",
+   "same": true
+  },
+  {
+   "a": "v049f1f44cc8",
+   "b": "v60de7cf9a6e",
+   "inliers": 2629,
+   "overlap": 0.82,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v049f1f44cc8",
+   "b": "vb26a49919ab",
+   "inliers": 572,
+   "overlap": 0.06,
+   "colour_a": "초록",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v069c9bb878f",
+   "b": "v09b60a12001",
+   "inliers": 461,
+   "overlap": 0.88,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v07ce0cf6505",
+   "b": "v1d208df920c",
+   "inliers": 2165,
+   "overlap": 0.72,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v07ce0cf6505",
+   "b": "vf788e3349de",
+   "inliers": 1683,
+   "overlap": 0.81,
+   "colour_a": "보라",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v1673ee763c8",
+   "inliers": 82,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v3f35a694bbc",
+   "inliers": 67,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v67cca521b23",
+   "inliers": 239,
+   "overlap": 0.06,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v68e02a3b7eb",
+   "inliers": 58,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v69ee2c04de5",
+   "inliers": 40,
+   "overlap": 0.67,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "v9f50c4518cf",
+   "inliers": 2102,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "va2b5a93e4fd",
+   "inliers": 44,
+   "overlap": 0.12,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "va3d4d8164c3",
+   "inliers": 1995,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "va6326848302",
+   "inliers": 40,
+   "overlap": 0.43,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "va87b69b2c62",
+   "inliers": 44,
+   "overlap": 0.67,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "vad71f16a64c",
+   "inliers": 43,
+   "overlap": 0.67,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "vd8df2732667",
+   "inliers": 288,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v0918266f06c",
+   "b": "ve157b20d8aa",
+   "inliers": 43,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v09bff3aa3ed",
+   "b": "v5dc7ee6a3f8",
+   "inliers": 367,
+   "overlap": 0.09,
+   "colour_a": "검정",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v09bff3aa3ed",
+   "b": "v71a7a79ad62",
+   "inliers": 1504,
+   "overlap": 0.78,
+   "colour_a": "검정",
+   "colour_b": "검정",
+   "same": true
+  },
+  {
+   "a": "v0ae96999581",
+   "b": "v0e91500256a",
+   "inliers": 2492,
+   "overlap": 1.0,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v0cc0a233ff7",
+   "b": "vc7637c1753b",
+   "inliers": 405,
+   "overlap": 0.28,
+   "colour_a": "검정",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v0d46eccc986",
+   "b": "v5f48a95ea17",
+   "inliers": 886,
+   "overlap": 0.82,
+   "colour_a": "검정",
+   "colour_b": "검정",
+   "same": true
+  },
+  {
+   "a": "v0d46eccc986",
+   "b": "vf7f72814d88",
+   "inliers": 374,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v0e7e768080f",
+   "b": "v829c3da6003",
+   "inliers": 1583,
+   "overlap": 0.93,
+   "colour_a": "회색",
+   "colour_b": "흰색",
+   "same": false
+  },
+  {
+   "a": "v0f98e7d60ca",
+   "b": "v555edece51f",
+   "inliers": 303,
+   "overlap": 0.0,
+   "colour_a": "빨강",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v0f98e7d60ca",
+   "b": "v8f425b9c66f",
+   "inliers": 122,
+   "overlap": 0.0,
+   "colour_a": "빨강",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v10db56af115",
+   "b": "v39489979794",
+   "inliers": 962,
+   "overlap": 0.0,
+   "colour_a": "핑크",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v10db56af115",
+   "b": "vb92e039fa5b",
+   "inliers": 976,
+   "overlap": 0.08,
+   "colour_a": "핑크",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v10e8f4a4e60",
+   "b": "v3c27b2cdc3d",
+   "inliers": 648,
+   "overlap": 0.9,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v10e8f4a4e60",
+   "b": "vefafa35b1c9",
+   "inliers": 778,
+   "overlap": 0.86,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "v3f35a694bbc",
+   "inliers": 694,
+   "overlap": 0.07,
+   "colour_a": "초록",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "v67cca521b23",
+   "inliers": 66,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "v68e02a3b7eb",
+   "inliers": 643,
+   "overlap": 0.07,
+   "colour_a": "초록",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "v9f50c4518cf",
+   "inliers": 79,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "va3d4d8164c3",
+   "inliers": 71,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v1673ee763c8",
+   "b": "vd8df2732667",
+   "inliers": 137,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v1a7828a9033",
+   "b": "v77227a3beca",
+   "inliers": 2388,
+   "overlap": 0.95,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v1a7828a9033",
+   "b": "v9320b4ac97d",
+   "inliers": 1333,
+   "overlap": 0.2,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v1a7828a9033",
+   "b": "v9354c721fa7",
+   "inliers": 1317,
+   "overlap": 0.25,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v1a7828a9033",
+   "b": "vcb598ca7684",
+   "inliers": 2200,
+   "overlap": 0.25,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v1a7828a9033",
+   "b": "vf71d215665f",
+   "inliers": 2294,
+   "overlap": 0.9,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v1bef282bd4b",
+   "b": "v908fe1fc906",
+   "inliers": 1519,
+   "overlap": 0.94,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v1bef282bd4b",
+   "b": "vae982c3e1f5",
+   "inliers": 71,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v1bef282bd4b",
+   "b": "vb585aababa6",
+   "inliers": 52,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v1d208df920c",
+   "b": "vf788e3349de",
+   "inliers": 1634,
+   "overlap": 0.71,
+   "colour_a": "보라",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v28cdf3a4eb7",
+   "b": "v3bcea497dcf",
+   "inliers": 554,
+   "overlap": 0.14,
+   "colour_a": "검정",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v28cdf3a4eb7",
+   "b": "v4cc07ca75b8",
+   "inliers": 616,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v28f734a4415",
+   "b": "v4b01959d84c",
+   "inliers": 76,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v28f734a4415",
+   "b": "v83f29902d4d",
+   "inliers": 50,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "흰색",
+   "same": false
+  },
+  {
+   "a": "v28f734a4415",
+   "b": "vbe6b330646d",
+   "inliers": 2277,
+   "overlap": 0.94,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v2d6fabc4a6b",
+   "b": "v4ca38de4426",
+   "inliers": 427,
+   "overlap": 0.82,
+   "colour_a": "",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v3332785e234",
+   "b": "v555edece51f",
+   "inliers": 122,
+   "overlap": 0.56,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v358e707c019",
+   "b": "v559a6f712d9",
+   "inliers": 1030,
+   "overlap": 0.14,
+   "colour_a": "주황",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "v76eb03c92c0",
+   "inliers": 2043,
+   "overlap": 0.86,
+   "colour_a": "주황",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "v9ad0787ffc9",
+   "inliers": 280,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "v9f7be6e4ce6",
+   "inliers": 603,
+   "overlap": 0.06,
+   "colour_a": "주황",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "va3d4f9faf7d",
+   "inliers": 972,
+   "overlap": 0.11,
+   "colour_a": "주황",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "vad57713401b",
+   "inliers": 962,
+   "overlap": 0.15,
+   "colour_a": "주황",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "vd4a23d2f57e",
+   "inliers": 987,
+   "overlap": 0.14,
+   "colour_a": "주황",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "ve24eb6b854b",
+   "inliers": 368,
+   "overlap": 0.1,
+   "colour_a": "주황",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "ve8368719a92",
+   "inliers": 443,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v358e707c019",
+   "b": "vf0aa5ed69b0",
+   "inliers": 2182,
+   "overlap": 0.82,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v39489979794",
+   "b": "vb92e039fa5b",
+   "inliers": 2190,
+   "overlap": 0.83,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v397620a7b66",
+   "b": "va6447160220",
+   "inliers": 712,
+   "overlap": 0.87,
+   "colour_a": "흰색",
+   "colour_b": "흰색",
+   "same": true
+  },
+  {
+   "a": "v397620a7b66",
+   "b": "vbad2b66bb1c",
+   "inliers": 380,
+   "overlap": 0.89,
+   "colour_a": "흰색",
+   "colour_b": "흰색",
+   "same": true
+  },
+  {
+   "a": "v397620a7b66",
+   "b": "vc5fbdc0c7f3",
+   "inliers": 141,
+   "overlap": 0.07,
+   "colour_a": "흰색",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v39b1bc2f602",
+   "b": "v59d7b4220a7",
+   "inliers": 1113,
+   "overlap": 0.87,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v39b1bc2f602",
+   "b": "vba28c45f7f1",
+   "inliers": 1621,
+   "overlap": 0.85,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v3bcea497dcf",
+   "b": "v4cc07ca75b8",
+   "inliers": 381,
+   "overlap": 0.0,
+   "colour_a": "빨강",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v3c27b2cdc3d",
+   "b": "vefafa35b1c9",
+   "inliers": 1120,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v3ccb5e4a9e0",
+   "b": "v6efff6236ba",
+   "inliers": 137,
+   "overlap": 0.0,
+   "colour_a": "핑크",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v3ccb5e4a9e0",
+   "b": "vc850100422a",
+   "inliers": 153,
+   "overlap": 0.0,
+   "colour_a": "핑크",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v3ccb5e4a9e0",
+   "b": "vead70a1bb05",
+   "inliers": 1525,
+   "overlap": 1.0,
+   "colour_a": "핑크",
+   "colour_b": "핑크",
+   "same": true
+  },
+  {
+   "a": "v3f35a694bbc",
+   "b": "v67cca521b23",
+   "inliers": 48,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v3f35a694bbc",
+   "b": "v68e02a3b7eb",
+   "inliers": 1625,
+   "overlap": 0.14,
+   "colour_a": "검정",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v3f35a694bbc",
+   "b": "v9f50c4518cf",
+   "inliers": 65,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v3f35a694bbc",
+   "b": "va3d4d8164c3",
+   "inliers": 65,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v3f35a694bbc",
+   "b": "vd8df2732667",
+   "inliers": 127,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "v664821e77b2",
+   "inliers": 1165,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "v8c9e9ab8c64",
+   "inliers": 135,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "vdedbd84c7af",
+   "inliers": 46,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "ve4091c8dfaf",
+   "inliers": 2244,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "ve5a4629e5fc",
+   "inliers": 1977,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v401f62c951b",
+   "b": "vfd44d89218e",
+   "inliers": 55,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v40941647443",
+   "b": "vea6da928527",
+   "inliers": 1663,
+   "overlap": 0.94,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v4095707f81d",
+   "b": "vb8cf098ebee",
+   "inliers": 484,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v43d7ba8dc9c",
+   "b": "v51f8593a879",
+   "inliers": 1137,
+   "overlap": 0.21,
+   "colour_a": "노랑",
+   "colour_b": "연두",
+   "same": false
+  },
+  {
+   "a": "v43d7ba8dc9c",
+   "b": "v5dc7ee6a3f8",
+   "inliers": 267,
+   "overlap": 0.0,
+   "colour_a": "노랑",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v45795461541",
+   "b": "v555edece51f",
+   "inliers": 118,
+   "overlap": 0.0,
+   "colour_a": "노랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v4a77b422fb8",
+   "b": "vfadb5c913cc",
+   "inliers": 1410,
+   "overlap": 0.94,
+   "colour_a": "핑크",
+   "colour_b": "핑크",
+   "same": true
+  },
+  {
+   "a": "v4b01959d84c",
+   "b": "v58fef18d750",
+   "inliers": 394,
+   "overlap": 0.15,
+   "colour_a": "주황",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v4b01959d84c",
+   "b": "v8fd41a05c00",
+   "inliers": 418,
+   "overlap": 0.17,
+   "colour_a": "주황",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v4b01959d84c",
+   "b": "vbe6b330646d",
+   "inliers": 84,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v4e6680dc5c1",
+   "b": "v59d7b4220a7",
+   "inliers": 41,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v4f1f03343ed",
+   "b": "vb8586df22f5",
+   "inliers": 243,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v51f8593a879",
+   "b": "v5dc7ee6a3f8",
+   "inliers": 334,
+   "overlap": 0.0,
+   "colour_a": "연두",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v555edece51f",
+   "b": "v77df024acf1",
+   "inliers": 44,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "v76eb03c92c0",
+   "inliers": 972,
+   "overlap": 0.16,
+   "colour_a": "초록",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "v9ad0787ffc9",
+   "inliers": 557,
+   "overlap": 0.05,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "v9f7be6e4ce6",
+   "inliers": 477,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "va3d4f9faf7d",
+   "inliers": 2295,
+   "overlap": 0.89,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "vad57713401b",
+   "inliers": 2359,
+   "overlap": 1.0,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "vd4a23d2f57e",
+   "inliers": 2405,
+   "overlap": 0.95,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "ve24eb6b854b",
+   "inliers": 281,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "ve8368719a92",
+   "inliers": 896,
+   "overlap": 0.05,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v559a6f712d9",
+   "b": "vf0aa5ed69b0",
+   "inliers": 953,
+   "overlap": 0.16,
+   "colour_a": "초록",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v57efba692de",
+   "b": "v5e569a14836",
+   "inliers": 1480,
+   "overlap": 0.36,
+   "colour_a": "파랑",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v58fef18d750",
+   "b": "v8fd41a05c00",
+   "inliers": 2075,
+   "overlap": 1.0,
+   "colour_a": "검정",
+   "colour_b": "검정",
+   "same": true
+  },
+  {
+   "a": "v59d7b4220a7",
+   "b": "vba28c45f7f1",
+   "inliers": 941,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v59dda47cb63",
+   "b": "v66d7d12b289",
+   "inliers": 1044,
+   "overlap": 0.8,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v59dda47cb63",
+   "b": "v7a24ce40c75",
+   "inliers": 1097,
+   "overlap": 0.94,
+   "colour_a": "초록",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v5dc7ee6a3f8",
+   "b": "v71a7a79ad62",
+   "inliers": 284,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "검정",
+   "same": false
+  },
+  {
+   "a": "v5ddd419cae9",
+   "b": "v89e06852611",
+   "inliers": 142,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v5f48a95ea17",
+   "b": "vf7f72814d88",
+   "inliers": 334,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v60de7cf9a6e",
+   "b": "vb26a49919ab",
+   "inliers": 557,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "빨강",
+   "same": false
+  },
+  {
+   "a": "v664821e77b2",
+   "b": "v8c9e9ab8c64",
+   "inliers": 40,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v664821e77b2",
+   "b": "vdedbd84c7af",
+   "inliers": 106,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v664821e77b2",
+   "b": "ve4091c8dfaf",
+   "inliers": 1255,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v664821e77b2",
+   "b": "ve5a4629e5fc",
+   "inliers": 1104,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "v664821e77b2",
+   "b": "vfd44d89218e",
+   "inliers": 122,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v66d7d12b289",
+   "b": "v7a24ce40c75",
+   "inliers": 923,
+   "overlap": 0.8,
+   "colour_a": "초록",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "v68e02a3b7eb",
+   "inliers": 65,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "v69ee2c04de5",
+   "inliers": 159,
+   "overlap": 0.08,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "v764162eadaf",
+   "inliers": 118,
+   "overlap": 0.07,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "v9f50c4518cf",
+   "inliers": 226,
+   "overlap": 0.08,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "va2b5a93e4fd",
+   "inliers": 152,
+   "overlap": 0.06,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "va3d4d8164c3",
+   "inliers": 244,
+   "overlap": 0.06,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "va6326848302",
+   "inliers": 207,
+   "overlap": 0.07,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "va87b69b2c62",
+   "inliers": 160,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "vad71f16a64c",
+   "inliers": 171,
+   "overlap": 0.06,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "vd8df2732667",
+   "inliers": 1592,
+   "overlap": 0.77,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v67cca521b23",
+   "b": "ve157b20d8aa",
+   "inliers": 174,
+   "overlap": 0.08,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v68e02a3b7eb",
+   "b": "v9f50c4518cf",
+   "inliers": 64,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v68e02a3b7eb",
+   "b": "va3d4d8164c3",
+   "inliers": 59,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v68e02a3b7eb",
+   "b": "vd8df2732667",
+   "inliers": 117,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "v764162eadaf",
+   "inliers": 1495,
+   "overlap": 0.86,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "v9f50c4518cf",
+   "inliers": 47,
+   "overlap": 0.5,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "va2b5a93e4fd",
+   "inliers": 1496,
+   "overlap": 0.88,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "va3d4d8164c3",
+   "inliers": 46,
+   "overlap": 0.25,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "va6326848302",
+   "inliers": 1556,
+   "overlap": 0.86,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "va87b69b2c62",
+   "inliers": 1500,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "vad71f16a64c",
+   "inliers": 1533,
+   "overlap": 0.83,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "vd8df2732667",
+   "inliers": 155,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v69ee2c04de5",
+   "b": "ve157b20d8aa",
+   "inliers": 1587,
+   "overlap": 0.85,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v6efff6236ba",
+   "b": "vbe6b330646d",
+   "inliers": 41,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v6efff6236ba",
+   "b": "vc850100422a",
+   "inliers": 1807,
+   "overlap": 0.88,
+   "colour_a": "검정",
+   "colour_b": "검정",
+   "same": true
+  },
+  {
+   "a": "v6efff6236ba",
+   "b": "vead70a1bb05",
+   "inliers": 152,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "핑크",
+   "same": false
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "va2b5a93e4fd",
+   "inliers": 1280,
+   "overlap": 0.94,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "va6326848302",
+   "inliers": 1415,
+   "overlap": 1.0,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "va87b69b2c62",
+   "inliers": 1369,
+   "overlap": 0.93,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "vad71f16a64c",
+   "inliers": 1358,
+   "overlap": 0.93,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "vd8df2732667",
+   "inliers": 116,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v764162eadaf",
+   "b": "ve157b20d8aa",
+   "inliers": 1783,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "v9ad0787ffc9",
+   "inliers": 284,
+   "overlap": 0.0,
+   "colour_a": "빨강",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "v9f7be6e4ce6",
+   "inliers": 603,
+   "overlap": 0.06,
+   "colour_a": "빨강",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "va3d4f9faf7d",
+   "inliers": 905,
+   "overlap": 0.11,
+   "colour_a": "빨강",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "vad57713401b",
+   "inliers": 906,
+   "overlap": 0.15,
+   "colour_a": "빨강",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "vd4a23d2f57e",
+   "inliers": 939,
+   "overlap": 0.13,
+   "colour_a": "빨강",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "ve24eb6b854b",
+   "inliers": 324,
+   "overlap": 0.05,
+   "colour_a": "빨강",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "ve8368719a92",
+   "inliers": 423,
+   "overlap": 0.0,
+   "colour_a": "빨강",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v76eb03c92c0",
+   "b": "vf0aa5ed69b0",
+   "inliers": 2125,
+   "overlap": 0.88,
+   "colour_a": "빨강",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v77227a3beca",
+   "b": "v9320b4ac97d",
+   "inliers": 1238,
+   "overlap": 0.14,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v77227a3beca",
+   "b": "v9354c721fa7",
+   "inliers": 1208,
+   "overlap": 0.2,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v77227a3beca",
+   "b": "vcb598ca7684",
+   "inliers": 2019,
+   "overlap": 0.12,
+   "colour_a": "보라",
+   "colour_b": "노랑",
+   "same": false
+  },
+  {
+   "a": "v77227a3beca",
+   "b": "vf71d215665f",
+   "inliers": 2298,
+   "overlap": 0.88,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v77df024acf1",
+   "b": "v83f29902d4d",
+   "inliers": 368,
+   "overlap": 0.2,
+   "colour_a": "주황",
+   "colour_b": "흰색",
+   "same": false
+  },
+  {
+   "a": "v78be72a8f22",
+   "b": "v7a01423dd74",
+   "inliers": 1681,
+   "overlap": 0.8,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v7fc5f927be1",
+   "b": "v8fdcdde89f6",
+   "inliers": 392,
+   "overlap": 0.89,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "v83f29902d4d",
+   "b": "v8f425b9c66f",
+   "inliers": 80,
+   "overlap": 0.29,
+   "colour_a": "흰색",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v83f29902d4d",
+   "b": "vbe6b330646d",
+   "inliers": 68,
+   "overlap": 0.0,
+   "colour_a": "흰색",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v8c9e9ab8c64",
+   "b": "vdedbd84c7af",
+   "inliers": 1035,
+   "overlap": 0.94,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v8c9e9ab8c64",
+   "b": "ve4091c8dfaf",
+   "inliers": 167,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v8c9e9ab8c64",
+   "b": "ve5a4629e5fc",
+   "inliers": 134,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v8c9e9ab8c64",
+   "b": "vfd44d89218e",
+   "inliers": 929,
+   "overlap": 0.95,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v908fe1fc906",
+   "b": "vae982c3e1f5",
+   "inliers": 41,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v9320b4ac97d",
+   "b": "v9354c721fa7",
+   "inliers": 2539,
+   "overlap": 0.86,
+   "colour_a": "노랑",
+   "colour_b": "노랑",
+   "same": true
+  },
+  {
+   "a": "v9320b4ac97d",
+   "b": "vcb598ca7684",
+   "inliers": 1315,
+   "overlap": 0.79,
+   "colour_a": "노랑",
+   "colour_b": "노랑",
+   "same": true
+  },
+  {
+   "a": "v9320b4ac97d",
+   "b": "vf71d215665f",
+   "inliers": 1209,
+   "overlap": 0.21,
+   "colour_a": "노랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v9354c721fa7",
+   "b": "vcb598ca7684",
+   "inliers": 1327,
+   "overlap": 0.86,
+   "colour_a": "노랑",
+   "colour_b": "노랑",
+   "same": true
+  },
+  {
+   "a": "v9354c721fa7",
+   "b": "vf71d215665f",
+   "inliers": 1219,
+   "overlap": 0.29,
+   "colour_a": "노랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "v9f7be6e4ce6",
+   "inliers": 116,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "va3d4f9faf7d",
+   "inliers": 514,
+   "overlap": 0.16,
+   "colour_a": "파랑",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "vad57713401b",
+   "inliers": 500,
+   "overlap": 0.2,
+   "colour_a": "파랑",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "vd4a23d2f57e",
+   "inliers": 522,
+   "overlap": 0.12,
+   "colour_a": "파랑",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "ve24eb6b854b",
+   "inliers": 163,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "ve8368719a92",
+   "inliers": 1118,
+   "overlap": 0.92,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "v9ad0787ffc9",
+   "b": "vf0aa5ed69b0",
+   "inliers": 259,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "v9f50c4518cf",
+   "b": "va3d4d8164c3",
+   "inliers": 1877,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "v9f50c4518cf",
+   "b": "va87b69b2c62",
+   "inliers": 44,
+   "overlap": 0.33,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v9f50c4518cf",
+   "b": "vad71f16a64c",
+   "inliers": 45,
+   "overlap": 0.25,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v9f50c4518cf",
+   "b": "vd8df2732667",
+   "inliers": 296,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v9f50c4518cf",
+   "b": "ve157b20d8aa",
+   "inliers": 44,
+   "overlap": 0.31,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "va3d4f9faf7d",
+   "inliers": 454,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "vad57713401b",
+   "inliers": 459,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "vd4a23d2f57e",
+   "inliers": 464,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "초록",
+   "same": false
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "ve24eb6b854b",
+   "inliers": 1063,
+   "overlap": 0.95,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "ve8368719a92",
+   "inliers": 193,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "v9f7be6e4ce6",
+   "b": "vf0aa5ed69b0",
+   "inliers": 524,
+   "overlap": 0.06,
+   "colour_a": "보라",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "va3d4d8164c3",
+   "inliers": 48,
+   "overlap": 0.31,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "va6326848302",
+   "inliers": 1695,
+   "overlap": 0.94,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "va87b69b2c62",
+   "inliers": 1627,
+   "overlap": 0.88,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "vad71f16a64c",
+   "inliers": 1833,
+   "overlap": 0.88,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "vd8df2732667",
+   "inliers": 190,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "va2b5a93e4fd",
+   "b": "ve157b20d8aa",
+   "inliers": 1450,
+   "overlap": 0.88,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va3d4d8164c3",
+   "b": "va6326848302",
+   "inliers": 43,
+   "overlap": 0.14,
+   "colour_a": "",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "va3d4d8164c3",
+   "b": "vd8df2732667",
+   "inliers": 266,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "va3d4f9faf7d",
+   "b": "vad57713401b",
+   "inliers": 2234,
+   "overlap": 0.95,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "va3d4f9faf7d",
+   "b": "vd4a23d2f57e",
+   "inliers": 2204,
+   "overlap": 1.0,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "va3d4f9faf7d",
+   "b": "ve24eb6b854b",
+   "inliers": 254,
+   "overlap": 0.0,
+   "colour_a": "초록",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "va3d4f9faf7d",
+   "b": "ve8368719a92",
+   "inliers": 825,
+   "overlap": 0.05,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "va3d4f9faf7d",
+   "b": "vf0aa5ed69b0",
+   "inliers": 843,
+   "overlap": 0.16,
+   "colour_a": "초록",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "va6326848302",
+   "b": "va87b69b2c62",
+   "inliers": 2052,
+   "overlap": 0.93,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va6326848302",
+   "b": "vad71f16a64c",
+   "inliers": 1726,
+   "overlap": 0.93,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va6326848302",
+   "b": "vd8df2732667",
+   "inliers": 227,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "va6326848302",
+   "b": "ve157b20d8aa",
+   "inliers": 1563,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va6447160220",
+   "b": "vbad2b66bb1c",
+   "inliers": 593,
+   "overlap": 0.79,
+   "colour_a": "흰색",
+   "colour_b": "흰색",
+   "same": true
+  },
+  {
+   "a": "va6447160220",
+   "b": "vc5fbdc0c7f3",
+   "inliers": 195,
+   "overlap": 0.07,
+   "colour_a": "흰색",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "va87b69b2c62",
+   "b": "vad71f16a64c",
+   "inliers": 1763,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "va87b69b2c62",
+   "b": "vd8df2732667",
+   "inliers": 179,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "va87b69b2c62",
+   "b": "ve157b20d8aa",
+   "inliers": 1677,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "vad57713401b",
+   "b": "vd4a23d2f57e",
+   "inliers": 2296,
+   "overlap": 0.95,
+   "colour_a": "초록",
+   "colour_b": "초록",
+   "same": true
+  },
+  {
+   "a": "vad57713401b",
+   "b": "ve24eb6b854b",
+   "inliers": 248,
+   "overlap": 0.05,
+   "colour_a": "초록",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "vad57713401b",
+   "b": "ve8368719a92",
+   "inliers": 859,
+   "overlap": 0.1,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "vad57713401b",
+   "b": "vf0aa5ed69b0",
+   "inliers": 850,
+   "overlap": 0.15,
+   "colour_a": "초록",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "vad71f16a64c",
+   "b": "vd8df2732667",
+   "inliers": 221,
+   "overlap": 0.05,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "vad71f16a64c",
+   "b": "ve157b20d8aa",
+   "inliers": 1621,
+   "overlap": 0.92,
+   "colour_a": "",
+   "colour_b": "",
+   "same": true
+  },
+  {
+   "a": "vae982c3e1f5",
+   "b": "vb585aababa6",
+   "inliers": 1746,
+   "overlap": 1.0,
+   "colour_a": "보라",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "vbac20351241",
+   "b": "vfe079c09683",
+   "inliers": 414,
+   "overlap": 0.93,
+   "colour_a": "빨강",
+   "colour_b": "빨강",
+   "same": true
+  },
+  {
+   "a": "vbad2b66bb1c",
+   "b": "vc5fbdc0c7f3",
+   "inliers": 350,
+   "overlap": 0.05,
+   "colour_a": "흰색",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "vc850100422a",
+   "b": "vead70a1bb05",
+   "inliers": 158,
+   "overlap": 0.0,
+   "colour_a": "검정",
+   "colour_b": "핑크",
+   "same": false
+  },
+  {
+   "a": "vcb598ca7684",
+   "b": "vf71d215665f",
+   "inliers": 2057,
+   "overlap": 0.25,
+   "colour_a": "노랑",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "vd4a23d2f57e",
+   "b": "ve24eb6b854b",
+   "inliers": 259,
+   "overlap": 0.05,
+   "colour_a": "초록",
+   "colour_b": "보라",
+   "same": false
+  },
+  {
+   "a": "vd4a23d2f57e",
+   "b": "ve8368719a92",
+   "inliers": 889,
+   "overlap": 0.14,
+   "colour_a": "초록",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "vd4a23d2f57e",
+   "b": "vf0aa5ed69b0",
+   "inliers": 884,
+   "overlap": 0.24,
+   "colour_a": "초록",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "vd8df2732667",
+   "b": "ve157b20d8aa",
+   "inliers": 207,
+   "overlap": 0.05,
+   "colour_a": "파랑",
+   "colour_b": "",
+   "same": false
+  },
+  {
+   "a": "vdbbb632f95a",
+   "b": "vdde786a0e15",
+   "inliers": 163,
+   "overlap": 0.5,
+   "colour_a": "",
+   "colour_b": "보라",
+   "same": true
+  },
+  {
+   "a": "vdbbb632f95a",
+   "b": "ve03f48ef94a",
+   "inliers": 537,
+   "overlap": 0.0,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "vdcf93a60aa0",
+   "b": "ve8ff6d60e7a",
+   "inliers": 1872,
+   "overlap": 0.83,
+   "colour_a": "",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "vdde786a0e15",
+   "b": "ve03f48ef94a",
+   "inliers": 444,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "vdedbd84c7af",
+   "b": "ve4091c8dfaf",
+   "inliers": 64,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "vdedbd84c7af",
+   "b": "ve5a4629e5fc",
+   "inliers": 55,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "vdedbd84c7af",
+   "b": "vfd44d89218e",
+   "inliers": 1896,
+   "overlap": 0.88,
+   "colour_a": "파랑",
+   "colour_b": "파랑",
+   "same": true
+  },
+  {
+   "a": "ve24eb6b854b",
+   "b": "ve8368719a92",
+   "inliers": 149,
+   "overlap": 0.0,
+   "colour_a": "보라",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "ve24eb6b854b",
+   "b": "vf0aa5ed69b0",
+   "inliers": 322,
+   "overlap": 0.1,
+   "colour_a": "보라",
+   "colour_b": "주황",
+   "same": false
+  },
+  {
+   "a": "ve4091c8dfaf",
+   "b": "ve5a4629e5fc",
+   "inliers": 2064,
+   "overlap": 1.0,
+   "colour_a": "주황",
+   "colour_b": "주황",
+   "same": true
+  },
+  {
+   "a": "ve4091c8dfaf",
+   "b": "vfd44d89218e",
+   "inliers": 58,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "ve5a4629e5fc",
+   "b": "vfd44d89218e",
+   "inliers": 64,
+   "overlap": 0.0,
+   "colour_a": "주황",
+   "colour_b": "파랑",
+   "same": false
+  },
+  {
+   "a": "ve8368719a92",
+   "b": "vf0aa5ed69b0",
+   "inliers": 393,
+   "overlap": 0.0,
+   "colour_a": "파랑",
+   "colour_b": "주황",
+   "same": false
+  }
+ ]
+}

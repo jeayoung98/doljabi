@@ -1,0 +1,21 @@
+# 큰 파일·다시 만들 수 있는 것
+*.npz
+*.npy
+*.pkl
+*.pt
+*.onnx
+*.zip
+out/**/folds/
+__pycache__/
+.venv*/
+
+# 사람이 나오는 사진·영상
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.mov
+*.MOV
+
+# 예외: 사람을 회색으로 칠한 새 벽 라벨 사진 11장
+!data/new_walls_11/*.jpg

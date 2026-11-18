@@ -1,0 +1,469 @@
+{
+ "wall": "A1102",
+ "problem": "빨강 (P043)",
+ "expected": "fail",
+ "n": 10,
+ "note": "발을 홀드에 둔 채로는 손이 닿지 않는 자세. 거리는 holds_meta.json centroid_sim 중심 사이 (m), #160 은 hold_map_todo.json sim_xyz_m. source=model 은 11/13 candidates.json 의 후보(current 는 모델 경로 자세), made 는 실제 등반 자세(real_moves.json)에서 손만 먼 홀드로 옮겨 만든 것이고 모델 후보가 아님. 홀드 번호는 정재영 번호.",
+ "requests": [
+  {
+   "id": 0,
+   "source": "model candidates.json step 3 id 2",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 106
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 109
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #109",
+   "why_fail": "오른손-오른발 2.40 m, 오른손-왼발 2.16 m"
+  },
+  {
+   "id": 1,
+   "source": "model candidates.json step 3 id 1",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 106
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #112",
+   "why_fail": "오른손-오른발 2.35 m, 오른손-왼발 2.25 m"
+  },
+  {
+   "id": 2,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 3
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #3 (탑)",
+   "why_fail": "오른손-발 2.98 / 3.09 m, 손-손 1.84 m"
+  },
+  {
+   "id": 3,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 3
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "왼손 → #3 (탑)",
+   "why_fail": "왼손-발 2.98 / 3.09 m, 손-손 1.84 m"
+  },
+  {
+   "id": 4,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 2
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #2",
+   "why_fail": "오른손-발 2.57 / 2.51 m"
+  },
+  {
+   "id": 5,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 3
+     },
+     "rh": {
+      "type": "hold",
+      "id": 3
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "두 손 → #3 (탑)",
+   "why_fail": "손-발 2.98 / 3.09 m"
+  },
+  {
+   "id": 6,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 110
+     },
+     "rh": {
+      "type": "hold",
+      "id": 110
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 109
+     },
+     "rh": {
+      "type": "hold",
+      "id": 112
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "왼손 → #109, 오른손 → #112",
+   "why_fail": "손-발 2.16 ~ 2.40 m, 두 손 동시"
+  },
+  {
+   "id": 7,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 3
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #3 (탑)",
+   "why_fail": "오른손-발 2.98 / 3.09 m"
+  },
+  {
+   "id": 8,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 106
+     },
+     "rh": {
+      "type": "hold",
+      "id": 2
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 160
+     }
+    }
+   },
+   "move": "오른손 → #2",
+   "why_fail": "오른손-발 2.57 / 2.51 m"
+  },
+  {
+   "id": 9,
+   "source": "made",
+   "current": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 113
+     },
+     "rh": {
+      "type": "hold",
+      "id": 113
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "candidate": {
+    "stance": {
+     "lh": {
+      "type": "hold",
+      "id": 113
+     },
+     "rh": {
+      "type": "hold",
+      "id": 3
+     },
+     "lf": {
+      "type": "hold",
+      "id": 99
+     },
+     "rf": {
+      "type": "hold",
+      "id": 110
+     }
+    }
+   },
+   "move": "오른손 → #3 (탑)",
+   "why_fail": "오른손-왼발 2.98 m, 손-손 1.33 m"
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문제 홀드 클릭</title>
+<style>
+:root{--bg:#111;--fg:#eee;--muted:#999;--hint:#00e5ff;--add:#ff3df2;--panel:#1c1c1c}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;display:flex;height:100vh}
+#side{width:250px;background:var(--panel);padding:12px;overflow:auto;box-sizing:border-box}
+#side h1{font-size:15px;margin:0 0 8px}
+#side p{color:var(--muted);margin:4px 0 10px;font-size:12.5px}
+.v{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between}
+.v:hover{background:#2a2a2a}.v.on{background:#3a3a3a}.v .n{color:var(--muted)}.v.done .n{color:#7CFC8A}
+#main{flex:1;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:10px}
+#bar{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+#bar input{background:#222;color:var(--fg);border:1px solid #444;border-radius:4px;padding:4px 6px;width:120px}
+button{background:#333;color:var(--fg);border:1px solid #555;border-radius:4px;padding:4px 10px;cursor:pointer}
+canvas{cursor:crosshair;max-height:calc(100vh - 70px)}
+#st{color:var(--muted);font-size:12px}
+.k{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+</style></head><body>
+<div id="side"><h1>문제 홀드 클릭 (test 12개)</h1>
+<p>이 영상에서 푸는 <b>문제의 홀드만</b> 전부 찍어 주세요(손·발 홀드 모두, 같은 색).<br>
+<span class="k" style="background:var(--hint)"></span>클라이머가 실제로 잡은 홀드(자동, 틀리면 클릭해서 지움)<br>
+<span class="k" style="background:var(--add)"></span>직접 추가한 홀드<br>
+빈 곳 클릭 = 추가 · 점 클릭 = 삭제 · Z = 되돌리기 · N/P = 다음/이전 영상. 자동 저장.</p>
+<div id="list"></div></div>
+<div id="main"><div id="bar"><b id="title"></b>
+<label>문제 색 <input id="color" placeholder="예: 보라"></label>
+<button id="done">이 영상 완료 ✓</button><span id="st"></span></div>
+<canvas id="cv"></canvas></div>
+<script>
+const R = 9; let V = {}, S = {}, keys = [], cur = 0, img = new Image(), hist = [];
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+async function boot(){
+  V = await (await fetch('videos.json')).json(); keys = Object.keys(V);
+  try { S = await (await fetch('holds_route.json?' + Date.now())).json(); } catch(e) { S = {}; }
+  for (const k of keys) if (!S[k]) S[k] = {color:'', done:false, holds:V[k].hints.map(p=>[...p, 'hint'])};
+  list(); show(0);
+}
+function list(){
+  document.getElementById('list').innerHTML = keys.map((k,i)=>
+    `<div class="v ${i==cur?'on':''} ${S[k].done?'done':''}" onclick="show(${i})"><span>${i+1}. ${k}</span><span class="n">${S[k].holds.length}${S[k].done?' ✓':''}</span></div>`).join('');
+}
+function show(i){
+  cur = (i + keys.length) % keys.length; const k = keys[cur]; hist = [];
+  document.getElementById('title').textContent = `${cur+1}/${keys.length} · ${k}`;
+  document.getElementById('color').value = S[k].color;
+  img.onload = () => { cv.width = img.width; cv.height = img.height; draw(); }; img.src = V[k].img; list();
+}
+function draw(){
+  cx.drawImage(img, 0, 0); const h = S[keys[cur]].holds;
+  for (const [x,y,t] of h){ cx.beginPath(); cx.arc(x*cv.width, y*cv.height, R, 0, 7); cx.lineWidth = 3;
+    cx.strokeStyle = t=='hint' ? '#00e5ff' : '#ff3df2'; cx.stroke(); }
+  document.getElementById('st').textContent = `홀드 ${h.length}개`;
+}
+cv.onclick = e => {
+  const b = cv.getBoundingClientRect(), x = (e.clientX-b.left)/b.width, y = (e.clientY-b.top)/b.height, h = S[keys[cur]].holds;
+  hist.push(JSON.stringify(h));
+  const j = h.findIndex(([px,py]) => Math.hypot((px-x)*cv.width, (py-y)*cv.height) < R*1.6*cv.width/b.width);
+  if (j >= 0) h.splice(j, 1); else h.push([+x.toFixed(4), +y.toFixed(4), 'add']);
+  draw(); save();
+};
+document.getElementById('color').oninput = e => { S[keys[cur]].color = e.target.value; save(); };
+document.getElementById('done').onclick = () => { S[keys[cur]].done = true; save(); show(cur+1); };
+document.onkeydown = e => {
+  if (e.target.tagName == 'INPUT') return;
+  if (e.key == 'z' && hist.length) { S[keys[cur]].holds = JSON.parse(hist.pop()); draw(); save(); }
+  if (e.key == 'n') show(cur+1); if (e.key == 'p') show(cur-1);
+};
+let t; function save(){ list(); clearTimeout(t); t = setTimeout(async () => {
+  const r = await fetch('save', {method:'POST', body: JSON.stringify(S)});
+  document.getElementById('st').textContent = `홀드 ${S[keys[cur]].holds.length}개 · ${r.ok ? '저장됨' : '저장 실패'}`; }, 300); }
+boot();
+</script></body></html>

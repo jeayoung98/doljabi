@@ -1,0 +1,97 @@
+{
+ "wall": "1102-01-P4",
+ "wall_file": "shared/inputs/1102-01-P4.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H064"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "N02"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H098"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H133"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H032"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H098"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  },
+  {
+   "id": 1,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "N02"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H098"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H133"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v05c10d71d82",
+  "file_name": "1102_파랑_DfQqoyCkz2d_5.mp4",
+  "step": 9,
+  "chosen_id": 1,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "lh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.14)"
+   },
+   {
+    "id": 1,
+    "moved": [
+     "lh"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}

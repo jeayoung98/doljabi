@@ -1,0 +1,92 @@
+{
+ "wall": "1102-01-P2",
+ "person": "jaeyoung",
+ "human": {
+  "height": 1.72,
+  "ape": 1.005813953488372,
+  "mass": 61.0,
+  "flex": 1.0,
+  "strength": 1.0,
+  "grip_bw": 0.8,
+  "skin_mu": 0.7,
+  "shoe_mu": 1.06,
+  "hip_wall": 0.18,
+  "contact_nm": {
+   "H": 15,
+   "F": 10
+  },
+  "grip_turn_deg": {
+   "H": 20,
+   "F": 45
+  },
+  "load_band": 1.15,
+  "snap_cm": 8,
+  "snap_max_cm": 30,
+  "hand_w": 0.09,
+  "foot_w": 0.1,
+  "move_s": 4.0,
+  "strength_upper": null,
+  "strength_lower": null,
+  "hip_d": 0.39
+ },
+ "current": {
+  "solved": true,
+  "effort": 0.4,
+  "why": "",
+  "joints3d": null,
+  "seconds": 58.5
+ },
+ "candidates": [
+  {
+   "id": "realg_7",
+   "feasible": false,
+   "reason": "reach",
+   "effort": null,
+   "joints3d": null,
+   "verdict": "fail",
+   "code": "reach",
+   "why": "몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 1.5 cm 밀림) · 순서 2가지를 시도한 것 중 가장 나은 결과",
+   "changed": [
+    "LF",
+    "LH"
+   ],
+   "steps": [
+    {
+     "limb": "LF",
+     "to": "wall0_LF",
+     "verdict": "fail",
+     "code": "reach",
+     "why": "몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 1.5 cm 밀림)",
+     "t_reach": 0.73,
+     "t_settle": 0.61
+    }
+   ],
+   "orders_tried": [
+    {
+     "order": [
+      "LF",
+      "LH"
+     ],
+     "verdict": "fail",
+     "effort": null
+    },
+    {
+     "order": [
+      "LH",
+      "LF"
+     ],
+     "verdict": "fail",
+     "effort": null
+    }
+   ],
+   "seconds": 399.7
+  }
+ ],
+ "wall_points_off_cm": {
+  "wall0_LF": 27.3
+ },
+ "notes": [
+  "lf: 발 자리 모름 → 골반 아래 벽면 (-0.946, 0.5, 1.209) m에 놓음"
+ ],
+ "seconds": 399.7
+}

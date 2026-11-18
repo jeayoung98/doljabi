@@ -1,0 +1,16 @@
+{
+  "updated": "2026-11-17",
+  "runs": [
+    {"name": "sim_send 1117 · 3번 방식", "state": "끝", "settings": "SIM2_HANDFIT=1 SIM2_WRISTFIX=1 SIM2_VIEW_HOOK=1, --person jaeyoung --missing-hold skip, 172 cm",
+     "detail": "요청 99개 다 끝남, 실행 실패 0. 서버 ~/capsule/out_1117_all · out_1117_last · out_1117_cut"},
+    {"name": "sim_send 1116", "state": "대체됨", "settings": "같은 3번 방식",
+     "detail": "목록 밖 홀드(R21·H133)를 딛는 요청에서 멈춰 1117 수정본으로 대체. 1116 의 요청은 같은 영상·동작으로 1117 에 모두 다시 들어 있음 (실제 다음 자세가 바뀐 줄은 표에 표시)"},
+    {"name": "기존 실제 동작 12 (IMG_7089, 빨강)", "state": "끝", "settings": "3번 방식 (결과보기 3_손목수정, 화면 손 보정 없음)",
+     "detail": "실제 성공 12개. 판정은 같은 3번 방식"},
+    {"name": "h150 · h190 (키 150·190 cm)", "state": "안 돌림", "settings": "", "detail": "주하님 결정으로 172 cm 만 돌림"}
+  ],
+  "rules": [
+    {"name": "턱에 손 강제 → 까치발 → 홀드 윗면 밟기 → 안 되면 실패", "state": "아직 적용 안 됨",
+     "detail": "2번 세션이 손이 홀드 아래쪽에 붙는 원인 조사 중. 규칙이 나오면 1117 99개를 새 out 폴더로 다시 돌리고 이 페이지를 다시 만든다 (tools/review_page.py)"}
+  ]
+}

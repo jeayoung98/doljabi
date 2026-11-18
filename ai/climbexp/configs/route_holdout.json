@@ -1,0 +1,23 @@
+{
+ "groups": [
+  "20250528",
+  "20250921",
+  "20251007",
+  "20251023",
+  "20260118",
+  "20260904",
+  "20260908",
+  "20261014",
+  "20261027",
+  "86281e745fce48e8a77ff6c8824e1ec4_945a093f",
+  "IMG7406",
+  "IMG7805",
+  "IMG7860",
+  "route02",
+  "route05",
+  "route06",
+  "route09",
+  "route10"
+ ],
+ "note": "route experiments hold-out: groups never used in eye checks, drawings or rule tuning (11/10)"
+}

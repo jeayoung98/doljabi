@@ -1,0 +1,63 @@
+{
+ "wall": "1102-01-P3",
+ "wall_file": "shared/inputs/1102-01-P3.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "synth": {
+  "id": "1102-01-P3_039",
+  "start_why": "양손 시작 홀드 H099. 두 발은 손보다 0.4~1.4 m 아래, 옆으로 1.2 m 안의 문제 홀드 가운데 손에서 가까운 H1001·R20-2 (손 높이 1.38 m, 발 높이 0.33·0.62 m)",
+  "moved": "rf",
+  "to": "H1001",
+  "expected": "unknown",
+  "expected_why": "1.19 m 옮김, 손-발 1.08 m, 두 손 0.00 m, 두 발 0.00 m",
+  "note": "합성 후보. expected 는 거리 어림이지 정답이 아님"
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H099"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H099"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H1001"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "R20-2"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H099"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H099"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H1001"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H1001"
+    }
+   },
+   "expected": "unknown",
+   "expected_why": "1.19 m 옮김, 손-발 1.08 m, 두 손 0.00 m, 두 발 0.00 m"
+  }
+ ]
+}

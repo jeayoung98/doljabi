@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 3D 편집</title>
+<style>
+  :root { --bg:#e9e8e4; --panel:#fbfbf9; --ink:#1e1e1c; --sub:#696862; --line:#d6d4ce; --acc:#c0532a; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, "Malgun Gothic", sans-serif; }
+  #wrap { display:flex; height:100%; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { display:block; }
+  #side { width:320px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:16px; margin:0; }
+  .sub { color:var(--sub); font-size:12.5px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0; display:grid; gap:6px; }
+  legend { font-size:12px; color:var(--sub); padding:0 4px; }
+  label { display:flex; align-items:center; gap:6px; }
+  select { font:inherit; font-size:12.5px; }
+  button { font:inherit; font-size:12.5px; padding:4px 8px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  button:hover { background:#f1f0ec; }
+  button.pri { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.pri:hover { filter:brightness(1.07); }
+  .views { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .views button { padding:4px 0; }
+  .prow { display:grid; grid-template-columns:18px 26px 1fr auto 22px; gap:5px; align-items:center; padding:4px; border-radius:6px; border:1px solid transparent; }
+  .prow.act { background:#fff3ec; border-color:#efc2a8; }
+  .prow input[type=color] { width:26px; height:22px; padding:0; border:1px solid var(--line); border-radius:4px; background:none; }
+  .prow input.pname { font:inherit; font-size:13px; border:1px solid transparent; background:transparent; padding:2px 3px; border-radius:4px; min-width:0; }
+  .prow input.pname:hover, .prow input.pname:focus { border-color:var(--line); background:#fff; }
+  .prow .meta { display:flex; gap:4px; align-items:center; font-size:12px; color:var(--sub); grid-column:3 / span 2; }
+  .prow .del { padding:0; width:22px; height:22px; color:#a33; }
+  button kbd { font-size:10.5px; color:var(--sub); border:1px solid var(--line); border-radius:3px; padding:0 3px; background:#fff; }
+  .prow kbd { font-size:10.5px; color:var(--sub); border:1px solid var(--line); border-radius:3px; padding:0 3px; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { font-size:12px; padding:1px 6px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; font-variant-numeric:tabular-nums; }
+  .chip.sel { border-color:var(--acc); color:var(--acc); }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:3px; border:1px solid #0003; }
+  #hinfo { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-height:40px; font-variant-numeric:tabular-nums; }
+  #hinfo b { font-size:16px; }
+  .grow { display:grid; grid-template-columns:1fr auto 26px 22px; gap:4px; align-items:center; font-size:12.5px; }
+  .grow button { padding:0; height:22px; } .grow .del { color:#a33; }
+  #saved { font-size:12px; color:var(--sub); }
+  #log { display:none; white-space:pre-wrap; font:11.5px/1.35 ui-monospace, Consolas, monospace; background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px; max-height:160px; overflow:auto; }
+  #hint { position:absolute; left:12px; bottom:10px; color:var(--sub); font-size:12px; background:#ffffffd9; padding:4px 8px; border-radius:6px; max-width:calc(100% - 40px); }
+  #tip { position:absolute; pointer-events:none; background:#1e1e1ce6; color:#fff; font-size:12px; padding:3px 7px; border-radius:5px; display:none; white-space:nowrap; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:15px; }
+  details summary { cursor:pointer; color:var(--sub); font-size:12.5px; }
+  @media (max-width:700px) { #wrap { flex-direction:column; } #side { width:auto; height:52%; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><div id="loading">불러오는 중…</div><canvas id="ov" style="position:absolute; inset:0; pointer-events:none"></canvas><div id="tip"></div>
+    <div id="dbar" style="position:absolute; left:12px; top:10px; background:#c0532a; color:#fff; padding:5px 10px; border-radius:6px; font-size:13px; display:none"></div>
+    <div id="hint">드래그 회전 · 휠 확대 · 우클릭 드래그 이동 · <b>홀드 클릭 = 선택한 문제에 넣기/빼기</b> · Shift+클릭 = 다른 문제에도 남기기 · Alt+클릭 = 정보만 · G = 고른 홀드에 입구 긋기</div></div>
+  <div id="side">
+    <div><h1 id="ttl">문제 3D 편집</h1><div class="sub" id="info"></div></div>
+    <fieldset><legend>보기</legend>
+      <div class="views">
+        <button data-v="front">정면</button><button data-v="left">왼쪽</button><button data-v="right">오른쪽</button>
+        <button data-v="top">위에서</button><button data-v="bottom">아래에서</button><button data-v="iso">비스듬히</button>
+      </div>
+      <label><input type="radio" name="cm" value="0" checked> 문제별 색</label>
+      <label><input type="radio" name="cm" value="1"> 실제 사진 색</label>
+      <label><input type="checkbox" id="focus"> 선택한 문제 홀드만 진하게</label>
+    </fieldset>
+    <fieldset><legend>문제 (클릭으로 고르고 → 홀드를 클릭)</legend>
+      <div id="plist"></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap">
+        <button id="padd">+ 새 문제</button>
+        <button id="pnone" title="문제를 안 고르고 홀드를 클릭하면 정보만 봅니다">문제 선택 해제</button>
+      </div>
+      <div class="sub" id="pcap"></div>
+      <div class="chips" id="pchips"></div>
+    </fieldset>
+    <fieldset><legend>클릭한 홀드</legend>
+      <div id="hinfo" class="sub">홀드를 클릭하면 번호·색·크기·문제가 나와요.</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap" id="hbtns" hidden>
+        <button id="hclear">모든 문제에서 빼기</button><button id="hstart" title="고른 문제의 시작 홀드로 정하기/풀기">시작 홀드</button><button id="htop" title="고른 문제의 끝(탑) 홀드로 정하기/풀기">끝 홀드</button><button id="hfly">이 홀드로 가기 (F)</button>
+      </div>
+      <div id="gbox" hidden>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap"><button id="gNew">입구 긋기 <kbd>G</kbd></button><span class="sub" id="gcap"></span></div>
+        <div id="glist" style="display:grid; gap:4px; margin:4px 0"></div>
+        <div class="sub">입구 = 손가락이 걸려 들어가는 턱. 턱을 따라 <b>두 점</b>을 클릭하면 선이 그어져요. 화살표 = 당기는 방향(손가락이 들어가는 방향)이고, 반대면 ⇄ 로 뒤집어요. 턱이 없는 홀드는 그냥 두면 돼요.</div>
+      </div>
+    </fieldset>
+    <fieldset><legend>홀드 모양 고치기 (3D 위에 외곽선 따기)</legend>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px">
+        <button id="dNew">새 홀드 그리기 <kbd>D</kbd></button>
+        <button id="dAdd">고른 홀드에 더하기 <kbd>A</kbd></button>
+        <button id="dWall">영역을 벽으로 <kbd>X</kbd></button>
+        <button id="hDel">고른 홀드 → 벽 <kbd>Del</kbd></button>
+        <button id="hMerge" style="grid-column:1 / span 2">고른 홀드들 합치기 <kbd>M</kbd> (Ctrl+클릭으로 여러 개)</button>
+      </div>
+      <div class="sub">그리기: 홀드 둘레를 따라 <b>클릭</b> → <b>Enter</b>(또는 첫 점 클릭)로 닫기. Backspace = 한 점 취소, Esc = 그만. 그리는 중에도 돌리고 확대할 수 있어요. 닫는 순간 <b>보이는 방향 기준</b>으로 선 안쪽이 잡혀요.</div>
+      <div class="sub" id="dcnt"></div>
+    </fieldset>
+    <details><summary>격자 · 등고선</summary>
+      <fieldset style="margin-top:6px">
+        <label><input type="checkbox" id="grid"> 격자</label>
+        <label>간격 <select id="gstep"><option value="5">5 cm</option><option value="10" selected>10 cm</option><option value="20">20 cm</option><option value="50">50 cm</option></select></label>
+        <label><input type="checkbox" id="cont"> 돌출 등고선</label>
+        <label>간격 <select id="cstep"><option value="1">1 cm</option><option value="2" selected>2 cm</option><option value="5">5 cm</option></select></label>
+      </fieldset>
+    </details>
+    <fieldset><legend>저장 · 반영</legend>
+      <div id="saved">-</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap">
+        <button id="undo">되돌리기 (Ctrl+Z)</button>
+        <button id="apply" class="pri">시뮬 파일에 반영</button>
+      </div>
+      <div class="sub">고친 내용(문제 소속·문제 목록·그린 외곽선·입구)은 자동 저장돼요. 주하에게 줄 파일에는 <b>반영</b>을 눌러야 들어가요: 이 화면의 메시를 홀드별로 잘라 parts/·problems/*.json·zip 을 다시 만들어요 (몇 초~1분).</div>
+      <div id="log"></div>
+      <a class="sub" href="/" target="_blank">외곽선 도구 열기 ↗</a>
+    </fieldset>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+const $ = id => document.getElementById(id);
+const nc = "?t=" + Date.now(), BASE = location.protocol.startsWith("http") ? "/" : "";   // 서버로 열면 final/ 파일을 루트에서
+const COLORS = [["black","검정"],["red","빨강"],["blue","파랑"],["green","초록"],["yellow","노랑"],["orange","주황"],["purple","보라"],["pink","분홍"],["white","흰색"],["gray","회색"],["mint","민트"],["brown","갈색"],["other","기타"]];
+const CKO = Object.fromEntries(COLORS);
+const PALETTE = ["#2f6fdb","#2e9d4f","#e8b21c","#8e44ad","#f08a24","#e85d9e","#22b3a5","#8b5a2b","#5b6b7a","#c0392b"];
+const DEFAULT_DISP = { black: "#2b2b2b", red: "#d63a2a", blue: "#2f6fdb", green: "#2e9d4f", yellow: "#e8b21c", orange: "#f08a24", purple: "#8e44ad", pink: "#e85d9e", white: "#f4f4f4", gray: "#8a8a8a", mint: "#22b3a5", brown: "#8b5a2b" };
+
+// ---------- 데이터
+const D = await (await fetch(BASE + "viewer3d.json" + nc)).json();
+const buf = await (await fetch(BASE + "viewer3d.bin" + nc)).arrayBuffer();
+const O = D.offsets;
+const pos = new Float32Array(buf, O.pos, D.n * 3), col = new Uint8Array(buf, O.col, D.n * 3), lab = new Uint16Array(buf, O.lab, D.n);
+const prot = new Float32Array(buf, O.prot, D.n), idx = new Uint32Array(buf, O.idx, D.m * 3);
+const HOLDS = {}; for (const h of D.holds) HOLDS[h.k] = h;
+const USER0 = 1000, TW = 4096;                             // 직접 그린 홀드 번호는 1001부터 (H1001…)
+const LAB0 = lab.slice(); const CNT = new Uint32Array(TW), CNT0 = new Uint32Array(TW);   // 홀드별 면 수 (면의 홀드 번호 = 세 번째 꼭짓점 것). 4면 안 되면 파일에도 안 들어가므로 없는 것으로 침
+const countFaces = c => { c.fill(0); for (let f = 0; f < D.m; f++) c[lab[idx[3 * f + 2]]]++; }; countFaces(CNT0);
+let OPS = [], UH = {};                                     // OPS: 그린 외곽선·지우기·합치기 (순서대로 다시 적용), UH: 직접 그린 홀드 정보
+let saved = null, HAS_SERVER = false;
+try { const r = await fetch("/api/load" + nc); if (r.ok) { saved = await r.json(); HAS_SERVER = true; } } catch (e) {}
+if (!HAS_SERVER) { try { saved = JSON.parse(localStorage.getItem("problems3d_" + D.wall_id) || "null"); } catch (e) {} }
+let PROBREV = (saved && saved.problems_rev) || 0;
+let DEFS = (saved && saved.problem_defs) || D.problems.map(p => ({ problem_id: p.problem_id, name: p.name, colors: p.colors || [], display_color: p.display_color || DEFAULT_DISP[(p.colors || [])[0]] || "#888888" }));
+DEFS = DEFS.map(d => ({ ...d, display_color: d.display_color || DEFAULT_DISP[(d.colors || [])[0]] || "#888888" }));
+let MEM = {}; for (const h of D.holds) MEM[h.k] = (h.problem_ids || []).filter(p => DEFS.some(d => d.problem_id === p));
+let TOUCHED = new Set();
+
+const inPoly = (p, pl) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, yi] = pl[i], [xj, yj] = pl[j];
+  if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi + 1e-12) + xi) c = !c; } return c; };
+const area = pl => { let a = 0; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) a += pl[j][0] * pl[i][1] - pl[i][0] * pl[j][1]; return Math.abs(a) / 2; };
+function holdAt(pt) {                                    // 점 → 그 점을 품은 가장 작은 홀드 (없으면 3cm 안 가장 가까운 홀드)
+  let best = null, ba = 1e18;
+  for (const h of D.holds) for (const pl of h.outline || []) if (pl.length >= 3 && inPoly(pt, pl)) { const a = area(pl); if (a < ba) { ba = a; best = h.k; } }
+  if (best != null) return best;
+  let bd = 3; for (const h of D.holds) { const d = Math.hypot(h.pt_cm[0] - pt[0], h.pt_cm[1] - pt[1]); if (d < bd) { bd = d; best = h.k; } }
+  return best;
+}
+function entryHold(t) {                                   // 번호가 지금 홀드와 맞으면 번호를 믿고, 아니면(다시 만들어 번호가 바뀜) 점으로 찾음
+  const h = D.holds.find(x => x.hold_id === t.hold_id);
+  if (h && (Math.hypot(h.pt_cm[0] - t.pt_cm[0], h.pt_cm[1] - t.pt_cm[1]) < 1 || (h.outline || []).some(pl => pl.length >= 3 && inPoly(t.pt_cm, pl)))) return h.k;
+  return holdAt(t.pt_cm);
+}
+function applyEntries(list) { for (const t of list || []) { const k = entryHold(t); if (k != null) { MEM[k] = (t.problem_ids || []).filter(p => DEFS.some(d => d.problem_id === p)); TOUCHED.add(k); } } }
+applyEntries(saved && saved.problems);
+let saved3d = null;
+try { if (HAS_SERVER) saved3d = await (await fetch("/api/load3d" + nc)).json(); else saved3d = JSON.parse(localStorage.getItem("ops3d_" + D.wall_id) || "null"); } catch (e) {}
+OPS = (saved3d && saved3d.ops) || [];
+// 입구(걸리는 턱): { id, k, hold_id, a, b: 턱을 따라 그은 선의 두 끝(cm), n: 홀드 겉면 평균 법선, dir: 당기는 방향(단위), depth }
+const DEPTHS = [["hand", "손 전체"], ["finger", "손가락 전체"], ["two", "두 마디"], ["one", "한 마디"], ["half", "한 마디 미만"]], DCOL = { hand: "#7b2cbf", finger: "#d6336c", two: "#1971c2", one: "#2f9e44", half: "#f2c200" };
+let GRIPS = (saved3d && saved3d.grips) || null, lastDepth = "one";
+if (!GRIPS) { try { GRIPS = JSON.parse(localStorage.getItem("grips3d_" + D.wall_id) || "[]"); } catch (e) { GRIPS = []; } }   // 서버 파일에 없으면(예전 화면이 덮어썼을 때) 이 브라우저의 사본
+const BAKED = Math.min(D.ops_baked || 0, OPS.length);      // 앞의 BAKED 개는 이미 반영돼 기본 홀드 번호에 들어 있음 → 다시 적용하면 안 됨
+for (const op of OPS.slice(BAKED)) if (op.t === "hold") MEM[op.k] = (op.problem_ids || []).filter(p => DEFS.some(d => d.problem_id === p));
+
+// ---------- 3D
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+geo.setAttribute("vcol", new THREE.BufferAttribute(col, 3, true));
+geo.setAttribute("lab", new THREE.BufferAttribute(lab, 1));
+geo.setAttribute("prot", new THREE.BufferAttribute(prot, 1));
+geo.setIndex(new THREE.BufferAttribute(idx, 1));
+geo.computeVertexNormals(); geo.computeBoundingSphere();
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; geo.computeBoundsTree();
+const tdat = new Uint8Array(TW * 4);
+const tex = new THREE.DataTexture(tdat, TW, 1, THREE.RGBAFormat); tex.needsUpdate = true;
+const U = { uTex: { value: tex }, uMode: { value: 0 }, uFocus: { value: 0 }, uGrid: { value: 10 }, uShowGrid: { value: 0 }, uCont: { value: 2 }, uShowCont: { value: 0 },
+            uLight: { value: new THREE.Vector3(-0.45, 0.6, 0.66).normalize() } };
+const mat = new THREE.ShaderMaterial({
+  uniforms: U, side: THREE.DoubleSide,
+  vertexShader: `
+    attribute vec3 vcol; attribute float lab; attribute float prot;
+    varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying float vL; varying float vH;
+    void main(){ vP = position; vN = normalize(normal); vC = vcol; vL = lab; vH = prot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D uTex; uniform float uMode, uFocus, uGrid, uShowGrid, uCont, uShowCont; uniform vec3 uLight;
+    varying vec3 vP; varying vec3 vN; varying vec3 vC; flat varying float vL; varying float vH;
+    float aaLine(float x, float w){ float f = abs(fract(x - 0.5) - 0.5) / max(fwidth(x), 1e-4); return 1.0 - clamp(f / w, 0.0, 1.0); }
+    void main(){
+      vec4 t = texelFetch(uTex, ivec2(int(vL + 0.5), 0), 0);
+      int fl = int(t.a * 255.0 + 0.5);
+      bool inAct = (fl & 128) != 0, selH = (fl & 64) != 0, inAny = (fl & 32) != 0, hov = (fl & 16) != 0;
+      bool isHold = vL > 0.5;
+      vec3 base;
+      if (!isHold) base = uMode > 0.5 ? vC : vec3(0.80, 0.80, 0.78);
+      else if (uMode > 0.5) base = vC;
+      else base = inAny ? t.rgb : vec3(0.95, 0.93, 0.88);
+      if (uFocus > 0.5 && isHold && !inAct) base = mix(base, vec3(0.86, 0.86, 0.84), 0.8);
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      float lam = 0.30 + 0.55 * max(dot(n, uLight), 0.0) + 0.15 * (0.5 + 0.5 * n.y);
+      vec3 c = base * lam;
+      if (uMode > 0.5 && inAct) c = mix(c, t.rgb, 0.35);
+      if (hov) c = mix(c, vec3(1.0, 0.86, 0.35), 0.35);
+      if (selH) c = mix(c, vec3(1.0, 0.50, 0.08), 0.55);
+      if (uShowGrid > 0.5) { float g = max(aaLine(vP.x / uGrid, 1.0), aaLine(vP.y / uGrid, 1.0)); c = mix(c, vec3(0.16,0.18,0.22), 0.5 * g); }
+      if (uShowCont > 0.5 && vH > 0.3) { float cc = aaLine(vH / uCont, 1.0); c = mix(c, vec3(0.75,0.30,0.12), 0.7 * cc); }
+      gl_FragColor = vec4(c, 1.0);
+    }`
+});
+const mesh = new THREE.Mesh(geo, mat); mesh.raycast = acceleratedRaycast;
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e8e4); scene.add(mesh);
+const gripGroup = new THREE.Group(); scene.add(gripGroup);
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 20000);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minPolarAngle = 0; ctl.maxPolarAngle = Math.PI;
+const [lo, hi] = D.bounds;
+const ctr = new THREE.Vector3((lo[0]+hi[0])/2, (lo[1]+hi[1])/2, (lo[2]+hi[2])/2), RAD = geo.boundingSphere.radius * 2.1;
+const VIEWS = { front:[0,0,1], left:[-1,0,.25], right:[1,0,.25], top:[0,1,.35], bottom:[0,-1,.35], iso:[.65,.35,.75] };
+const go = k => { const d = new THREE.Vector3(...VIEWS[k]).normalize(); ctl.target.copy(ctr); cam.position.copy(ctr).addScaledVector(d, RAD); cam.up.set(0,1,0); };
+go("front");
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => go(b.dataset.v));
+$("ttl").textContent = "문제 3D 편집 · " + (D.title || D.wall_id);
+$("info").textContent = `${((hi[0]-lo[0])/100).toFixed(1)} × ${((hi[1]-lo[1])/100).toFixed(1)} m · 홀드 ${D.holds.length}개 · 삼각형 ${D.m.toLocaleString()}개`;
+$("loading").remove();
+
+// ---------- 상태 → 색 텍스처
+let ACT = DEFS[0]?.problem_id || null, SEL = null, HOV = null, MULTI = new Set(), DRAW = null;
+const HL = () => D.holds.filter(h => CNT[h.k] >= 4 && !UH[h.k]).concat(Object.values(UH).filter(h => CNT[h.k] >= 4));
+const GHOST = () => D.holds.filter(h => CNT0[h.k] < 4);        // 이 메시에 자리가 없는 홀드 (주하용 파일에도 안 들어감)   // 이 메시에 자리가 없던 홀드(CNT0=0)는 목록에만 남김
+const getH = k => UH[k] || HOLDS[k];
+
+// ---------- 외곽선(3D) 적용: 기본 홀드 번호(LAB0) 위에 OPS 를 순서대로
+function nearestLab(at) { let bi = 0, bd = 1e18; for (let i = 0; i < D.n; i++) { const dx = pos[3*i] - at[0], dy = pos[3*i+1] - at[1], dz = pos[3*i+2] - at[2], d = dx*dx + dy*dy + dz*dz; if (d < bd) { bd = d; bi = i; } } return lab[bi]; }
+function region(op) {                                     // 그릴 때의 시점에서 선 안쪽에 보이는 꼭짓점들
+  const { eye, f, r, u } = op.cam, P2 = [], out = []; let zmin = 1e18, zmax = -1e18;
+  for (const q of op.poly) { const dx = q[0] - eye[0], dy = q[1] - eye[1], dz = q[2] - eye[2], z = dx*f[0] + dy*f[1] + dz*f[2];
+    P2.push([(dx*r[0] + dy*r[1] + dz*r[2]) / z, (dx*u[0] + dy*u[1] + dz*u[2]) / z]); zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
+  let x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (const q of P2) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  for (let i = 0; i < D.n; i++) { const dx = pos[3*i] - eye[0], dy = pos[3*i+1] - eye[1], dz = pos[3*i+2] - eye[2], z = dx*f[0] + dy*f[1] + dz*f[2];
+    if (z < zmin - 40 || z > zmax + 40) continue;
+    const x = (dx*r[0] + dy*r[1] + dz*r[2]) / z, y = (dx*u[0] + dy*u[1] + dz*u[2]) / z;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    if (inPoly([x, y], P2)) out.push(i); }
+  return out;
+}
+function recompute() {
+  lab.set(LAB0); UH = {};
+  for (const op of OPS.slice(BAKED)) {
+    if (op.t === "hold" || op.t === "add" || op.t === "wall") {
+      const k = op.t === "hold" ? op.k : op.t === "add" ? nearestLab(op.at) : 0;
+      if (op.t === "add" && !k) continue;
+      for (const i of region(op)) lab[i] = k;
+    } else if (op.t === "del") { const k = nearestLab(op.at); if (k) for (let i = 0; i < D.n; i++) if (lab[i] === k) lab[i] = 0; }
+    else if (op.t === "merge") { const ks = op.ats.map(nearestLab).filter(k => k); if (ks.length > 1) for (let i = 0; i < D.n; i++) if (ks.includes(lab[i])) lab[i] = ks[0]; }
+  }
+  countFaces(CNT);
+  const acc = {};                                         // 직접 그린 홀드: 크기·가운데
+  for (let i = 0; i < D.n; i++) { const k = lab[i]; if (k < USER0) continue;
+    const a = acc[k] ??= { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], s: [0, 0, 0], n: 0, pr: 0 };
+    for (let j = 0; j < 3; j++) { const v = pos[3*i + j]; a.lo[j] = Math.min(a.lo[j], v); a.hi[j] = Math.max(a.hi[j], v); a.s[j] += v; } a.n++; a.pr = Math.max(a.pr, prot[i]); }
+  for (const [k, a] of Object.entries(acc)) { const c = a.s.map(v => +(v / a.n).toFixed(2));
+    UH[k] = { k: +k, hold_id: "H" + k, source_id: null, color: "?", user: true, width_cm: +(a.hi[0] - a.lo[0]).toFixed(1), height_cm: +(a.hi[1] - a.lo[1]).toFixed(1),
+      protrusion_cm: +a.pr.toFixed(1), center_cm: c, pt_cm: [c[0], c[1]], outline_source: "3d", n_verts: a.n }; MEM[k] ??= []; }
+  for (const h of D.holds) if (CNT0[h.k] >= 4 && CNT[h.k] < 4 && (MEM[h.k] || []).length) { MEM[h.k] = []; TOUCHED.add(h.k); }   // 벽으로 돌린 홀드는 문제에서도 빠짐
+  if (SEL != null && !getH(SEL)) SEL = null; MULTI = new Set([...MULTI].filter(k => getH(k)));
+  geo.attributes.lab.needsUpdate = true;
+  for (const g of GRIPS) { const k = nearestLab(g.a.map((v, i) => (v + g.b[i]) / 2)) || nearestLab(g.a) || nearestLab(g.b); if (k && getH(k)) { g.k = k; g.hold_id = getH(k).hold_id; } }
+  $("dcnt").textContent = OPS.length ? `고친 것 ${OPS.length}개` + (BAKED ? ` (${BAKED}개는 파일에 반영됨, 반영 전 ${OPS.length - BAKED}개)` : "") : "";
+}
+recompute();
+const hex = s => { const v = parseInt((s || "#888888").slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+const defOf = p => DEFS.find(d => d.problem_id === p);
+function paint() {
+  tdat.fill(0);
+  for (const h of HL()) {
+    const ps = MEM[h.k] || [], o = h.k * 4;
+    const pid = ps.includes(ACT) ? ACT : ps[0]; const c = pid ? hex(defOf(pid)?.display_color) : [0, 0, 0];
+    tdat[o] = c[0]; tdat[o + 1] = c[1]; tdat[o + 2] = c[2];
+    tdat[o + 3] = (ACT && ps.includes(ACT) ? 128 : 0) + (SEL === h.k || MULTI.has(h.k) ? 64 : 0) + (ps.length ? 32 : 0) + (HOV === h.k ? 16 : 0);
+  }
+  tex.needsUpdate = true;
+}
+const pname = p => defOf(p)?.name || p;
+const pshort = p => (defOf(p)?.problem_id || p).replace(/^.*-/, "");
+function holdLine(h) { return `${h.hold_id}${h.source_id ? " · " + h.source_id : ""} · ${CKO[h.color] || h.color || "?"}`; }
+
+function renderList() {
+  const cnt = p => HL().filter(h => (MEM[h.k] || []).includes(p)).length;
+  $("plist").innerHTML = DEFS.map((d, i) => `
+    <div class="prow ${d.problem_id === ACT ? "act" : ""}" data-p="${d.problem_id}">
+      <input type="radio" name="act" ${d.problem_id === ACT ? "checked" : ""} title="이 문제 고르기">
+      <input type="color" value="${d.display_color}" title="화면에서 보일 색">
+      <input class="pname" value="${(d.name || "").replace(/"/g, "&quot;")}" title="문제 이름 (눌러서 고치기)">
+      <span class="sub">${cnt(d.problem_id)}개${i < 9 ? ` <kbd>${i + 1}</kbd>` : ""}</span>
+      <button class="del" title="문제 지우기">✕</button>
+      <div class="meta"><span>시작 <b>${roleNames(d.start_hold_ids)}</b> → 끝 <b>${roleNames(d.top_hold_ids)}</b></span></div>
+      <div class="meta">${pshort(d.problem_id)} · 홀드 색 <select>${COLORS.map(([v, k]) => `<option value="${v}" ${(d.colors || [])[0] === v ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+    </div>`).join("");
+  $("plist").querySelectorAll(".prow").forEach(row => {
+    const p = row.dataset.p, d = defOf(p);
+    row.querySelector("input[type=radio]").onchange = () => setAct(p);
+    row.addEventListener("click", e => { if (e.target === row || e.target.classList.contains("sub")) setAct(p); });
+    row.querySelector("input[type=color]").oninput = e => { d.display_color = e.target.value; paint(); };
+    row.querySelector("input[type=color]").onchange = () => { snap(); changed(); };
+    row.querySelector(".pname").onchange = e => { snap(); d.name = e.target.value.trim() || d.problem_id; changed(); };
+    row.querySelector("select").onchange = e => { snap(); d.colors = [e.target.value]; changed(); };
+    row.querySelector(".del").onclick = () => {
+      const n = cnt(p); if (!confirm(`"${d.name}" 문제를 지울까요? (홀드 ${n}개가 이 문제에서 빠져요. 되돌리기로 살릴 수 있어요)`)) return;
+      snap(); DEFS = DEFS.filter(x => x.problem_id !== p);
+      for (const h of HL()) if ((MEM[h.k] || []).includes(p)) { MEM[h.k] = MEM[h.k].filter(x => x !== p); TOUCHED.add(h.k); }
+      if (ACT === p) ACT = DEFS[0]?.problem_id || null; changed();
+    };
+  });
+  const hs = ACT ? HL().filter(h => (MEM[h.k] || []).includes(ACT)) : [];
+  $("pcap").innerHTML = ACT ? `<span class="sw" style="background:${defOf(ACT).display_color}"></span><b>${pname(ACT)}</b> 홀드 ${hs.length}개 · 홀드를 누르면 넣기/빼기` : "문제를 안 골랐어요. 홀드를 누르면 정보만 봅니다.";
+  $("pchips").innerHTML = hs.map(h => `<span class="chip ${SEL === h.k ? "sel" : ""}" data-k="${h.k}" title="${holdLine(h)}">${roleTag(ACT, h)}${h.hold_id}${h.source_id ? "·" + h.source_id : ""}</span>`).join("");
+  const gh = GHOST(); if (gh.length) $("pchips").innerHTML += `<div class="sub" style="flex-basis:100%">이 메시에 없는 홀드(파일에도 안 들어감): ${gh.map(h => h.hold_id + (h.source_id ? "·" + h.source_id : "")).join(", ")} — 필요하면 그 자리에 새로 그려 주세요.</div>`;
+  $("pchips").querySelectorAll(".chip").forEach(c => c.onclick = () => { select(+c.dataset.k); fly(+c.dataset.k); });
+}
+function roleNames(ids) { return (ids || []).map(id => { const h = HL().find(x => x.hold_id === id); return id + (h && h.source_id ? "·" + h.source_id : ""); }).join(", ") || "미정"; }
+function roleTag(p, h) { const d = p && defOf(p); return !d ? "" : (d.start_hold_ids || []).includes(h.hold_id) ? "시작 " : (d.top_hold_ids || []).includes(h.hold_id) ? "끝 " : ""; }
+function toggleRole(key) {
+  const h = SEL != null ? getH(SEL) : null, d = ACT && defOf(ACT); if (!h || !d) return flash("문제와 홀드를 먼저 골라 주세요.");
+  if (!(MEM[h.k] || []).includes(ACT)) return flash("이 문제에 들어 있는 홀드만 시작·끝으로 정할 수 있어요.");
+  snap(); const a = new Set(d[key] || []); a.has(h.hold_id) ? a.delete(h.hold_id) : a.add(h.hold_id); d[key] = [...a]; changed();
+}
+function showInfo() {
+  const h = SEL != null ? getH(SEL) : null; $("hbtns").hidden = !h; showGrips(h);
+  if (!h) { $("hinfo").className = "sub"; $("hinfo").textContent = "홀드를 클릭하면 번호·색·크기·문제가 나와요."; return; }
+  const ps = MEM[h.k] || [];
+  $("hinfo").className = "";
+  $("hinfo").innerHTML = `<b>${h.hold_id}</b> ${h.source_id ? `<span class="sub">(${h.source_id})</span>` : ""}<br>
+    <span class="sub">색 ${CKO[h.color] || h.color || "?"}${h.hold_type ? " · " + h.hold_type : ""}${h.is_volume ? " · 볼륨" : ""} · 가로 ${h.width_cm} · 세로 ${h.height_cm} · 돌출 ${h.protrusion_cm} cm</span><br>
+    <span class="sub">${h.user ? "3D 위에 직접 그린 홀드" : "외곽선: " + (h.outline_source === "user" ? "직접 그린 것" : h.outline_source === "auto" ? "자동" : "없음")}${MULTI.size > 1 ? ` · 함께 고른 것 ${MULTI.size}개` : ""}</span><br>
+    문제: ${ps.length ? ps.map(p => `<span class="sw" style="background:${defOf(p)?.display_color}"></span>${pname(p)}${roleTag(p, h) ? " <b>(" + roleTag(p, h).trim() + " 홀드)</b>" : ""}`).join(", ") : '<span class="sub">없음 (notTarget)</span>'}`;
+}
+const V3 = a => new THREE.Vector3(a[0], a[1], a[2]), gmid = g => g.a.map((v, i) => (v + g.b[i]) / 2), glen = g => Math.hypot(g.a[0] - g.b[0], g.a[1] - g.b[1], g.a[2] - g.b[2]);
+function holdNormal(k) {                                   // 홀드 겉면의 평균 법선 (벽 밖을 보게)
+  const nr = geo.attributes.normal.array; let x = 0, y = 0, z = 0;
+  for (let i = 0; i < D.n; i++) if (lab[i] === k) { x += nr[3*i]; y += nr[3*i+1]; z += nr[3*i+2]; }
+  const l = Math.hypot(x, y, z) || 1, s = z < 0 ? -1 : 1; return [x / l * s, y / l * s, z / l * s];
+}
+function gripDir(g, h) {                                   // 당기는 방향: 겉면 위에서 선에 수직, 홀드 가운데 쪽
+  const d = new THREE.Vector3().crossVectors(V3(g.n), V3(g.b).sub(V3(g.a))).normalize();
+  if (d.dot(V3(h.center_cm).sub(V3(gmid(g)))) < 0) d.negate(); return [+d.x.toFixed(4), +d.y.toFixed(4), +d.z.toFixed(4)];
+}
+function drawGrips() {
+  for (const o of gripGroup.children) { o.geometry?.dispose(); o.material?.dispose(); } gripGroup.clear();
+  for (const g of GRIPS) {
+    const on = g.k === SEL, a = V3(g.a), b = V3(g.b), lift = V3(g.n).multiplyScalar(0.8), col = new THREE.Color(DCOL[g.depth] || "#888888"), len = a.distanceTo(b), r = on ? 0.7 : 0.4;
+    const mid = a.clone().add(b).multiplyScalar(0.5).add(lift), matl = () => new THREE.MeshBasicMaterial({ color: col, depthTest: !on });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), matl()); bar.position.copy(mid); bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    const L = Math.min(12, Math.max(5, len * 0.7)), d = V3(g.dir);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, L, 8), matl()); shaft.position.copy(mid).addScaledVector(d, L / 2); shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.2, r * 5, 12), matl()); head.position.copy(mid).addScaledVector(d, L + r * 2.5); head.quaternion.copy(shaft.quaternion);
+    for (const o of [bar, shaft, head]) { o.renderOrder = on ? 5 : 1; gripGroup.add(o); }
+  }
+}
+function addGrip(p, q) {
+  const h = getH(DRAW.k); if (!h) return endDraw();
+  if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1) { DRAW.pts.pop(); return flash("두 점이 너무 가까워요. 턱의 양 끝을 눌러 주세요."); }
+  snap(); const r2 = v => v.map(x => +x.toFixed(2));
+  const g = { id: Date.now().toString(36) + GRIPS.length, k: h.k, hold_id: h.hold_id, a: r2(p), b: r2(q), n: holdNormal(h.k).map(x => +x.toFixed(4)), depth: lastDepth };
+  g.dir = gripDir(g, h); GRIPS.push(g); endDraw(); changed();
+  flash(`${h.hold_id} 에 입구를 그었어요 (${glen(g).toFixed(1)}cm, 깊이 ${DEPTHS.find(x => x[0] === g.depth)[1]}). 화살표가 반대면 ⇄, 깊이는 오른쪽 목록에서 고르세요.`);
+}
+function showGrips(h) {
+  $("gbox").hidden = !h; if (!h) return;
+  const gs = GRIPS.filter(g => g.k === h.k);
+  $("gcap").textContent = gs.length ? `입구 ${gs.length}개` : "입구 표시 없음 (걸리는 턱 없음)";
+  $("glist").innerHTML = gs.map((g, i) => `<div class="grow" data-g="${g.id}"><span><span class="sw" style="background:${DCOL[g.depth]}"></span>입구 ${i + 1} · ${glen(g).toFixed(1)}cm</span>
+    <select title="걸리는 깊이">${DEPTHS.map(([v, t]) => `<option value="${v}" ${g.depth === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <button class="gflip" title="당기는 방향 뒤집기">⇄</button><button class="del" title="이 입구 지우기">✕</button></div>`).join("");
+  $("glist").querySelectorAll(".grow").forEach(row => { const g = GRIPS.find(x => x.id === row.dataset.g);
+    row.querySelector("select").onchange = e => { snap(); g.depth = lastDepth = e.target.value; changed(); };
+    row.querySelector(".gflip").onclick = () => { snap(); g.dir = g.dir.map(v => -v); changed(); };
+    row.querySelector(".del").onclick = () => { snap(); GRIPS = GRIPS.filter(x => x !== g); changed(); }; });
+}
+function refresh() { paint(); renderList(); showInfo(); drawGrips(); }
+
+// ---------- 고치기 · 되돌리기 · 저장
+const UNDO = [];
+function snap() { UNDO.push(JSON.stringify({ MEM, DEFS, T: [...TOUCHED], ACT, OPS, GRIPS })); if (UNDO.length > 300) UNDO.shift(); }
+function undo() { const u = UNDO.pop(); if (!u) return flash("되돌릴 것이 없어요."); const o = JSON.parse(u);
+  if ((o.OPS || []).length < BAKED) { UNDO.length = 0; return flash("이미 파일에 반영된 고침은 되돌릴 수 없어요."); } MEM = o.MEM; DEFS = o.DEFS; TOUCHED = new Set(o.T); ACT = o.ACT; if (o.GRIPS) GRIPS = o.GRIPS;
+  const ch = JSON.stringify(OPS) !== JSON.stringify(o.OPS || []); OPS = o.OPS || []; if (ch) { recompute(); dirty3d = true; } changed(); }
+let dirty3d = false;
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+async function save3d() {                                  // 그린 외곽선(OPS) + 지금 꼭짓점별 홀드 번호
+  for (const op of OPS) if (op.t === "hold") op.problem_ids = MEM[op.k] || [];
+  const body = { wall_id: D.wall_id, ops: OPS, n: D.n, base_sig: D.base_sig || null, build_id: D.build_id || "0", holds: HL().map(h => ({ hold_id: h.hold_id, k: h.k, user: !!h.user, n_verts: CNT[h.k], problem_ids: MEM[h.k] || [] })), grips: GRIPS };
+  try { localStorage.setItem("ops3d_" + D.wall_id, JSON.stringify({ ops: OPS })); localStorage.setItem("grips3d_" + D.wall_id, JSON.stringify(GRIPS)); } catch (e) {}
+  if (!HAS_SERVER) return true;
+  body.labels_b64 = b64(new Uint8Array(lab.buffer, lab.byteOffset, D.n * 2));
+  const r = await fetch("/api/save_relief", { method: "POST", body: JSON.stringify(body) }); if (!r.ok) throw 0; dirty3d = false;
+  const d = await r.json().catch(() => ({}));
+  if (d.stale) { flash("3D 모양이 새로 만들어졌어요. 그린 것은 저장됐고, 화면을 새로 불러옵니다."); setTimeout(() => location.reload(), 1200); }   // 예전 메시를 든 채 계속 그리면 번호가 어긋남
+  return true;
+}
+let saveT = null, retryT = null;
+function changed() { refresh(); $("saved").textContent = "저장 대기…"; clearTimeout(saveT); saveT = setTimeout(save, 600); }
+function entries() { return D.holds.filter(h => (MEM[h.k] || []).length || TOUCHED.has(h.k)).map(h => ({ hold_id: h.hold_id, pt_cm: h.pt_cm, problem_ids: (CNT[h.k] >= 4 || CNT0[h.k] < 4) ? (MEM[h.k] || []) : [] })); }
+async function save() {
+  const body = { problems: entries(), problem_defs: DEFS, problems_rev: PROBREV };
+  try { localStorage.setItem("problems3d_" + D.wall_id, JSON.stringify(body)); } catch (e) {}
+  if (!HAS_SERVER) { $("saved").textContent = "브라우저에만 저장됨 (서버 없이 열림)"; return; }
+  try {
+    const r = await fetch("/api/save_problems", { method: "POST", body: JSON.stringify(body) }); const d = await r.json();
+    if (r.status === 409) {                              // 외곽선 도구에서 먼저 바꿈 → 서버 것을 받아오고 알림
+      PROBREV = d.problems_rev; if (d.problem_defs) DEFS = d.problem_defs;
+      for (const h of D.holds) MEM[h.k] = (h.problem_ids || []).filter(p => DEFS.some(x => x.problem_id === p));
+      TOUCHED = new Set(); applyEntries(d.problems); refresh();
+      $("saved").textContent = "외곽선 도구에서 먼저 바뀐 문제 소속을 불러왔어요. 방금 고친 것은 다시 해 주세요."; return;
+    }
+    if (!r.ok) throw 0;
+    await save3d();
+    PROBREV = d.problems_rev; clearTimeout(retryT);
+    $("saved").textContent = `저장됨 ${new Date().toLocaleTimeString()} · 문제 ${DEFS.length}개 · 소속 기록 ${d.n}개 (반영 전)`;
+  } catch (e) { $("saved").textContent = "서버에 저장 못 함 → 10초 뒤 다시"; clearTimeout(retryT); retryT = setTimeout(save, 10000); }
+}
+function setAct(p) { ACT = p; refresh(); }
+function select(k, multi) { if (multi) { if (SEL != null) MULTI.add(SEL); MULTI.has(k) ? MULTI.delete(k) : MULTI.add(k); SEL = k; } else { MULTI.clear(); SEL = k; } refresh(); }
+
+// ---------- 외곽선 그리기
+function camNow() { cam.updateMatrixWorld(); const f = new THREE.Vector3(); cam.getWorldDirection(f);
+  const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  const a = v => [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]; return { eye: a(cam.position), f: a(f), r: a(r), u: a(u) }; }
+const holdPt3 = k => { for (let i = 0; i < D.n; i++) if (lab[i] === k && prot[i] >= (getH(k)?.protrusion_cm || 0) * 0.5) return [pos[3*i], pos[3*i+1], pos[3*i+2]];
+  for (let i = 0; i < D.n; i++) if (lab[i] === k) return [pos[3*i], pos[3*i+1], pos[3*i+2]]; return null; };
+function startDraw(mode) {
+  if (mode === "add" && SEL == null) return flash("먼저 더할 홀드를 Alt+클릭으로 고르세요.");
+  if (mode === "grip" && SEL == null) return flash("먼저 입구를 그을 홀드를 Alt+클릭으로 고르세요.");
+  DRAW = { mode, pts: [], at: mode === "add" ? holdPt3(SEL) : null, k: SEL };
+  $("dbar").style.display = "block"; drawBar(); renderer.domElement.style.cursor = "crosshair";
+}
+function drawBar() { if (!DRAW) return;
+  if (DRAW.mode === "grip") { $("dbar").textContent = `${getH(DRAW.k)?.hold_id} 입구 긋기: 턱의 양 끝 두 점을 클릭 (${DRAW.pts.length}/2) · Backspace 한 점 취소 · Esc 그만`; return; }
+  const nm = { hold: "새 홀드 그리기", add: `${getH(DRAW.k)?.hold_id}에 더하기`, wall: "영역을 벽으로" }[DRAW.mode];
+  $("dbar").textContent = `${nm}: 둘레를 따라 클릭 (${DRAW.pts.length}점) · Enter 닫기 · Backspace 한 점 취소 · Esc 그만`; }
+function endDraw() { DRAW = null; $("dbar").style.display = "none"; renderer.domElement.style.cursor = ""; }
+function finishDraw() {
+  if (!DRAW || DRAW.mode === "grip") return; if (DRAW.pts.length < 3) return flash("점을 3개 넘게 찍어야 해요.");
+  const op = { t: DRAW.mode, poly: DRAW.pts.map(q => q.map(v => +v.toFixed(2))), cam: camNow() };
+  if (DRAW.mode === "add") op.at = DRAW.at;
+  if (!region(op).length) return flash("선 안에 잡힌 면이 없어요. 조금 더 크게 그려 주세요.");
+  snap();
+  if (DRAW.mode === "hold") { op.k = Math.max(USER0, ...OPS.filter(o => o.t === "hold").map(o => o.k), ...D.holds.map(h => h.k)) + 1; MEM[op.k] = ACT ? [ACT] : []; }
+  OPS.push(op); const mode = DRAW.mode; endDraw(); recompute(); dirty3d = true;
+  if (mode === "hold") { SEL = op.k; MULTI.clear(); flash(`새 홀드 H${op.k} 를 만들었어요${ACT ? " → " + pname(ACT) + "에 넣음 (빼려면 클릭)" : ""}.`); }
+  else flash(mode === "add" ? "홀드에 더했어요." : "그 영역을 벽으로 돌렸어요.");
+  changed();
+}
+function delHolds() { const ks = [...new Set([...MULTI, ...(SEL != null ? [SEL] : [])])]; if (!ks.length) return flash("먼저 홀드를 Alt+클릭으로 고르세요.");
+  snap(); for (const k of ks) { const at = holdPt3(k); if (at) OPS.push({ t: "del", at, was: getH(k)?.hold_id }); }
+  SEL = null; MULTI.clear(); recompute(); dirty3d = true; changed(); flash(`홀드 ${ks.length}개를 벽으로 돌렸어요.`); }
+function mergeHolds() { const ks = [...new Set([...(SEL != null ? [SEL] : []), ...MULTI])]; if (ks.length < 2) return flash("Ctrl+클릭으로 합칠 홀드를 두 개 넘게 고르세요.");
+  snap(); const big = ks.sort((a, b) => CNT[b] - CNT[a])[0]; const ps = [...new Set(ks.flatMap(k => MEM[k] || []))];
+  OPS.push({ t: "merge", ats: ks.map(holdPt3).filter(Boolean), was: ks.map(k => getH(k)?.hold_id) }); MEM[big] = ps; if (big < USER0) TOUCHED.add(big);
+  SEL = big; MULTI.clear(); recompute(); dirty3d = true; changed(); flash(`${ks.length}개를 ${getH(big)?.hold_id} 하나로 합쳤어요.`); }
+$("dNew").onclick = () => startDraw("hold"); $("dAdd").onclick = () => startDraw("add"); $("dWall").onclick = () => startDraw("wall");
+$("hDel").onclick = delHolds; $("hMerge").onclick = mergeHolds; $("gNew").onclick = () => startDraw("grip");
+function toggle(k, keepOthers) {
+  if (!ACT) { select(k); return; }
+  snap(); const ps = MEM[k] || [];
+  if (ps.includes(ACT)) MEM[k] = ps.filter(p => p !== ACT);
+  else MEM[k] = keepOthers ? [...ps, ACT] : [ACT];
+  TOUCHED.add(k); SEL = k; changed();
+  const h = getH(k); if (k >= USER0) dirty3d = true; flash(`${h.hold_id} → ${(MEM[k] || []).length ? MEM[k].map(pname).join(", ") : "문제 없음"}`);
+}
+function fly(k) {
+  const h = getH(k); if (!h) return; const c = new THREE.Vector3(...h.center_cm);
+  const d = cam.position.clone().sub(ctl.target).normalize(); const r = Math.max(h.width_cm, h.height_cm, 10) * 3.2;
+  ctl.target.copy(c); cam.position.copy(c).addScaledVector(d, r);
+}
+$("padd").onclick = () => {
+  snap(); const n = Math.max(0, ...DEFS.map(d => +(d.problem_id.match(/P(\d+)$/) || [0, 0])[1])) + 1;
+  const used = new Set(DEFS.map(d => d.display_color)); const dc = PALETTE.find(c => !used.has(c)) || PALETTE[n % PALETTE.length];
+  DEFS.push({ problem_id: `${D.wall_id}-P${n}`, name: `새 문제 ${n}`, colors: ["other"], display_color: dc });
+  ACT = `${D.wall_id}-P${n}`; changed(); flash("새 문제를 만들었어요. 이름·홀드 색을 고치고 홀드를 눌러 넣으세요.");
+};
+$("pnone").onclick = () => setAct(null);
+$("hstart").onclick = () => toggleRole("start_hold_ids"); $("htop").onclick = () => toggleRole("top_hold_ids");
+$("hclear").onclick = () => { if (SEL == null) return; snap(); MEM[SEL] = []; TOUCHED.add(SEL); if (SEL >= USER0) dirty3d = true; changed(); };
+$("hfly").onclick = () => SEL != null && fly(SEL);
+$("undo").onclick = undo;
+$("apply").onclick = async () => {
+  if (!HAS_SERVER) return flash("서버(outline_server.py)로 열어야 반영돼요.");
+  clearTimeout(saveT); await save(); $("apply").disabled = true; $("apply").textContent = "반영 중…";
+  try { const r = await (await fetch("/api/apply_problems", { method: "POST" })).json(); $("log").style.display = "block"; $("log").textContent = r.error || r.log;
+    flash(r.error || r.code ? "반영 실패 (아래 기록)" : "시뮬 파일(홀드 메시·problems/*.json·zip)에 반영했어요."); }
+  catch (e) { flash("반영 실패: 서버 응답 없음"); }
+  finally { $("apply").disabled = false; $("apply").textContent = "시뮬 파일에 반영"; }
+};
+document.querySelectorAll("input[name=cm]").forEach(r => r.onchange = () => U.uMode.value = +r.value);
+$("focus").onchange = e => U.uFocus.value = e.target.checked ? 1 : 0;
+$("grid").onchange = e => U.uShowGrid.value = e.target.checked ? 1 : 0;
+$("gstep").onchange = e => U.uGrid.value = +e.target.value;
+$("cont").onchange = e => U.uShowCont.value = e.target.checked ? 1 : 0;
+$("cstep").onchange = e => U.uCont.value = +e.target.value;
+let flashT = null;
+function flash(s) { const el = $("hint"); el.dataset.orig ??= el.innerHTML; el.textContent = s; clearTimeout(flashT); flashT = setTimeout(() => el.innerHTML = el.dataset.orig, 2600); }
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "radio" && e.target.type !== "checkbox" || e.target.tagName === "SELECT") return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
+  if (/^[1-9]$/.test(e.key) && DEFS[+e.key - 1]) return setAct(DEFS[+e.key - 1].problem_id);
+  if (DRAW) {
+    if (e.key === "Enter") return finishDraw();
+    if (e.key === "Backspace") { e.preventDefault(); DRAW.pts.pop(); return drawBar(); }
+    if (e.key === "Escape") return endDraw();
+    return; }
+  if (e.key === "Escape") { SEL = null; MULTI.clear(); refresh(); }
+  const kk = e.key.toLowerCase();
+  if (kk === "f" && SEL != null) fly(SEL);
+  if (kk === "d" && !e.ctrlKey) startDraw("hold");
+  if (kk === "a" && !e.ctrlKey) startDraw("add");
+  if (kk === "x" && !e.ctrlKey) startDraw("wall");
+  if (kk === "m" && !e.ctrlKey) mergeHolds();
+  if (kk === "g" && !e.ctrlKey) startDraw("grip");
+  if (e.key === "Delete") delHolds();
+});
+
+// ---------- 클릭 · 마우스 올리기
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true; const mouse = new THREE.Vector2();
+let lastHit = null;
+const pick = e => { const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, cam);
+  const hit = ray.intersectObject(mesh)[0]; lastHit = hit ? hit.point : null; return hit ? lab[idx[hit.faceIndex * 3 + 2]] : null; };   // 삼각형의 홀드 번호 = 마지막 꼭짓점 것 (셰이더의 flat 과 같게)
+let down = null, moveE = null;
+renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
+  const k = pick(e);
+  if (DRAW) {                                              // 그리는 중: 점 찍기 (첫 점 근처를 누르면 닫기)
+    if (!lastHit) return flash("벽이나 홀드 위를 눌러 주세요.");
+    if (DRAW.mode === "grip") { DRAW.pts.push([lastHit.x, lastHit.y, lastHit.z]); return DRAW.pts.length >= 2 ? addGrip(DRAW.pts[0], DRAW.pts[1]) : drawBar(); }
+    if (DRAW.pts.length >= 3) { const v0 = new THREE.Vector3(...DRAW.pts[0]).project(cam), r = renderer.domElement.getBoundingClientRect();
+      if (Math.hypot((v0.x * .5 + .5) * r.width + r.left - e.clientX, (-v0.y * .5 + .5) * r.height + r.top - e.clientY) < 10) return finishDraw(); }
+    DRAW.pts.push([lastHit.x, lastHit.y, lastHit.z]); return drawBar(); }
+  if (!k) { SEL = null; MULTI.clear(); refresh(); return; }
+  if (e.ctrlKey || e.metaKey) return select(k, true);
+  if (e.altKey) return select(k);
+  toggle(k, e.shiftKey);
+});
+renderer.domElement.addEventListener("pointermove", e => moveE = e);
+renderer.domElement.addEventListener("pointerleave", () => { moveE = null; HOV = null; $("tip").style.display = "none"; paint(); });
+const tip = $("tip");
+function hover() {
+  if (!moveE) return; const e = moveE; moveE = null; if (e.buttons) { tip.style.display = "none"; return; }
+  const k = pick(e) || null; if (k !== HOV) { HOV = k; paint(); }
+  if (!k) { tip.style.display = "none"; return; }
+  const h = getH(k), ps = MEM[k] || []; const r = view.getBoundingClientRect(); if (!h) { tip.style.display = "none"; return; }
+  tip.textContent = `${holdLine(h)} · ${ps.length ? ps.map(pname).join(", ") : "문제 없음"}`;
+  tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 12) + "px";
+}
+const ov = $("ov"), octx = ov.getContext("2d"); let mpos = null;
+renderer.domElement.addEventListener("pointermove", e => { const r = view.getBoundingClientRect(); mpos = [e.clientX - r.left, e.clientY - r.top]; });
+function drawOverlay() {
+  octx.clearRect(0, 0, ov.width, ov.height); if (!DRAW || !DRAW.pts.length) return;
+  const w = view.clientWidth, h = view.clientHeight, v = new THREE.Vector3();
+  const P = DRAW.pts.map(q => { v.set(...q).project(cam); return [(v.x * .5 + .5) * w, (-v.y * .5 + .5) * h]; });
+  if (DRAW.mode === "grip") { octx.lineWidth = 3; octx.strokeStyle = DCOL[lastDepth]; octx.beginPath(); octx.moveTo(...P[0]); if (mpos) octx.lineTo(...mpos); octx.stroke();
+    octx.beginPath(); octx.arc(P[0][0], P[0][1], 5, 0, 7); octx.fillStyle = "#fff"; octx.fill(); octx.stroke(); return; }
+  octx.lineWidth = 2; octx.strokeStyle = DRAW.mode === "wall" ? "#1971c2" : "#e8590c"; octx.fillStyle = DRAW.mode === "wall" ? "#1971c233" : "#e8590c33";
+  octx.beginPath(); P.forEach((q, i) => i ? octx.lineTo(...q) : octx.moveTo(...q)); if (mpos) octx.lineTo(...mpos); octx.closePath(); octx.fill(); octx.stroke();
+  P.forEach((q, i) => { octx.beginPath(); octx.arc(q[0], q[1], i ? 3.5 : 6, 0, 7); octx.fillStyle = i ? "#fff" : "#ffd43b"; octx.fill(); octx.stroke(); });
+}
+const resize = () => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); ov.width = w; ov.height = h; };
+new ResizeObserver(resize).observe(view); resize();
+refresh();
+$("saved").textContent = HAS_SERVER ? `서버 연결됨 · 문제 ${DEFS.length}개` : "서버 없이 열림 (브라우저에만 저장, 반영 안 됨)";
+window.V3D = { cam, ctl, pos, lab, D, select, fly, startDraw, getH, get GRIPS() { return GRIPS; }, get SEL() { return SEL; } };   // 확인·디버그용 손잡이
+renderer.setAnimationLoop(() => { hover(); ctl.update(); renderer.render(scene, cam); drawOverlay(); });
+</script>
+</body>
+</html>

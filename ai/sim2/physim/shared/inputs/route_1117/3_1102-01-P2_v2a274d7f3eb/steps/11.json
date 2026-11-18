@@ -1,0 +1,126 @@
+{
+ "wall": "1102-01-P2",
+ "wall_file": "shared/inputs/1102-01-P2.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H041"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H041"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H097"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H084"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H018"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "id": 1,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H041"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H084"
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v2a274d7f3eb",
+  "file_name": "1013_빨강_Dea1cKqEjRk_14.mp4",
+  "step": 11,
+  "chosen_id": 2,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "lh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "팔다리 길이·발 높이·다리 접힘으로 안 됨 (x1.10)"
+   },
+   {
+    "id": 1,
+    "moved": [
+     "rh"
+    ],
+    "coarse_ok": false,
+    "coarse_why": "이미 지난 자세"
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lf"
+    ],
+    "coarse_ok": true,
+    "coarse_why": "ok"
+   }
+  ]
+ }
+}
