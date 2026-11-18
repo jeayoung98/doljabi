@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climber 3D</title>
+<style>
+  :root { --bg:#f4f4f2; --panel:#ffffffe6; --fg:#1d1d1f; --muted:#6b6b70; --line:#d8d8dc; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141416; --panel:#1f1f23e6; --fg:#ececf0; --muted:#9a9aa2; --line:#33333a; } }
+  :root[data-theme="dark"] { --bg:#141416; --panel:#1f1f23e6; --fg:#ececf0; --muted:#9a9aa2; --line:#33333a; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #ui { position:fixed; left:16px; right:16px; bottom:16px; max-width:720px; margin:auto; background:var(--panel);
+        border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:grid; gap:8px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  select, button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--line); border-radius:8px; padding:4px 10px; }
+  input[type=range] { flex:1; min-width:120px; }
+  .muted { color:var(--muted); font-size:12px; }
+  #legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; }
+  #legend i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div class="row">
+    <select id="pair" aria-label="pair"></select>
+    <label><input type="checkbox" id="overlay"> 같은 벽 겹쳐보기</label>
+    <label><input type="checkbox" id="trail"> 손 궤적</label>
+    <button id="front">정면 시점</button>
+  </div>
+  <div class="row">
+    <button id="play">일시정지</button>
+    <input type="range" id="t" min="0" max="1" step="any" value="0" aria-label="time">
+    <span id="time" class="muted">0.0s</span>
+    <select id="speed" aria-label="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>
+  </div>
+  <div id="legend" class="row muted"></div>
+  <div id="stats" class="muted">드래그: 회전 · 휠: 확대 · 우클릭 드래그: 이동</div>
+</div>
+<script>
+// surface any failure instead of a blank page
+addEventListener('error', e => { document.getElementById('stats').textContent = '오류: ' + e.message; });
+</script>
+<script type="module">
+// three.js r160 + OrbitControls inlined by build.py, so the page works offline and from file://
+/*THREE*/
+
+const DATA = /*DATA*/[];
+// 17 = shoulder midpoint (neck base), synthesized per frame
+const BONES = [[5,7],[7,9],[6,8],[8,10],[5,6],[11,12],[5,11],[6,12],[11,13],[13,15],[12,14],[14,16],[17,0]];
+const RADIUS = [.045,.04,.045,.04,.07,.07,.08,.08,.06,.05,.06,.05,.045];
+const COLORS = [0xff5a2e, 0x2e86de, 0x17a398, 0xc2185b];
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(dark ? 0x141416 : 0xf4f4f2);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
+const controls = new OrbitControls(cam, renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(2, 5, 3); scene.add(sun);
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const sel = document.getElementById('pair');
+DATA.forEach((d, i) => sel.add(new Option(`벽 ${d.wall} · ${d.samsung.slice(9)} + ${d.iphone}`, i)));
+
+// Wall + floor from the Samsung camera: cast a ray through each grid point of its (climber-free) photo and stop at
+// whichever comes first, the fitted wall plane or the floor y=0. The photo then lands where it was in the room.
+function makeWall(d) {
+  const N = 64, W = 1080, H = 1920, f = d.f_samsung, R = d.cam_R, o = d.cams[0];
+  const n = d.wall_plane.slice(0, 3), dw = d.wall_plane[3];
+  const pos = [], uv = [], idx = [];
+  for (let iy = 0; iy <= N; iy++) for (let ix = 0; ix <= N; ix++) {
+    const u = ix / N, v = iy / N, c = [(u * W - W / 2) / f, (v * H - H / 2) / f, 1];
+    const dir = [0, 1, 2].map(r => R[r][0] * c[0] + R[r][1] * c[1] + R[r][2] * c[2]);
+    const nd = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2];
+    const tw = (dw - (n[0] * o[0] + n[1] * o[1] + n[2] * o[2])) / nd, tf = -o[1] / dir[1];
+    const t = Math.min(...[tw, tf].filter(x => x > 0), 20);
+    pos.push(o[0] + dir[0] * t, o[1] + dir[1] * t, o[2] + dir[2] * t); uv.push(u, 1 - v);
+    if (ix < N && iy < N) { const a = iy * (N + 1) + ix; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const tex = new THREE.TextureLoader().load(d.plate); tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+}
+
+let actors = [], wall = null, T = 0, playing = true, dur = 1;
+const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12), unitBall = new THREE.SphereGeometry(1, 16, 12);
+function makeActor(d, color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+  const limbs = BONES.map(() => g.add(new THREE.Mesh(unitCyl, mat)).children.at(-1));
+  const balls = [...Array(18)].map((_, j) => {
+    const m = new THREE.Mesh(unitBall, mat); m.scale.setScalar(j === 0 ? 0.1 : 0.05); g.add(m); return m;
+  });
+  const trail = new THREE.Group();
+  for (const j of [9, 10]) {
+    const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.5 }));
+    l.geometry.setAttribute('position', new THREE.Float32BufferAttribute(d.frames.filter(f => f[j]).flatMap(f => f[j]), 3));
+    trail.add(l);
+  }
+  g.add(trail);
+  scene.add(g);
+  return { d, g, limbs, balls, trail, last: [] };
+}
+function front() {
+  const base = actors[0].d, o = new THREE.Vector3(...base.cams[0]);
+  const fwd = new THREE.Vector3(base.cam_R[0][2], base.cam_R[1][2], base.cam_R[2][2]);
+  cam.position.copy(o).addScaledVector(fwd, -1.2);
+  // look at the climber's average hip position
+  const pts = base.frames.flatMap(f => [f[11], f[12]]).filter(Boolean);
+  controls.target.set(...[0, 1, 2].map(k => pts.reduce((s, p) => s + p[k], 0) / (pts.length || 1)));
+}
+function load() {
+  actors.forEach(a => scene.remove(a.g)); if (wall) scene.remove(wall);
+  const base = DATA[+sel.value];
+  const list = document.getElementById('overlay').checked ? DATA.filter(d => d.wall === base.wall) : [base];
+  actors = list.map((d, i) => makeActor(d, COLORS[i % COLORS.length]));
+  scene.add(wall = makeWall(base));
+  dur = Math.max(...list.map(d => d.frames.length / d.fps));
+  T = 0;
+  document.getElementById('legend').innerHTML = list.map((d, i) =>
+    `<span><i style="background:#${COLORS[i % 4].toString(16).padStart(6, '0')}"></i>${d.samsung.slice(9)}</span>`).join('');
+  front();
+  // start a bit off-axis so the depth is visible right away
+  cam.position.add(new THREE.Vector3(base.cam_R[0][0], base.cam_R[1][0], base.cam_R[2][0]).multiplyScalar(1.5)).add(new THREE.Vector3(0, 0.5, 0));
+  applyTrail();
+}
+function applyTrail() { const on = document.getElementById('trail').checked; actors.forEach(a => a.trail.visible = on); }
+const UP = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3();
+function pose(a, t) {
+  const f = a.d.frames[Math.max(0, Math.min(a.d.frames.length - 1, Math.floor(t * a.d.fps)))];
+  // hold last known joint when a frame has gaps
+  const P = f.map((p, j) => p || a.last[j]);
+  a.last = P;
+  // face keypoints are almost never seen (climber faces the wall), so a held nose froze the head in place.
+  // place the head on the torso axis instead: 0.24 m above the shoulder midpoint
+  const mid = (i, j) => P[i] && P[j] ? P[i].map((v, k) => (v + P[j][k]) / 2) : null;
+  const sm = mid(5, 6), hm = mid(11, 12);
+  P[17] = sm;
+  P[0] = null;
+  if (sm && hm) {
+    const up = sm.map((v, k) => v - hm[k]), l = Math.hypot(...up) || 1;
+    P[0] = sm.map((v, k) => v + up[k] / l * 0.24);
+  }
+  BONES.forEach(([i, j], k) => {
+    const m = a.limbs[k];
+    if (!(m.visible = !!(P[i] && P[j]))) return;
+    va.set(...P[i]); vb.set(...P[j]);
+    m.position.copy(va).add(vb).multiplyScalar(0.5);
+    const len = vb.sub(va).length();
+    m.scale.set(RADIUS[k], len, RADIUS[k]);
+    m.quaternion.setFromUnitVectors(UP, vb.divideScalar(len || 1));
+  });
+  a.balls.forEach((m, j) => { if ((m.visible = !!P[j] && j !== 17 && (j === 0 || j > 4))) m.position.set(...P[j]); });
+}
+
+const slider = document.getElementById('t'), timeEl = document.getElementById('time'), playBtn = document.getElementById('play');
+sel.onchange = load;
+document.getElementById('overlay').onchange = load;
+document.getElementById('trail').onchange = applyTrail;
+document.getElementById('front').onclick = front;
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '일시정지' : '재생'; };
+slider.oninput = () => { T = slider.value * dur; };
+let prev = performance.now();
+renderer.setAnimationLoop(now => {
+  // the first rAF timestamp can predate `prev`; a negative dt made T < 0 and crashed the loop
+  const dt = Math.max(0, now - prev) / 1000; prev = now;
+  if (playing) T = (T + dt * +document.getElementById('speed').value) % dur;
+  slider.value = T / dur; timeEl.textContent = T.toFixed(1) + 's';
+  actors.forEach(a => pose(a, T));
+  controls.update();
+  renderer.render(scene, cam);
+});
+load();
+</script>
+</body>
+</html>
