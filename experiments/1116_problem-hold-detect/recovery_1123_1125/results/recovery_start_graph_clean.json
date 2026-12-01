@@ -1,0 +1,230 @@
+{
+  "task": "route holds from start-time information only",
+  "dataset": {
+    "videos": 53,
+    "groups": 19,
+    "hold_nodes": 5530
+  },
+  "reference": {
+    "videos": 53,
+    "human": 605,
+    "true_positive": 473,
+    "selected": 1274,
+    "recall": 0.7818181818181819,
+    "precision": 0.37127158555729983,
+    "f1": 0.50345928685471,
+    "mean_list": 24.037735849056602
+  },
+  "experiments": {
+    "unary": {
+      "relations": [],
+      "folds": [
+        {
+          "fold": 0,
+          "count": 23,
+          "test_videos": 12,
+          "metric": {
+            "videos": 12,
+            "human": 132,
+            "true_positive": 89,
+            "selected": 276,
+            "recall": 0.6742424242424242,
+            "precision": 0.322463768115942,
+            "f1": 0.4362745098039216,
+            "mean_list": 23.0
+          }
+        },
+        {
+          "fold": 1,
+          "count": 10,
+          "test_videos": 14,
+          "metric": {
+            "videos": 14,
+            "human": 159,
+            "true_positive": 71,
+            "selected": 140,
+            "recall": 0.44654088050314467,
+            "precision": 0.5071428571428571,
+            "f1": 0.4749163879598662,
+            "mean_list": 10.0
+          }
+        },
+        {
+          "fold": 2,
+          "count": 10,
+          "test_videos": 16,
+          "metric": {
+            "videos": 16,
+            "human": 195,
+            "true_positive": 116,
+            "selected": 160,
+            "recall": 0.5948717948717949,
+            "precision": 0.725,
+            "f1": 0.6535211267605634,
+            "mean_list": 10.0
+          }
+        },
+        {
+          "fold": 3,
+          "count": 13,
+          "test_videos": 6,
+          "metric": {
+            "videos": 6,
+            "human": 63,
+            "true_positive": 40,
+            "selected": 78,
+            "recall": 0.6349206349206349,
+            "precision": 0.5128205128205128,
+            "f1": 0.5673758865248226,
+            "mean_list": 13.0
+          }
+        },
+        {
+          "fold": 4,
+          "count": 13,
+          "test_videos": 5,
+          "metric": {
+            "videos": 5,
+            "human": 56,
+            "true_positive": 32,
+            "selected": 65,
+            "recall": 0.5714285714285714,
+            "precision": 0.49230769230769234,
+            "f1": 0.5289256198347108,
+            "mean_list": 13.0
+          }
+        }
+      ],
+      "nested_metric": {
+        "human": 605,
+        "true_positive": 348,
+        "selected": 719,
+        "recall": 0.5752066115702479,
+        "precision": 0.48400556328233657,
+        "f1": 0.525679758308157,
+        "mean_list": 13.566037735849056
+      }
+    },
+    "static_relation_graph": {
+      "relations": [
+        "hold_spatial",
+        "hold_same_colour",
+        "start_to_hold",
+        "hold_to_start",
+        "volume_to_member",
+        "member_to_volume"
+      ],
+      "folds": [
+        {
+          "fold": 0,
+          "count": 24,
+          "test_videos": 12,
+          "metric": {
+            "videos": 12,
+            "human": 132,
+            "true_positive": 92,
+            "selected": 288,
+            "recall": 0.696969696969697,
+            "precision": 0.3194444444444444,
+            "f1": 0.4380952380952381,
+            "mean_list": 24.0
+          }
+        },
+        {
+          "fold": 1,
+          "count": 11,
+          "test_videos": 14,
+          "metric": {
+            "videos": 14,
+            "human": 159,
+            "true_positive": 87,
+            "selected": 154,
+            "recall": 0.5471698113207547,
+            "precision": 0.564935064935065,
+            "f1": 0.5559105431309904,
+            "mean_list": 11.0
+          }
+        },
+        {
+          "fold": 2,
+          "count": 9,
+          "test_videos": 16,
+          "metric": {
+            "videos": 16,
+            "human": 195,
+            "true_positive": 113,
+            "selected": 144,
+            "recall": 0.5794871794871795,
+            "precision": 0.7847222222222222,
+            "f1": 0.6666666666666667,
+            "mean_list": 9.0
+          }
+        },
+        {
+          "fold": 3,
+          "count": 12,
+          "test_videos": 6,
+          "metric": {
+            "videos": 6,
+            "human": 63,
+            "true_positive": 39,
+            "selected": 72,
+            "recall": 0.6190476190476191,
+            "precision": 0.5416666666666666,
+            "f1": 0.5777777777777778,
+            "mean_list": 12.0
+          }
+        },
+        {
+          "fold": 4,
+          "count": 13,
+          "test_videos": 5,
+          "metric": {
+            "videos": 5,
+            "human": 56,
+            "true_positive": 31,
+            "selected": 65,
+            "recall": 0.5535714285714286,
+            "precision": 0.47692307692307695,
+            "f1": 0.512396694214876,
+            "mean_list": 13.0
+          }
+        }
+      ],
+      "nested_metric": {
+        "human": 605,
+        "true_positive": 362,
+        "selected": 723,
+        "recall": 0.5983471074380166,
+        "precision": 0.5006915629322268,
+        "f1": 0.5451807228915662,
+        "mean_list": 13.641509433962264
+      }
+    }
+  },
+  "runtime_seconds": 28.720736265182495,
+  "seed": 41,
+  "feature_audit": {
+    "allowed": [
+      "hold LCh colour",
+      "hold center/size/confidence",
+      "start-hold identity",
+      "start-relative geometry",
+      "volume membership",
+      "static hold relations"
+    ],
+    "excluded": [
+      "all move/top contacts",
+      "first-four touches",
+      "touch order",
+      "distance to future touched holds",
+      "contact quality/support",
+      "tape features extracted across the climb"
+    ]
+  },
+  "notes": [
+    "Nested outer-5/inner-3 group validation with one seed.",
+    "No contacts.parquet or moves.csv values are used as model features.",
+    "Tape is intentionally excluded until it can be extracted from a pre-climb/start frame only."
+  ]
+}
