@@ -1,0 +1,17 @@
+[
+  {"name": "hold", "color": "#2ecc71", "type": "polygon", "attributes": [
+    {"name": "hold_type", "mutable": false, "input_type": "select", "default_value": "unknown", "values": ["crimp", "jug", "pinch", "pocket", "sloper", "volume", "chip", "unknown"]},
+    {"name": "dir_D",  "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "dir_L",  "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "dir_U",  "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "dir_R",  "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "dir_unknown", "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "occluded", "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]},
+    {"name": "standable", "mutable": false, "input_type": "select", "default_value": "unknown", "values": ["yes", "no", "unknown"]}
+  ]},
+  {"name": "volume", "color": "#3498db", "type": "polygon", "attributes": [
+    {"name": "occluded", "mutable": false, "input_type": "checkbox", "default_value": "false", "values": ["false", "true"]}
+  ]},
+  {"name": "tape",  "color": "#e74c3c", "type": "rectangle", "attributes": []},
+  {"name": "other", "color": "#95a5a6", "type": "rectangle", "attributes": []}
+]

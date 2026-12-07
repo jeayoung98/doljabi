@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채점 시뮬 뷰어</title>
+<style>
+  :root { --ink: #1c2330; --sub: #5b6577; --line: #d9dee7; --card: rgba(255, 255, 255, .92); --accent: #2f6fed; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #eef1f6; color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .card { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(20, 30, 50, .08); backdrop-filter: blur(6px); }
+  #caption { top: 16px; left: 16px; padding: 14px 18px; max-width: min(620px, calc(100vw - 300px)); }
+  #caption .move { font-size: 20px; font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #caption .badge { font-size: 14px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 999px; }
+  #caption .why { margin-top: 6px; font-size: 14px; color: var(--sub); line-height: 1.45; }
+  #caption .load { margin-top: 6px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  #panel { top: 16px; right: 16px; padding: 14px; width: 232px; }
+  #panel h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: .02em; }
+  #panel section + section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .row { display: grid; gap: 6px; }
+  .row.two { grid-template-columns: 1fr 1fr; }
+  .row.three { grid-template-columns: 1fr 1fr 1fr; }
+  button { font: inherit; font-size: 13px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  button:hover { border-color: #b8c0cf; }
+  button.on { border-color: var(--accent); background: #eaf1ff; color: #1747b8; font-weight: 700; }
+  button .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  #bar { left: 16px; right: 16px; bottom: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+  #bar button { padding: 8px 12px; min-width: 44px; }
+  #bar input[type=range] { flex: 1; accent-color: var(--accent); }
+  #count { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; min-width: 74px; text-align: right; }
+  #chips { display: flex; gap: 6px; flex-wrap: wrap; max-width: 46vw; }
+  #chips button { padding: 5px 9px; font-size: 12px; min-width: 0; }
+  #hint { position: absolute; left: 16px; bottom: 82px; font-size: 12px; color: var(--sub); }
+  @media (max-width: 760px) { #panel { width: 168px; } #caption { max-width: calc(100vw - 210px); } #chips { display: none; } }
+</style>
+</head>
+<body>
+<div id="caption" class="card"><div class="move"></div><div class="why"></div><div class="load"></div></div>
+<div id="panel" class="card">
+  <section><h3>몸 색</h3><div class="row" id="looks"></div></section>
+  <section><h3>부위 강조 (여러 개 선택 가능)</h3><div class="row two" id="parts"></div></section>
+  <section><h3>보는 방향</h3><div class="row three" id="views"></div></section>
+</div>
+<div id="hint">드래그: 돌리기 · 휠: 확대 · 오른쪽 드래그: 이동 · 스페이스: 재생/정지 · ←→: 한 장씩</div>
+<div id="bar" class="card">
+  <button id="prev" title="이전 동작">⏮</button><button id="play">⏸</button><button id="next" title="다음 동작">⏭</button>
+  <input id="seek" type="range" min="0" value="0">
+  <div id="chips"></div><div id="count"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = /*DATA*/null;
+const VERDICT = { pass: ["통과", "#1fa046"], borderline: ["경계", "#7d4fd0"], dynamic: ["동적", "#d99200"], fail: ["실패", "#d63a3a"] };
+const LOOK_KO = { gray: "회색 반투명", white: "흰색", limbs: "팔다리 색" };
+
+// ---- scene (MuJoCo axes: z up)
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef1f6);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xaab3c2, 0.95);
+hemi.position.set(0, 0, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+sun.position.set(2, -5, 6);
+scene.add(hemi, sun);
+
+function shape(g) {                                   // MuJoCo geom -> three geometry, in the geom's own frame
+  const [a, b, c] = g.size;
+  if (g.mesh != null) {
+    const m = DATA.meshes[g.mesh], geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(m.vert, 3));
+    geo.setIndex(m.face);
+    geo.computeVertexNormals();
+    return geo;
+  }
+  if (g.type === "plane") return new THREE.PlaneGeometry(14, 14);
+  if (g.type === "sphere") return new THREE.SphereGeometry(a, 28, 18);
+  if (g.type === "ellipsoid") return new THREE.SphereGeometry(1, 28, 18).scale(a, b, c);
+  if (g.type === "box") return new THREE.BoxGeometry(2 * a, 2 * b, 2 * c);
+  return new THREE.CylinderGeometry(a, a, 2 * b, 28).rotateX(Math.PI / 2);   // cylinder (and capsule body)
+}
+const place = (mesh, p, i) => {                       // p: flat [x y z qw qx qy qz ...]
+  mesh.position.set(p[i], p[i + 1], p[i + 2]);
+  mesh.quaternion.set(p[i + 4], p[i + 5], p[i + 6], p[i + 3]);
+};
+const holds = {}, skinMeshes = [];
+DATA.geoms.forEach(g => {
+  const flat = g.mesh != null && g.part != null;      // the mannequin's planes stay planes
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(...g.rgba.slice(0, 3)), roughness: 0.82,
+    metalness: 0, flatShading: flat, transparent: g.rgba[3] < 1, opacity: g.rgba[3] });
+  const mesh = new THREE.Mesh(shape(g), mat);
+  if (g.pose) place(mesh, g.pose, 0);
+  if (g.part != null) skinMeshes.push({ mesh, part: g.part, joint: g.joint });
+  const hn = g.name.match(/^(?:hold_|hvis_)(.+)$/)?.[1] ?? g.name.match(/^hpart_(.+)_\d+$/)?.[1];
+  if (hn) (holds[hn] = holds[hn] || []).push({ mesh, base: mat.color.clone() });
+  scene.add(mesh);
+});
+const marks = new THREE.Group();                      // smear spots (green) and predicted-pose points (red)
+scene.add(marks);
+
+// ---- looks
+let look = "gray";
+const lit = new Set();
+function paint() {
+  skinMeshes.forEach(({ mesh, part, joint }) => {
+    const base = (lit.size ? DATA.dim : DATA.looks[look])[joint ? 1 : 0];
+    const own = !joint && (lit.has(part) || (look === "limbs" && !lit.size && part !== "T"));
+    const c = own ? [...DATA.limb[part], 1] : base;
+    mesh.material.color.setRGB(c[0], c[1], c[2]);
+    mesh.material.opacity = c[3];
+    mesh.material.transparent = c[3] < 1;
+    mesh.material.depthWrite = c[3] >= 1;             // see-through parts must not hide what is behind them
+    mesh.material.needsUpdate = true;
+  });
+  document.querySelectorAll("#looks button").forEach(b => b.classList.toggle("on", b.dataset.k === look && !lit.size));
+  document.querySelectorAll("#parts button").forEach(b => b.classList.toggle("on", lit.has(b.dataset.k)));
+}
+const btn = (parent, label, k, fn, dot) => {
+  const b = document.createElement("button");
+  b.dataset.k = k;
+  if (dot) { const d = document.createElement("span"); d.className = "dot"; d.style.background = dot; b.append(d); }
+  b.append(label);
+  b.onclick = fn;
+  document.getElementById(parent).append(b);
+  return b;
+};
+const css = c => `rgb(${c.map(v => Math.round(255 * v)).join(",")})`;
+Object.keys(DATA.looks).forEach(k => btn("looks", LOOK_KO[k] || k, k, () => { look = k; lit.clear(); paint(); }));
+Object.entries(DATA.parts).forEach(([k, ko]) =>
+  btn("parts", ko, k, () => { lit.has(k) ? lit.delete(k) : lit.add(k); paint(); }, css(DATA.limb[k])));
+btn("parts", "강조 끄기", "", () => { lit.clear(); paint(); });
+
+// ---- camera
+const target = new THREE.Vector3(...DATA.target);
+const out = new THREE.Vector3(DATA.out[0], DATA.out[1], 0).normalize();      // level, away from the wall
+const side = new THREE.Vector3(DATA.side[0], DATA.side[1], 0).normalize();
+function view(k) {
+  const d = 4.4, up = new THREE.Vector3(0, 0, 0.35);
+  const dir = { back: out.clone(), side: side.clone().multiplyScalar(0.92).addScaledVector(out, 0.38),
+                front3: out.clone().multiplyScalar(0.8).addScaledVector(side, -0.6) }[k].normalize();
+  camera.position.copy(target).addScaledVector(dir, d).add(up);
+  controls.target.copy(target);
+  controls.update();
+}
+btn("views", "뒤", "back", () => view("back"));
+btn("views", "옆", "side", () => view("side"));
+btn("views", "비스듬히", "front3", () => view("front3"));
+
+// ---- playback
+const F = DATA.frames, seek = document.getElementById("seek");
+seek.max = F.length - 1;
+let i = 0, playing = true, wait = 0, held = false;
+function show(k) {
+  i = (k + F.length) % F.length;
+  const f = F[i];
+  skinMeshes.forEach(({ mesh }, n) => place(mesh, f.g, 7 * n));
+  Object.values(holds).forEach(hs => hs.forEach(h => h.mesh.material.color.copy(h.base)));
+  f.held.forEach(h => holds[h] && holds[h].forEach(o => o.mesh.material.color.set(0x3388ff)));
+  const row = f.row == null ? null : DATA.rows[f.row];
+  if (row && holds[row.hold]) holds[row.hold].forEach(o => o.mesh.material.color.set(VERDICT[row.verdict][1]));
+  marks.clear();
+  const dots = (pts, color, r) => pts.forEach(p => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), new THREE.MeshBasicMaterial({ color }));
+    s.position.set(...p);
+    marks.add(s);
+  });
+  dots(f.smears || [], 0x1fd040, 0.03);
+  dots(f.hint || [], 0xff2a2a, 0.022);
+  const cap = document.getElementById("caption");
+  if (row) {
+    const [ko, color] = VERDICT[row.verdict];
+    cap.querySelector(".move").innerHTML = `<span>${row.move}. ${row.limb_ko} → ${row.hold ?? "허공"}</span>` +
+      `<span class="badge" style="background:${color}">${ko}</span>`;
+    cap.querySelector(".why").textContent = row.why || "";
+  } else {
+    cap.querySelector(".move").textContent = "시작 자세";
+    cap.querySelector(".why").textContent = "";
+  }
+  cap.querySelector(".load").textContent = f.sub;
+  seek.value = i;
+  document.getElementById("count").textContent = `${i + 1} / ${F.length}`;
+  document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("on", +b.dataset.k === (f.row ?? -1)));
+}
+const firstOf = r => F.findIndex(f => (f.row ?? -1) === r);
+const jump = d => {                                   // to the start of the previous / next move
+  const cur = F[i].row ?? -1, rows = [...new Set(F.map(f => f.row ?? -1))];
+  const at = rows.indexOf(cur), to = rows[(at + d + rows.length) % rows.length];
+  show(firstOf(to));
+};
+btn("chips", "시작", -1, () => show(0));
+DATA.rows.forEach((r, n) => { if (firstOf(n) >= 0) btn("chips", String(r.move), n, () => show(firstOf(n)), VERDICT[r.verdict][1]); });
+const play = document.getElementById("play");
+const setPlay = p => { playing = p; play.textContent = p ? "⏸" : "▶"; };
+play.onclick = () => setPlay(!playing);
+document.getElementById("prev").onclick = () => jump(-1);
+document.getElementById("next").onclick = () => jump(1);
+seek.oninput = () => { setPlay(false); show(+seek.value); };
+addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); setPlay(!playing); }
+  if (e.code === "ArrowRight") { setPlay(false); show(i + 1); }
+  if (e.code === "ArrowLeft") { setPlay(false); show(i - 1); }
+});
+setInterval(() => {
+  if (!playing) return;
+  if (wait > 0) { wait--; return; }
+  const n = (i + 1) % F.length;
+  if (!held && ((F[n].row ?? -1) !== (F[i].row ?? -1) || n === 0)) { wait = 7; held = true; return; }   // rest on each move's last frame
+  held = false;
+  show(n);
+}, 90);
+
+function fit() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", fit);
+fit(); view("back"); paint(); show(0);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벽 3D 보기</title>
+<style>
+  :root { --bg:#f4f4f2; --panel:#ffffff; --ink:#1d1d1f; --sub:#6b6b70; --line:#dedee2; --acc:#d64545; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, "Malgun Gothic", sans-serif; }
+  #wrap { display:flex; height:100%; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { display:block; }
+  #side { width:260px; background:var(--panel); border-left:1px solid var(--line); padding:14px 16px; overflow:auto; box-sizing:border-box; }
+  h1 { font-size:17px; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:12.5px; margin-bottom:12px; }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:8px 0 12px; }
+  .seg button { flex:1; border:0; background:none; padding:6px 4px; cursor:pointer; font:inherit; color:var(--sub); }
+  .seg button.on { background:var(--ink); color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:4px 3px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.h { cursor:pointer; } tr.h:hover { background:#f2f2f4; } tr.sel { background:#ffe9e9; }
+  .tag { display:inline-block; min-width:26px; padding:0 5px; border-radius:6px; color:#fff; font-weight:600; text-align:center; }
+  .lab { position:absolute; transform:translate(-50%,-50%); pointer-events:none; font:600 12px system-ui; color:#fff; padding:1px 5px; border-radius:6px; white-space:nowrap; }
+  #hint { position:absolute; left:12px; bottom:10px; color:var(--sub); font-size:12px; background:#ffffffcc; padding:4px 8px; border-radius:6px; }
+  #load { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--sub); }
+  @media (max-width:700px) { #wrap { flex-direction:column; } #side { width:auto; height:45%; border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><div id="load">3D 점 불러오는 중…</div><div id="hint">드래그 회전 · 휠 확대 · 우클릭 드래그 이동</div></div>
+  <div id="side">
+    <h1>1102 암장 · 빨강/검정 벽</h1>
+    <div class="sub" id="info"></div>
+    <div class="seg" id="mode">
+      <button data-m="photo" class="on">사진 색</button>
+      <button data-m="hold">홀드 강조</button>
+      <button data-m="depth">튀어나온 높이</button>
+    </div>
+    <div class="row">점 크기 <input id="size" type="range" min="0.2" max="2.5" step="0.1" value="0.8" style="flex:1"></div>
+    <div class="row"><label><input id="labels" type="checkbox" checked> 홀드 번호 표시</label></div>
+    <div class="row"><button id="front">정면으로</button><button id="side3">비스듬히</button></div>
+    <table><thead><tr><th>홀드</th><th>가로</th><th>세로</th><th>돌출</th></tr></thead><tbody id="tb"></tbody></table>
+    <div class="sub" style="margin-top:8px">단위 cm · 폴리캠 LiDAR 로 크기 보정 (오차 약 ±10%)</div>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const view = document.getElementById("view");
+const meta = await (await fetch("viewer.json")).json();
+const buf = await (await fetch("viewer.bin")).arrayBuffer();
+const N = meta.count;
+const pos = new Float32Array(buf, 0, N * 3);
+const rgb = new Uint8Array(buf, N * 12, N * 3);
+const lab = new Uint8Array(buf, N * 15, N);
+document.getElementById("load").remove();
+document.getElementById("info").textContent = `점 ${N.toLocaleString()}개 · 확정 홀드 ${meta.holds.length}개`;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f4f2);
+const cam = new THREE.PerspectiveCamera(45, 1, 1, 5000);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+const col = new Float32Array(N * 3); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+const mat = new THREE.PointsMaterial({ size: 0.8, vertexColors: true, sizeAttenuation: true });
+scene.add(new THREE.Points(geo, mat));
+
+const holdCol = h => h.color === "red" ? [0.85, 0.15, 0.15] : [0.08, 0.08, 0.08];
+function paint(m) {
+  let zmin = Infinity, zmax = -Infinity;
+  if (m === "depth") for (let i = 0; i < N; i++) { const z = pos[i*3+2]; if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
+  zmin = Math.max(zmin, -5); zmax = Math.min(zmax, 25);
+  for (let i = 0; i < N; i++) {
+    let r = rgb[i*3]/255, g = rgb[i*3+1]/255, b = rgb[i*3+2]/255;
+    if (m === "hold") {
+      if (lab[i]) [r, g, b] = holdCol(meta.holds[lab[i]-1]);
+      else { r = 0.55 + r*0.35; g = 0.55 + g*0.35; b = 0.55 + b*0.35; }
+    } else if (m === "depth") {
+      const t = Math.min(1, Math.max(0, (pos[i*3+2] - zmin) / (zmax - zmin)));
+      [r, g, b] = [t, 0.25 + 0.5*Math.sin(Math.PI*t), 1 - t];
+    }
+    col[i*3] = r; col[i*3+1] = g; col[i*3+2] = b;
+  }
+  geo.attributes.color.needsUpdate = true;
+}
+paint("photo");
+
+const [lo, hi] = meta.bounds;
+const ctr = new THREE.Vector3((lo[0]+hi[0])/2, (lo[1]+hi[1])/2, 0);
+const span = Math.max(hi[0]-lo[0], hi[1]-lo[1]);
+function goFront() { ctl.target.copy(ctr); cam.position.set(ctr.x, ctr.y, span * 1.1); }
+function goSide() { ctl.target.copy(ctr); cam.position.set(ctr.x + span*0.7, ctr.y - span*0.2, span * 0.8); }
+goFront();
+
+const labels = meta.holds.map(h => {
+  const d = document.createElement("div"); d.className = "lab"; d.textContent = h.id;
+  d.style.background = h.color === "red" ? "#c62828" : "#222"; view.appendChild(d); return d;
+});
+const tb = document.getElementById("tb");
+meta.holds.forEach((h, k) => {
+  const tr = document.createElement("tr"); tr.className = "h";
+  const f = v => v == null ? "–" : Math.round(v);
+  tr.innerHTML = `<td><span class="tag" style="background:${h.color === "red" ? "#c62828" : "#222"}">${h.id}</span></td><td>${f(h.width_cm)}</td><td>${f(h.height_cm)}</td><td>${h.protrusion_cm ?? "–"}</td>`;
+  tr.onclick = () => {
+    document.querySelectorAll("tr.sel").forEach(x => x.classList.remove("sel")); tr.classList.add("sel");
+    const c = new THREE.Vector3(...h.center); ctl.target.copy(c);
+    cam.position.set(c.x + 35, c.y + 10, c.z + 70);
+  };
+  tb.appendChild(tr);
+});
+
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); paint(b.dataset.m);
+});
+document.getElementById("size").oninput = e => mat.size = +e.target.value;
+document.getElementById("labels").onchange = e => labels.forEach(d => d.style.display = e.target.checked ? "" : "none");
+document.getElementById("front").onclick = goFront;
+document.getElementById("side3").onclick = goSide;
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+const v = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  ctl.update(); renderer.render(scene, cam);
+  const w = view.clientWidth, h = view.clientHeight, on = document.getElementById("labels").checked;
+  meta.holds.forEach((hd, k) => {
+    v.set(...hd.center).project(cam);
+    const vis = on && v.z < 1;
+    labels[k].style.display = vis ? "" : "none";
+    if (vis) { labels[k].style.left = (v.x * 0.5 + 0.5) * w + "px"; labels[k].style.top = (-v.y * 0.5 + 0.5) * h + "px"; }
+  });
+});
+</script>
+</body>
+</html>

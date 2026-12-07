@@ -1,0 +1,350 @@
+{
+ "wall": "1102-01-P2",
+ "wall_file": "shared/inputs/1102-01-P2.sim.json",
+ "body": {
+  "height_m": 1.72,
+  "wingspan_m": 1.73,
+  "mass_kg": 61.0
+ },
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H097"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H130"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H132"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": 0,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 1,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H059"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H050"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "air"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H097"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "air"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "air"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H097"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "wall",
+     "near": "H137",
+     "dx_cm": 24,
+     "dy_cm": 1
+    }
+   }
+  }
+ ],
+ "meta": {
+  "video_id": "v5652c811049",
+  "file_name": "1031_빨강_DfLgdpZGasG_7.mp4",
+  "row_id": "v5652c811049_m001",
+  "move_no": 1,
+  "from_frame": 0,
+  "to_frame": 26,
+  "end_type": "top",
+  "unreliable": false,
+  "candidates": [
+   {
+    "id": 0,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 1,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 2,
+    "moved": [
+     "lh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 3,
+    "moved": [
+     "lh",
+     "rh"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 4,
+    "moved": [
+     "lh",
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 5,
+    "moved": [
+     "lh",
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 6,
+    "moved": [
+     "lh",
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 7,
+    "moved": [
+     "lf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 8,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   },
+   {
+    "id": 9,
+    "moved": [
+     "rf"
+    ],
+    "same_holds_as_current": false
+   }
+  ],
+  "real": {
+   "moved": [
+    "lh"
+   ],
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   },
+   "rank_in_candidates": 0
+  }
+ }
+}

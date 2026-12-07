@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>외곽선 힘방향 기본</title>
+<style>
+:root { --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#5f6670; --line:#e1ddd5; --pull:#e53935; --push:#1e88e5; --chip:#f0ede6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; } }
+:root[data-theme="dark"] { --bg:#16181b; --card:#202328; --ink:#e8e6e3; --sub:#a3a8ae; --line:#34383e; --chip:#2a2e34; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; }
+.top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+h1 { font-size:18px; margin:0 8px 0 0; }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--chip); color:var(--ink); border-radius:6px; padding:3px 10px; }
+button.primary { background:var(--ink); color:var(--card); border-color:var(--ink); }
+input, textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+nav a { text-decoration:none; color:var(--ink); background:var(--chip); border-radius:14px; padding:1px 9px; font-size:13px; }
+main { max-width:1220px; margin:0 auto; padding:16px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:14px; }
+.box p { margin:4px 0; color:var(--sub); } .box b { color:var(--ink); }
+table.coef { border-collapse:collapse; margin-top:8px; font-size:13.5px; }
+table.coef th, table.coef td { padding:3px 8px; border-bottom:1px solid var(--line); text-align:center; }
+table.coef input { width:60px; text-align:right; }
+table.coef input.chg { border-color:#f9a825; background:rgba(249,168,37,.12); }
+.hold { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; scroll-margin-top:110px; }
+.hhead { display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; margin-bottom:10px; }
+.hhead h2 { margin:0; font-size:20px; }
+.small { font-size:12.5px; color:var(--sub); }
+.grid { display:grid; grid-template-columns:minmax(0,480px) minmax(0,1fr); gap:18px; }
+@media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
+.pic { position:relative; width:100%; align-self:start; }
+.pic img { width:100%; display:block; border-radius:8px; }
+.pic svg { position:absolute; inset:0; width:100%; height:100%; }
+.pic svg line.dim { opacity:.12; }
+.side { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.chart { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+table.v { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+table.v td, table.v th { padding:3px 7px; text-align:right; border-bottom:1px solid var(--line); }
+table.v th:first-child, table.v td:first-child { text-align:left; }
+table.v th[data-d] { cursor:pointer; border-bottom:3px solid var(--dc); }
+table.v th[data-d]:hover { background:var(--chip); }
+.legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12.5px; color:var(--sub); }
+.legend span i { display:inline-block; width:18px; height:5px; border-radius:2px; vertical-align:middle; margin-right:3px; }
+.scroll { overflow-x:auto; max-width:100%; }
+textarea { width:100%; min-height:36px; resize:vertical; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>외곽선 힘방향 기본 — <span id="prob"></span></h1>
+    <button class="primary" id="save">결과 저장 (JSON)</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="box">
+    <p><b>쓰는 정보는 두 가지뿐</b> — 홀드 <b>외곽선 모양</b>과 사람이 라벨한 <b>유형</b>. 중력·몸 위치·초크 자국·그림자·입술 위치 판단은 <b>하나도 넣지 않았어요</b>(나중에 따로 곱하는 단계로 넣을 예정).</p>
+    <p><b>방향</b> = 손·발이 홀드에 거는 힘의 방향(화면 기준, D=아래). θ 방향 힘은 <b>그 반대쪽을 바라보는 외곽선 변</b>이 받아요(D 는 위쪽 변, R 은 왼쪽 변).
+      사진의 외곽선 색 = 그 변이 받는 힘 방향. 표의 방향 이름에 마우스를 올리면 그 방향을 받는 변만 보여요.</p>
+    <p><b>계산</b> — 모양 비율(0~1) = 그 방향을 받는 변의 길이 합(버티는 폭 β 안에서 각도가 벌어질수록 줄임) ÷ 그 홀드에서 가장 큰 값. <b>세기 = 유형 계수 × 모양 비율</b>.
+      그래서 지금은 pull·push 의 차이가 유형 계수에서만 나와요(입술·인컷 같은 정보가 아직 없기 때문).</p>
+    <p><b>계수</b> — 아래 표를 고치면 모든 홀드가 바로 다시 계산돼요(이 브라우저에 저장, JSON 에도 같이 저장).</p>
+    <div class="scroll"><table class="coef" id="coef"></table></div>
+    <p style="margin-top:8px"><button id="coefReset">계수 기본값으로</button> <span class="small">노란 칸 = 기본값에서 바꾼 계수</span></p>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const DIR = ["D","DL","L","UL","U","UR","R","DR"];
+const DCOL = ["#e53935","#fb8c00","#c0a000","#43a047","#00897b","#1e88e5","#5e35b1","#d81b60"];
+const KEY = "outline_base_" + DATA.problem + "_v1";
+const $ = s => document.querySelector(s);
+let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+S.coef ??= structuredClone(DATA.coef); S.memo ??= {};
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
+const bin = phi => Math.round((((phi % 360) + 360) % 360) / 45) % 8;
+
+function geom8(h, beta) {
+  const Sx = new Array(360).fill(0);
+  for (const e of h.edges) for (let t = 0; t < 360; t++) { const d = wrap(e.psi + 180 - t); if (Math.abs(d) < beta) Sx[t] += e.L * Math.cos(Math.PI / 2 * d / beta); }
+  const mx = Math.max(...Sx) || 1;
+  return DIR.map((_, k) => { let s = 0; for (let j = -22; j <= 22; j++) s += Sx[((k * 45 + j) % 360 + 360) % 360] / mx; return s / 45; });
+}
+function profile(h) {
+  const k = S.coef[h.type], gp = geom8(h, k.bpull), gs = geom8(h, k.bpush);
+  return {gp, gs, pull: gp.map(v => k.pull * v), push: gs.map(v => k.push * v)};
+}
+function polar(pr) {
+  const R = 78, c = 92, mx = Math.max(1, ...pr.pull, ...pr.push);
+  let s = `<svg viewBox="0 0 184 184" width="184" height="184">`;
+  [0.5, 1].forEach(f => s += `<circle cx="${c}" cy="${c}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  DIR.forEach((d, i) => { const a = i * Math.PI / 4; s += `<line x1="${c}" y1="${c}" x2="${c - Math.sin(a) * R}" y2="${c + Math.cos(a) * R}" stroke="var(--line)"/><text x="${c - Math.sin(a) * (R + 9)}" y="${c + Math.cos(a) * (R + 9) + 4}" font-size="10" text-anchor="middle" fill="var(--sub)">${d}</text>`; });
+  const bar = (v, a, col) => { if (!(v > 0.005)) return ""; const r = 6 + (R - 6) * v / mx, w = 0.15, p = (aa, rr) => `${c - Math.sin(aa) * rr},${c + Math.cos(aa) * rr}`;
+    return `<polygon points="${p(a - w, 6)} ${p(a - w, r)} ${p(a + w, r)} ${p(a + w, 6)}" fill="${col}" opacity=".85"/>`; };
+  DIR.forEach((d, i) => { const a = i * Math.PI / 4; s += bar(pr.pull[i], a - 0.17, "var(--pull)") + bar(pr.push[i], a + 0.17, "var(--push)"); });
+  return s + `<text x="4" y="12" font-size="9" fill="var(--sub)">바깥 원 = ${mx.toFixed(2)}</text></svg>`;
+}
+function picture(h) {
+  let s = `<svg viewBox="0 0 ${h.W} ${h.H}" preserveAspectRatio="none">`;
+  h.edges.forEach((e, i) => s += `<line data-e="${i}" x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="${DCOL[bin(e.psi + 180)]}" stroke-width="6" stroke-linecap="round"/>`);
+  return s + "</svg>";
+}
+function holdHTML(h) {
+  const pr = profile(h), k = S.coef[h.type], f = v => v.toFixed(2);
+  return `<div class="hhead"><h2>${h.id}번 · ${h.type}</h2><span class="small">계수: pull ${k.pull} · push ${k.push} · 폭 β pull ±${k.bpull}° / push ±${k.bpush}°${h.note ? ` · 노트 "${h.note}"` : ""}</span></div>
+    <div class="grid"><div class="pic"><img src="${h.img}" alt="${h.id}번 홀드">${picture(h)}</div>
+      <div class="side"><div class="chart">${polar(pr)}
+        <div class="scroll"><table class="v"><tr><th></th>${DIR.map((d, i) => `<th data-d="${i}" style="--dc:${DCOL[i]}">${d}</th>`).join("")}</tr>
+          <tr><td style="color:var(--pull)">pull</td>${pr.pull.map(v => `<td>${f(v)}</td>`).join("")}</tr>
+          <tr><td style="color:var(--push)">push</td>${pr.push.map(v => `<td>${f(v)}</td>`).join("")}</tr>
+          <tr><td class="small">모양 비율</td>${pr.gp.map(v => `<td class="small">${f(v)}</td>`).join("")}</tr></table></div></div>
+        <div class="legend">외곽선 색 = 그 변이 받는 힘 방향: ${DIR.map((d, i) => `<span><i style="background:${DCOL[i]}"></i>${d}</span>`).join("")}</div>
+        <label class="small">메모<textarea data-memo="${h.id}" placeholder="이 홀드에서 이상하거나 나중 단계에 넣을 정보">${S.memo[h.id] || ""}</textarea></label>
+      </div></div>`;
+}
+function renderCoef() {
+  const T = Object.keys(DATA.coef), F = [["pull", "pull 세기", 0.1], ["push", "push 세기", 0.1], ["bpull", "pull 폭 β(°)", 5], ["bpush", "push 폭 β(°)", 5]];
+  $("#coef").innerHTML = `<tr><th>유형</th>${F.map(f => `<th>${f[1]}</th>`).join("")}</tr>` + T.map(t => `<tr><td>${t}</td>${F.map(([k, _, st]) =>
+    `<td><input type="number" step="${st}" min="${k[0] === "b" ? 5 : 0}" max="${k[0] === "b" ? 90 : 10}" data-t="${t}" data-k="${k}" value="${S.coef[t][k]}" class="${S.coef[t][k] !== DATA.coef[t][k] ? "chg" : ""}"></td>`).join("")}</tr>`).join("");
+}
+function renderAll() {
+  $("#prob").textContent = `${DATA.problem} (${DATA.image}, 홀드 ${DATA.holds.length}개)`;
+  $("#nav").innerHTML = DATA.holds.map(h => `<a href="#h${h.id}">${h.id} ${h.type}</a>`).join("");
+  $("#list").innerHTML = DATA.holds.map(h => `<section class="hold" id="h${h.id}">${holdHTML(h)}</section>`).join("");
+}
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.k) { const v = parseFloat(t.value); if (!isNaN(v)) { S.coef[t.dataset.t][t.dataset.k] = t.dataset.k[0] === "b" ? Math.min(90, Math.max(5, v)) : Math.max(0, v); t.classList.toggle("chg", S.coef[t.dataset.t][t.dataset.k] !== DATA.coef[t.dataset.t][t.dataset.k]);
+    persist(); DATA.holds.filter(h => h.type === t.dataset.t).forEach(h => document.getElementById("h" + h.id).innerHTML = holdHTML(h)); } }
+  else if (t.dataset.memo) { S.memo[t.dataset.memo] = t.value; persist(); }
+});
+document.addEventListener("mouseover", e => {
+  const th = e.target.closest("th[data-d]"); const sec = e.target.closest(".hold");
+  document.querySelectorAll(".pic svg line.dim").forEach(l => l.classList.remove("dim"));
+  if (!th || !sec) return; const h = DATA.holds.find(x => "h" + x.id === sec.id), k = +th.dataset.d, beta = S.coef[h.type].bpush;
+  sec.querySelectorAll(".pic svg line").forEach(l => { const e2 = h.edges[+l.dataset.e]; if (Math.abs(wrap(e2.psi + 180 - k * 45)) >= beta + 22) l.classList.add("dim"); });
+});
+$("#coefReset").onclick = () => { if (confirm("계수를 기본값으로 되돌릴까요?")) { S.coef = structuredClone(DATA.coef); persist(); renderCoef(); renderAll(); } };
+$("#save").onclick = () => {
+  const r2 = v => Math.round(v * 100) / 100, o = a => Object.fromEntries(DIR.map((d, i) => [d, r2(a[i])]));
+  const out = {problem: DATA.problem, image: DATA.image, source: DATA.source, excluded: DATA.excluded, method: DATA.method, uses: DATA.uses, angle: DATA.angle,
+    saved_at: new Date().toISOString(), coef: S.coef, coef_default: DATA.coef,
+    holds: DATA.holds.map(h => { const pr = profile(h); return {id: h.id, hold_type: h.type, geom8_pull: o(pr.gp), geom8_push: o(pr.gs), pull8: o(pr.pull), push8: o(pr.push), memo: S.memo[h.id] || ""}; })};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type: "application/json"}));
+  a.download = `외곽선힘방향_기본_${DATA.problem}_${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+renderCoef(); renderAll();
+</script>
+</body>
+</html>

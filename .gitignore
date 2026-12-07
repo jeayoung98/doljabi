@@ -1,0 +1,47 @@
+# 비밀 정보 (절대 커밋 금지)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 빌드 결과물
+build/
+.gradle/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 로그
+*.log
+
+# R&D 산출물 — 데이터·모델·중간 결과는 커밋하지 않는다
+*.npz
+*.npy
+*.pt
+*.pth
+*.pkl
+*.mp4
+*.mov
+run/
+out/
+/data/*
+!/data/splits/
+.venv-*/
+.ipynb_checkpoints/

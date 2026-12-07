@@ -1,0 +1,352 @@
+{
+ "units": "cm",
+ "frame": "x 오른쪽, y 위(중력 반대), z 벽 밖(클라이머 쪽). 원점 y=0 은 바닥",
+ "gravity_unit_in_wall_frame": [
+  0,
+  -1,
+  0
+ ],
+ "holds": [
+  {
+   "id": "V-O3",
+   "color": "orange",
+   "source": "holds_video",
+   "center_cm": [
+    235.92,
+    283.89,
+    56.03
+   ],
+   "bbox_min_cm": [
+    214.22,
+    274.18,
+    41.25
+   ],
+   "bbox_max_cm": [
+    257.54,
+    295.61,
+    70.29
+   ],
+   "width_cm": 44.3,
+   "height_cm": 32.7,
+   "protrusion_cm": 12.8,
+   "wall_normal": [
+    -0.13,
+    -0.56,
+    0.818
+   ],
+   "n_tris": 63748,
+   "num": 1,
+   "file": "parts/hold_001.ply"
+  },
+  {
+   "id": "V-O5",
+   "color": "orange",
+   "source": "holds_video",
+   "center_cm": [
+    269.24,
+    259.34,
+    41.07
+   ],
+   "bbox_min_cm": [
+    257.18,
+    253.75,
+    32.97
+   ],
+   "bbox_max_cm": [
+    278.26,
+    267.56,
+    47.05
+   ],
+   "width_cm": 21.1,
+   "height_cm": 17.2,
+   "protrusion_cm": 7.5,
+   "wall_normal": [
+    -0.015,
+    -0.592,
+    0.806
+   ],
+   "n_tris": 20275,
+   "num": 2,
+   "file": "parts/hold_002.ply"
+  },
+  {
+   "id": "V-O4",
+   "color": "orange",
+   "source": "holds_video",
+   "center_cm": [
+    244.47,
+    228.11,
+    15.16
+   ],
+   "bbox_min_cm": [
+    230.35,
+    221.26,
+    5.59
+   ],
+   "bbox_max_cm": [
+    258.13,
+    238.07,
+    21.38
+   ],
+   "width_cm": 28.1,
+   "height_cm": 21.2,
+   "protrusion_cm": 8.3,
+   "wall_normal": [
+    -0.098,
+    -0.569,
+    0.817
+   ],
+   "n_tris": 31241,
+   "num": 3,
+   "file": "parts/hold_003.ply"
+  },
+  {
+   "id": "V-O2",
+   "color": "orange",
+   "source": "holds_video",
+   "center_cm": [
+    280.85,
+    202.52,
+    0.75
+   ],
+   "bbox_min_cm": [
+    259.25,
+    186.67,
+    -13.2
+   ],
+   "bbox_max_cm": [
+    312.12,
+    227.79,
+    13.95
+   ],
+   "width_cm": 53.3,
+   "height_cm": 49.3,
+   "protrusion_cm": 7.7,
+   "wall_normal": [
+    -0.08,
+    -0.551,
+    0.831
+   ],
+   "n_tris": 86045,
+   "num": 4,
+   "file": "parts/hold_004.ply"
+  },
+  {
+   "id": "B-M1",
+   "color": "mint",
+   "source": "holds_v02",
+   "center_cm": [
+    12.44,
+    164.93,
+    -1.41
+   ],
+   "bbox_min_cm": [
+    4.2,
+    158.71,
+    -5.38
+   ],
+   "bbox_max_cm": [
+    20.63,
+    172.7,
+    1.74
+   ],
+   "width_cm": 16.6,
+   "height_cm": 14.4,
+   "protrusion_cm": 6.0,
+   "wall_normal": [
+    -0.121,
+    -0.122,
+    0.985
+   ],
+   "n_tris": 10878,
+   "num": 5,
+   "file": "parts/hold_005.ply"
+  },
+  {
+   "id": "B-O1",
+   "color": "orange",
+   "source": "holds_v02",
+   "center_cm": [
+    20.91,
+    142.64,
+    -4.75
+   ],
+   "bbox_min_cm": [
+    -1.53,
+    125.92,
+    -10.52
+   ],
+   "bbox_max_cm": [
+    42.63,
+    169.21,
+    -0.13
+   ],
+   "width_cm": 44.3,
+   "height_cm": 43.9,
+   "protrusion_cm": 6.0,
+   "wall_normal": [
+    -0.088,
+    -0.165,
+    0.982
+   ],
+   "n_tris": 56545,
+   "num": 6,
+   "file": "parts/hold_006.ply"
+  },
+  {
+   "id": "V-O1",
+   "color": "orange",
+   "source": "holds_video",
+   "center_cm": [
+    161.23,
+    145.92,
+    -8.4
+   ],
+   "bbox_min_cm": [
+    135.89,
+    123.04,
+    -18.96
+   ],
+   "bbox_max_cm": [
+    188.26,
+    178.29,
+    -1.17
+   ],
+   "width_cm": 53.7,
+   "height_cm": 57.1,
+   "protrusion_cm": 8.2,
+   "wall_normal": [
+    0.135,
+    -0.253,
+    0.958
+   ],
+   "n_tris": 101517,
+   "num": 7,
+   "file": "parts/hold_007.ply"
+  },
+  {
+   "id": "A-O1",
+   "color": "orange",
+   "source": "holds_v00",
+   "center_cm": [
+    273.92,
+    134.44,
+    -27.15
+   ],
+   "bbox_min_cm": [
+    261.84,
+    126.9,
+    -31.98
+   ],
+   "bbox_max_cm": [
+    286.02,
+    142.09,
+    -23.47
+   ],
+   "width_cm": 24.3,
+   "height_cm": 15.9,
+   "protrusion_cm": 5.0,
+   "wall_normal": [
+    0.079,
+    -0.294,
+    0.953
+   ],
+   "n_tris": 19985,
+   "num": 8,
+   "file": "parts/hold_008.ply"
+  },
+  {
+   "id": "A-O2",
+   "color": "orange",
+   "source": "holds_v00",
+   "center_cm": [
+    243.44,
+    104.39,
+    -31.21
+   ],
+   "bbox_min_cm": [
+    229.47,
+    95.97,
+    -35.94
+   ],
+   "bbox_max_cm": [
+    256.58,
+    113.26,
+    -27.64
+   ],
+   "width_cm": 27.3,
+   "height_cm": 17.8,
+   "protrusion_cm": 4.7,
+   "wall_normal": [
+    0.149,
+    -0.244,
+    0.958
+   ],
+   "n_tris": 22427,
+   "num": 9,
+   "file": "parts/hold_009.ply"
+  },
+  {
+   "id": "A-O4",
+   "color": "orange",
+   "source": "holds_v00",
+   "center_cm": [
+    215.43,
+    58.97,
+    -35.57
+   ],
+   "bbox_min_cm": [
+    207.7,
+    51.59,
+    -38.34
+   ],
+   "bbox_max_cm": [
+    219.4,
+    63.16,
+    -31.89
+   ],
+   "width_cm": 12.2,
+   "height_cm": 11.6,
+   "protrusion_cm": 6.0,
+   "wall_normal": [
+    0.092,
+    -0.008,
+    0.996
+   ],
+   "n_tris": 4616,
+   "num": 10,
+   "file": "parts/hold_010.ply"
+  },
+  {
+   "id": "A-O3",
+   "color": "orange",
+   "source": "holds_v00",
+   "center_cm": [
+    261.59,
+    68.23,
+    -39.2
+   ],
+   "bbox_min_cm": [
+    253.28,
+    61.41,
+    -42.6
+   ],
+   "bbox_max_cm": [
+    270.12,
+    72.13,
+    -36.23
+   ],
+   "width_cm": 16.9,
+   "height_cm": 10.7,
+   "protrusion_cm": 6.2,
+   "wall_normal": [
+    0.084,
+    -0.003,
+    0.996
+   ],
+   "n_tris": 10093,
+   "num": 11,
+   "file": "parts/hold_011.ply"
+  }
+ ]
+}

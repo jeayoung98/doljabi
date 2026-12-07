@@ -1,0 +1,46 @@
+{
+ "wall": "1102-01-P2",
+ "current": {
+  "stance": {
+   "lh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "rh": {
+    "type": "hold",
+    "id": "H084"
+   },
+   "lf": {
+    "type": "hold",
+    "id": "H130"
+   },
+   "rf": {
+    "type": "hold",
+    "id": "H132"
+   }
+  }
+ },
+ "candidates": [
+  {
+   "id": "dyn_01_오른손H084에서H070",
+   "stance": {
+    "lh": {
+     "type": "hold",
+     "id": "H084"
+    },
+    "rh": {
+     "type": "hold",
+     "id": "H070"
+    },
+    "lf": {
+     "type": "hold",
+     "id": "H130"
+    },
+    "rf": {
+     "type": "hold",
+     "id": "H132"
+    }
+   }
+  }
+ ]
+}

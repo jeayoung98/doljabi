@@ -1,0 +1,168 @@
+[
+ {
+  "step": 0,
+  "start_solved": false,
+  "effort": 1.18,
+  "why": "손발 이탈 0.8 cm, 관통 0.7 cm, 부하 1.18"
+ },
+ {
+  "step": 1,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (26 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 2,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (31 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 3,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (18 cm 모자람, 나머지 세 점 고정, 홀드 132·홀드 7262·홀드 8536·홀드 8901을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 4,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "LF을 떼면 나머지로 못 버팀 (L_shoulder_abd, t=3.75)",
+  "bridged": true
+ },
+ {
+  "step": 5,
+  "moved": [
+   "RF"
+  ],
+  "verdict": "dynamic",
+  "effort": null,
+  "why": "세 점으로 정적 불가 → 동적 동작 필요 (균형 불가, t=inf)",
+  "bridged": false
+ },
+ {
+  "step": 6,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "잡은 뒤 못 버팀 (L_shoulder_flex, t=2.0)",
+  "bridged": true
+ },
+ {
+  "step": 7,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (8 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 8,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (62 cm 모자람, 나머지 세 점 고정, 홀드 73·홀드 99을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 9,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (22 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 10,
+  "moved": [
+   "RF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (9 cm 모자람, 나머지 세 점 고정, 벽에 막힘, 홀드 132·홀드 7262·홀드 8536을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 11,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (53 cm 모자람, 나머지 세 점 고정)",
+  "bridged": true
+ },
+ {
+  "step": 12,
+  "moved": [
+   "LF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (61 cm 모자람, 나머지 세 점 고정, 벽에 막힘, 홀드 73·홀드 86·홀드 99을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 13,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (44 cm 모자람, 나머지 세 점 고정, 벽에 막힘)",
+  "bridged": true
+ },
+ {
+  "step": 14,
+  "moved": [
+   "RF"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "몸을 끝까지 뻗어도 손발을 동시에 못 잡음 (잡은 손발이 2.2 cm 밀림) / 관통: 오른 허벅지-벽 2 cm",
+  "bridged": true
+ },
+ {
+  "step": 15,
+  "moved": [
+   "RH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (19 cm 모자람, 나머지 세 점 고정, 홀드 8903을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ },
+ {
+  "step": 16,
+  "moved": [
+   "LH"
+  ],
+  "verdict": "fail",
+  "effort": null,
+  "why": "닿지 않음 (26 cm 모자람, 나머지 세 점 고정, 벽에 막힘, 홀드 8903을 넘는 경로·옆으로 도는 경로 모두 안 닿음)",
+  "bridged": true
+ }
+]

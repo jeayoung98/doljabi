@@ -1,0 +1,149 @@
+{
+  "comparison": "full_static_graph strict_joint versus 78.2/37.1 baseline",
+  "groups": 19,
+  "bootstrap_repetitions": 10000,
+  "per_seed": [
+    {
+      "seed": 11,
+      "metric": {
+        "videos": 53,
+        "human": 605,
+        "true_positive": 475,
+        "selected": 1274,
+        "recall": 0.7851239669421488,
+        "precision": 0.3728414442700157,
+        "f1": 0.5055880787653008,
+        "mean_list": 24.037735849056602
+      },
+      "policy_counts": {
+        "-1+1": 2,
+        "-0+0": 3
+      },
+      "true_positive_delta": 2
+    },
+    {
+      "seed": 23,
+      "metric": {
+        "videos": 53,
+        "human": 605,
+        "true_positive": 473,
+        "selected": 1274,
+        "recall": 0.7818181818181819,
+        "precision": 0.37127158555729983,
+        "f1": 0.50345928685471,
+        "mean_list": 24.037735849056602
+      },
+      "policy_counts": {
+        "-1+1": 3,
+        "-0+0": 2
+      },
+      "true_positive_delta": 0
+    },
+    {
+      "seed": 41,
+      "metric": {
+        "videos": 53,
+        "human": 605,
+        "true_positive": 474,
+        "selected": 1274,
+        "recall": 0.7834710743801653,
+        "precision": 0.37205651491365777,
+        "f1": 0.5045236828100054,
+        "mean_list": 24.037735849056602
+      },
+      "policy_counts": {
+        "-1+1": 2,
+        "-0+0": 3
+      },
+      "true_positive_delta": 1
+    },
+    {
+      "seed": 67,
+      "metric": {
+        "videos": 53,
+        "human": 605,
+        "true_positive": 473,
+        "selected": 1274,
+        "recall": 0.7818181818181819,
+        "precision": 0.37127158555729983,
+        "f1": 0.50345928685471,
+        "mean_list": 24.037735849056602
+      },
+      "policy_counts": {
+        "-1+1": 3,
+        "-0+0": 2
+      },
+      "true_positive_delta": 0
+    },
+    {
+      "seed": 89,
+      "metric": {
+        "videos": 53,
+        "human": 605,
+        "true_positive": 473,
+        "selected": 1274,
+        "recall": 0.7818181818181819,
+        "precision": 0.37127158555729983,
+        "f1": 0.50345928685471,
+        "mean_list": 24.037735849056602
+      },
+      "policy_counts": {
+        "-0+0": 5
+      },
+      "true_positive_delta": 0
+    }
+  ],
+  "group_bootstrap_mean_over_five_seeds": {
+    "recall": {
+      "mean_delta": 0.0006176682173005645,
+      "ci95": [
+        -0.006794544503018775,
+        0.006354083055605877
+      ],
+      "probability_above_zero": 0.6063
+    },
+    "precision": {
+      "mean_delta": 0.000282772396788095,
+      "ci95": [
+        -0.0033848656294200967,
+        0.003043377273495498
+      ],
+      "probability_above_zero": 0.6055
+    },
+    "f1": {
+      "mean_delta": 0.00038694324270575827,
+      "ci95": [
+        -0.0045008430430078135,
+        0.004080148012766826
+      ],
+      "probability_above_zero": 0.6102
+    }
+  },
+  "group_and_random_training_seed_bootstrap": {
+    "recall": {
+      "mean_delta": 0.0006436178115139963,
+      "ci95": [
+        -0.012539184952978014,
+        0.010706966037166595
+      ],
+      "probability_above_zero": 0.4349
+    },
+    "precision": {
+      "mean_delta": 0.00028961496930888185,
+      "ci95": [
+        -0.006098144139436807,
+        0.005099408614379375
+      ],
+      "probability_above_zero": 0.4349
+    },
+    "f1": {
+      "mean_delta": 0.0003987049620346364,
+      "ci95": [
+        -0.008163265306122328,
+        0.0068339432543210975
+      ],
+      "probability_above_zero": 0.4349
+    }
+  },
+  "interpretation_rule": "A 95% interval crossing zero is not evidence of a reliable improvement."
+}

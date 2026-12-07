@@ -1,0 +1,358 @@
+[
+ {
+  "dir": "1_손위치_v1",
+  "title": "손위치 v1",
+  "date": "11/15",
+  "settings": "SIM2_HANDFIT (기본 규칙 cos)",
+  "note": "손을 턱 선에 거는 첫 버전. 손바닥이 턱 위로 가는 부호 버그가 있었음.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 2,
+    "feas": 7,
+    "none": 2
+   },
+   "hand": {
+    "n": 33,
+    "in1": 21,
+    "max": 6.4,
+    "mean": 1.6
+   },
+   "sure": {
+    "실패": 10
+   },
+   "sure_ok": 10,
+   "sure_n": 10
+  }
+ },
+ {
+  "dir": "2_손위치_v2",
+  "title": "손위치 v2",
+  "date": "11/15",
+  "settings": "SIM2_HANDFIT 부호 수정",
+  "note": "손바닥을 당기는 쪽(+dir)으로 뒤집음.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 10,
+    "none": 0
+   },
+   "hand": {
+    "n": 33,
+    "in1": 20,
+    "max": 6.5,
+    "mean": 2.2
+   },
+   "sure": {
+    "실패": 10
+   },
+   "sure_ok": 10,
+   "sure_n": 10
+  }
+ },
+ {
+  "dir": "3_손목수정",
+  "title": "손목 수정",
+  "date": "11/15",
+  "settings": "SIM2_HANDFIT + SIM2_WRISTFIX",
+  "note": "손 장축을 아래팔·손가락 방향 중간으로, 손목 범위 축소. 손 모양 가장 나음 — 단 손이 돌 속에 박힘.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 6,
+    "feas": 10,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 33,
+    "max": 8.1,
+    "mean": 4.1
+   },
+   "sure": {
+    "실패": 10
+   },
+   "sure_ok": 10,
+   "sure_n": 10
+  }
+ },
+ {
+  "dir": "4_성인_cos",
+  "title": "성인 기준 + cos",
+  "date": "11/15",
+  "settings": "SIM2_COEF=adult · SIM2_GRIP_BW=0.68",
+  "note": "문헌 성인 남성 계수, 한 손 한도 0.68배. 재영님 75개.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 4,
+    "feas": 8,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 27,
+    "max": 6.6,
+    "mean": 2.4
+   },
+   "cand": {
+    "동적": 23,
+    "경계": 11,
+    "통과": 15,
+    "실패": 9
+   },
+   "cand_lenient": 8
+  }
+ },
+ {
+  "dir": "5_성인_depth",
+  "title": "성인 기준 + depth(cap40)",
+  "date": "11/15",
+  "settings": "+ SIM2_GRIP=depth (깊은 입구 40°까지 감소 없음)",
+  "note": "실제 동작은 더 맞지만 재영님이 거른 후보를 더 많이 통과시킴.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 6,
+    "feas": 9,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 29,
+    "max": 4.7,
+    "mean": 2.3
+   },
+   "cand": {
+    "통과": 29,
+    "동적": 17,
+    "실패": 6,
+    "경계": 6
+   },
+   "cand_lenient": 15
+  }
+ },
+ {
+  "dir": "6_성인_실패합성",
+  "title": "성인 기준 · 확실한 실패 + 합성",
+  "date": "11/15",
+  "settings": "SIM2_COEF=adult · SIM2_GRIP_BW=0.68 · sure+synth",
+  "note": "확실한 실패 10 + 합성 200. P1~P4는 같은 벽(홀드 색만 P2 기준). 이후 합성은 안 쓰기로 함.",
+  "stats": {
+   "sure": {
+    "실패": 10
+   },
+   "synth": {
+    "실패": 154,
+    "동적": 27,
+    "통과": 7,
+    "경계": 4,
+    "채점 안 함": 8
+   },
+   "sure_ok": 10,
+   "sure_n": 10
+  }
+ },
+ {
+  "dir": "7_손걸기_v1",
+  "title": "손 걸기 v1 (손+아래팔 2 cm 제한)",
+  "date": "11/15",
+  "settings": "SIM2_HOOK + SIM2_WRISTFIX (깊이 제한 2 cm, 손+아래팔)",
+  "note": "손끝은 턱에, 손바닥은 돌 밖으로. 시작 자세를 못 푼 동작이 늘어 실제 통과가 줄었음.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 7,
+    "none": 4
+   },
+   "hand": {
+    "n": 34,
+    "in1": 15,
+    "max": 3.0,
+    "mean": 1.0
+   }
+  }
+ },
+ {
+  "dir": "8_손걸기_위치만",
+  "title": "손 걸기 A: 위치만 (깊이 제한 없음)",
+  "date": "11/15",
+  "settings": "SIM2_HOOK + SIM2_WRISTFIX · SIM2_HOOK_DEPTH=off",
+  "note": "손끝은 턱, 손바닥은 돌 밖(60° 기울임). 깊이 제한을 꺼도 판정은 7번과 비슷 → 원인은 손 위치.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 8,
+    "none": 3
+   },
+   "hand": {
+    "n": 34,
+    "in1": 12,
+    "max": 3.3,
+    "mean": 0.8
+   }
+  }
+ },
+ {
+  "dir": "9_손걸기_손만제한",
+  "title": "손 걸기 B: 손만 2 cm 제한",
+  "date": "11/15",
+  "settings": "SIM2_HOOK + SIM2_WRISTFIX · SIM2_HOOK_ARM=0",
+  "note": "아래팔은 빼고 손바닥 공만 잡은 홀드에 2 cm까지. 7번 실제 동작이 '발 떼는 순간 흔들림'으로 바뀜.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 2,
+    "feas": 8,
+    "none": 3
+   },
+   "hand": {
+    "n": 34,
+    "in1": 13,
+    "max": 2.6,
+    "mean": 0.8
+   }
+  }
+ },
+ {
+  "dir": "10_손걸기_C60",
+  "title": "손 걸기 C: 60°·0.35",
+  "date": "11/16",
+  "settings": "SIM2_HOOK · TILT 60 · PALM 0.35 · DEPTH off",
+  "note": "손바닥을 덜 띄움(돌 밖 약 5.5 cm) + 저그 아래 언더컷 대신 위·옆 입구. 가능 10으로 회복, 통과는 3.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 10,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 23,
+    "max": 5.0,
+    "mean": 1.8
+   }
+  }
+ },
+ {
+  "dir": "11_손걸기_D45",
+  "title": "손 걸기 D: 45°·0.5",
+  "date": "11/16",
+  "settings": "SIM2_HOOK · TILT 45 · PALM 0.5 · DEPTH off",
+  "note": "손바닥 돌 밖 약 6.4 cm + 같은 입구 고르기. 가능 10, 통과 3.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 10,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 16,
+    "max": 4.1,
+    "mean": 1.2
+   }
+  }
+ },
+ {
+  "dir": "12_손걸기_옮기는손만",
+  "title": "손 걸기 옮기는 손만 + 턱 끝 + 깊이 1 cm",
+  "date": "11/16",
+  "settings": "SIM2_HOOK + HOOK_MOVER + WRISTFIX + JAW_EDGES · TILT 60 · PALM 0.35 · HOOK_DEPTH 0.01 · OWN_DEPTH 0.01 · FOOT_SEAT 0.03",
+  "note": "시작 자세와 나머지 손은 3번(손목 수정) 방식, 옮기는 손만 손 걸기, 손끝은 메시로 찾은 턱 끝. 손·발 깊이 1 cm 제한. 3번보다 나쁨: 손-벽 관통 2~4 cm(손 충돌 구 반지름 4.3 cm가 얕은 홀드의 1 cm 제한과 벽 사이에 안 들어감).",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 1,
+    "feas": 2,
+    "none": 3
+   },
+   "hand": {
+    "n": 32,
+    "in1": 23,
+    "max": 6.7,
+    "mean": 2.7
+   }
+  }
+ },
+ {
+  "dir": "13_손걸기_깊이3cm",
+  "title": "손 걸기 옮기는 손만 + 턱 끝 + 손 깊이 3 cm",
+  "date": "11/16",
+  "settings": "SIM2_HOOK + HOOK_MOVER + WRISTFIX + JAW_EDGES · TILT 60 · PALM 0.35 · HOOK_DEPTH 0.03 · OWN_DEPTH 0.01 · FOOT_SEAT 0.03",
+  "note": "12번에서 손 깊이 제한을 1 cm에서 3 cm로 풂. 12번보다 나아졌지만(가능 2에서 4) 3번(통과 6, 가능 10)에는 못 미침. 손-벽 관통 2 cm, 안 닿음 12~16 cm 남음. 결론: 판정에는 손 걸기를 넣지 않고 화면 보정만 한다.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 2,
+    "feas": 4,
+    "none": 3
+   },
+   "hand": {
+    "n": 32,
+    "in1": 23,
+    "max": 6.7,
+    "mean": 2.7
+   }
+  }
+ },
+ {
+  "dir": "14_납작한손_3번",
+  "title": "3번 + 납작한 손 (손 충돌 상자)",
+  "date": "",
+  "settings": "SIM2_HAND_FLAT=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1",
+  "note": "손 충돌 모양을 공(반지름 4.3 cm)에서 납작한 상자(3 cm 두께)로 바꿈. 실제 12: 통과 6, 가능 11, 채점 안 함 1. 확실한 실패 10 전부 실패, 후보 58: 통과 13·경계 10·동적 26·실패 9. 3번보다 낫거나 같음.",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 6,
+    "feas": 11,
+    "none": 1
+   },
+   "hand": {
+    "n": 34,
+    "in1": 10,
+    "max": 5.0,
+    "mean": 1.0
+   },
+   "cand": {
+    "경계": 10,
+    "동적": 26,
+    "통과": 13,
+    "실패": 9
+   },
+   "sure": {
+    "실패": 10
+   },
+   "sure_ok": 10,
+   "sure_n": 10,
+   "cand_lenient": 8
+  }
+ },
+ {
+  "dir": "15_손은턱만_볼륨전면",
+  "title": "14번 + 볼륨 모든 면 밟기 + 손은 턱만",
+  "date": "11/17",
+  "settings": "SIM2_HAND_FLAT=1 · SIM2_HANDFIT=1 · SIM2_WRISTFIX=1 · SIM2_VOLUME_ALL=1 · SIM2_GRIP_ONLY=1",
+  "note": "새 코드 결과(out_grip2).",
+  "stats": {
+   "real": {
+    "n": 12,
+    "pass": 3,
+    "feas": 9,
+    "none": 2
+   },
+   "hand": {
+    "n": 34,
+    "in1": 14,
+    "max": 5.0,
+    "mean": 1.4
+   }
+  }
+ }
+]
